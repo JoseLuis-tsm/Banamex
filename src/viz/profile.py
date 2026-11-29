@@ -41,7 +41,8 @@ def footer(fig: go.Figure, lines: list, gap: int = 60) -> go.Figure:
     """Notas al pie de la gráfica, `gap` píxeles bajo el área de datos (no se enciman con ejes ni barras)."""
     fig.add_annotation(text="<br>".join(lines), xref="paper", yref="paper", x=0, y=0, yanchor="top", yshift=-gap,
                        showarrow=False, align="left", font={"size": 11, "color": TEXT_SECONDARY})
-    fig.update_layout(margin={"b": gap + 10 + 16 * len(lines)}, height=(fig.layout.height or 300) + 16 * len(lines))
+    n = sum(line.count("<br>") + 1 for line in lines)  # renglones reales, contando los partidos con wrap()
+    fig.update_layout(margin={"b": gap + 10 + 16 * n}, height=(fig.layout.height or 300) + 16 * n)
     return fig
 
 
