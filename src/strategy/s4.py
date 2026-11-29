@@ -196,3 +196,22 @@ def sign_agreement(decision: pd.DataFrame) -> dict:
     n = len(c)
     agree = int(c["mismo_signo"].sum())
     return {"perfiles_concluyentes": n, "coinciden": agree, "concordancia": agree / n if n else float("nan")}
+
+
+def comparison_phrase(row: pd.Series) -> str:
+    """Frase de lectura de la comparación S4 de un perfil (fila de decide), por plantilla.
+
+    Diferencia en puntos porcentuales = (tasa_DARIA − tasa_champ) × 100, con su intervalo del
+    método 1. No usa lenguaje causal: describe tasas observadas, no sus razones.
+    """
+    suggestion = row["sugerencia"]
+    if suggestion in (NO_EVIDENCE, NOT_RISK_EVALUABLE):
+        return f"{row['PERFIL']}: {suggestion.lower()}; {row['motivo']}."
+    diff = 100 * row["diferencia_m1"]
+    text = (f"En el perfil {row['PERFIL']}, {CHALLENGER} tuvo una tasa de impago observada de {row['tasa_daria']:.1%} y "
+            f"{CHAMPION} de {row['tasa_champ']:.1%}: una diferencia de {diff:+.1f} puntos porcentuales")
+    if pd.notna(row["ic_inferior"]):  # intervalo estimable
+        text += f" (intervalo de {100 * row['ic_inferior']:+.1f} a {100 * row['ic_superior']:+.1f} puntos)"
+    if suggestion in (CHAMPION, CHALLENGER):
+        return text + f". El intervalo no incluye el cero y los dos métodos coinciden: estrategia sugerida, {suggestion}."
+    return text + f". {row['motivo'].capitalize()}: {NO_CONCLUSIVE.lower()}."

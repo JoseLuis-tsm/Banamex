@@ -217,10 +217,11 @@ Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programaci
   - Mapa de calor de la tasa esperada por producto × canal.
   - Listo cuando: el lote de prueba produce las gráficas.
   - *Resultado:* `graficas/lote.html` con los 19,235 perfiles del lote de prueba: conteos por nivel de riesgo, confianza, estado y alerta (cada indicador cubre todo el lote), la tabla de los perfiles con alerta (1,893, se muestran los 20 de tasa más alta) y el mapa de calor por producto × canal. La tasa de cada celda es el promedio de la tasa esperada de sus perfiles, ponderado por cuentas planeadas. Los conteos salen de `supervision_summary` (`src/export/tables.py`), la misma función que usa la exportación del resumen de supervisión.
-- [ ] **`04_graficas_contexto.py`** — `src/viz/context.py`: gráficas que dan contexto.
+- [x] **`04_graficas_contexto.py`** — `src/viz/context.py`: gráficas que dan contexto.
   - Cómo crece Over30 mes a mes después del booking (curva por MOB), para entender qué significa "a 6 meses".
   - Comparación de estrategias (S4) con su intervalo, explicada en frases.
   - Listo cuando: las dos gráficas se generan con los datos de las Fases 1 y 3.
+  - *Resultado:* `graficas/contexto.html` con la curva de Over30 por MOB (cuatro estrategias evaluables, hasta MOB 12, con el horizonte marcado), el panorama de S4 (185 perfiles con intervalo, coloreados por sugerencia) y un perfil de ejemplo por resultado (r.Reca champ, DARIA 1.6 y sin diferencia concluyente). Cada perfil trae su frase de lectura (`comparison_phrase`, en `src/strategy/s4.py`), y ninguna de las 223 frases usa lenguaje causal.
 - [ ] **`05_exportar_csv.py`** — `src/export/`: exportaciones con pandas.
   - **Resultados de un lote:** por perfil, línea, monto, tasa, nivel de riesgo, confianza, estado, motivo, estrategia sugerida, versiones y una frase de lectura.
   - **Resumen de supervisión:** conteos y porcentajes por nivel de riesgo, confianza, estado y alertas, total y por la dimensión que se pida (estrategia, producto, canal o edad).
