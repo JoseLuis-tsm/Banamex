@@ -34,8 +34,8 @@ def test_tabla_ordenada_por_categoria():
     assert order.is_monotonic_increasing
 
 
-def test_csv_para_personas_lleva_bom_y_acentos(tmp_path):
+def test_csv_para_personas_en_utf8_sin_bom(tmp_path):
     path = write_csv_for_people(pd.DataFrame({"Término": ["Línea"]}), tmp_path / "sub" / "t.csv")
     raw = path.read_bytes()
-    assert raw.startswith(b"\xef\xbb\xbf")  # BOM de UTF-8
-    assert pd.read_csv(path, encoding="utf-8-sig")["Término"].tolist() == ["Línea"]
+    assert not raw.startswith(b"\xef\xbb\xbf")  # UTF-8 sin BOM, como todo el repo
+    assert pd.read_csv(path, encoding="utf-8")["Término"].tolist() == ["Línea"]

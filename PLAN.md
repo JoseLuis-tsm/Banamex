@@ -197,7 +197,7 @@ Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programaci
   - Los niveles se muestran **con color y con texto**.
   - Donde hay explicaciones va la nota de que no son causales.
 - **Solo cifras calculadas:** las gráficas y los CSV leen las salidas de los modelos y de las reglas de consistencia; no calculan nada nuevo por su cuenta.
-- **CSV para personas:** columnas con nombre en español y en un orden fijo. Se guardan en UTF-8 con BOM (`utf-8-sig`) para que Excel muestre bien los acentos. Los CSV internos del pipeline siguen en UTF-8 sin BOM.
+- **CSV para personas:** columnas con nombre en español y en un orden fijo. Se guardan en UTF-8, como todo el repo (sin excepciones, CLAUDE.md §4.1).
 
 **Tareas**
 

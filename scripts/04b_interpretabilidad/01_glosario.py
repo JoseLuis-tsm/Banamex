@@ -9,7 +9,7 @@ Entradas:
     - src/viz/glossary.py (no lee datos).
 
 Salidas:
-    - reports/04b_interpretabilidad/glosario.csv (utf-8-sig, para Excel): término, categoría,
+    - reports/04b_interpretabilidad/glosario.csv (UTF-8): término, categoría,
       definición y clave.
 
 Cómo correrlo (desde la raíz del repo):
@@ -62,7 +62,7 @@ def compute() -> dict:
 
 # ===== 3. Guardado =====
 def save_results(results: dict, config: dict) -> list:
-    """Guarda el glosario en reports/04b_interpretabilidad/glosario.csv (utf-8-sig)."""
+    """Guarda el glosario en reports/04b_interpretabilidad/glosario.csv (UTF-8)."""
     out = get_path(config, "reports_dir") / "04b_interpretabilidad" / "glosario.csv"
     return [write_csv_for_people(results["table"], out)]
 

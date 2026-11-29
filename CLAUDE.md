@@ -67,7 +67,7 @@ Reglas del reparto:
 
 ## 4. Reglas duras
 
-1. **Python 3.10 con pip, archivos en UTF-8.** Abre y guarda siempre con `encoding="utf-8"`. Única excepción: los CSV que se exportan para personas (Fase 4B) van en `utf-8-sig` (UTF-8 con BOM), para que Excel muestre bien los acentos. No uses nada que exija 3.11 o superior (por ejemplo `tomllib` o `typing.Self`). Si en la máquina hay una versión más nueva, se puede desarrollar en ella, pero el código debe seguir siendo compatible con 3.10; avísame qué versión hay.
+1. **Python 3.10 con pip, archivos en UTF-8.** Abre y guarda siempre con `encoding="utf-8"`. **La regla es absoluta, sin excepciones** (tampoco `utf-8-sig` para Excel): la herramienta puede usarse con datos en otro idioma o por otras personas, y si un acento se ve mal, quien lee español sabe interpretarlo. No uses nada que exija 3.11 o superior (por ejemplo `tomllib` o `typing.Self`). Si en la máquina hay una versión más nueva, se puede desarrollar en ella, pero el código debe seguir siendo compatible con 3.10; avísame qué versión hay.
 2. **Solo las librerías del plan**, instaladas por capas desde `requirements/`:
    - `base.txt`: pandas, numpy, scikit-learn, plotly (+ herramientas mínimas de desarrollo: pytest).
    - `ml.txt`: lo anterior + xgboost, shap, optuna.
@@ -337,7 +337,7 @@ Cada decisión tiene su evidencia en el documento que se indica.
 
 **Interpretabilidad y exportación** (Fase 4B, `PLAN.md`)
 - Las gráficas para la interfaz se hacen con Plotly (interactivas); matplotlib sigue fuera del plan.
-- Se exportan a CSV con pandas tres cosas: los resultados de un lote, un resumen de supervisión y las explicaciones por perfil. Las columnas llevan nombres en español y la codificación es `utf-8-sig`.
+- Se exportan a CSV con pandas tres cosas: los resultados de un lote, un resumen de supervisión y las explicaciones por perfil. Las columnas llevan nombres en español y la codificación es UTF-8, como todo el repo.
 - Las gráficas y los CSV solo muestran cifras ya calculadas por los modelos y las reglas de consistencia.
 
 **Por decidir en la Fase 5** (se preguntan al llegar): el modelo de embeddings local de Chroma.

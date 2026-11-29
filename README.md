@@ -259,7 +259,7 @@ Todos se corren desde la raíz. Las salidas sin ruta van en `reports/<fase>/`, y
 
 ### Fase 4B · Interpretabilidad y exportación (`scripts/04b_interpretabilidad/`)
 
-En curso. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guardan en `utf-8-sig` para que Excel muestre bien los acentos.
+En curso. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guardan en UTF-8, como todo el repo.
 
 | Script | Qué hace | Escribe |
 |---|---|---|
