@@ -259,9 +259,13 @@ Todos se corren desde la raíz. Las salidas sin ruta van en `reports/<fase>/`, y
 
 ### Fase 4B · Interpretabilidad y exportación (`scripts/04b_interpretabilidad/`)
 
-En curso. Las salidas van en `reports/04b_interpretabilidad/`. Cada script se agrega aquí, en una tabla como las de arriba, al terminarse.
+En curso. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guardan en `utf-8-sig` para que Excel muestre bien los acentos.
 
-Por hacer, en orden: `01_glosario.py`, `02_graficas_perfil.py`, `03_graficas_lote.py`, `04_graficas_contexto.py` y `05_exportar_csv.py`. El detalle está en [PLAN.md](PLAN.md).
+| Script | Qué hace | Escribe |
+|---|---|---|
+| `01_glosario.py` | Revisa el glosario de la interfaz (`src/viz/glossary.py`): que estén todos los términos y que ninguna definición use lenguaje causal; lo exporta | `glosario.csv` |
+
+Por hacer, en orden: `02_graficas_perfil.py`, `03_graficas_lote.py`, `04_graficas_contexto.py` y `05_exportar_csv.py`. El detalle está en [PLAN.md](PLAN.md).
 
 ### Fases 4 a 6 (por hacer)
 
