@@ -204,12 +204,13 @@ Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programaci
 - [x] **`01_glosario.py`** — `src/viz/glossary.py`: definición breve, en español llano, de cada término que aparece en la interfaz: Over30, MOB, vintage, línea, tasa de impago, cuentas expuestas, nivel de riesgo, confianza, contribución, estrategia, soporte común e intervalo. La usan los textos al pasar el cursor de las gráficas y la app (4.5).
   - Listo cuando: cada término del glosario de CLAUDE.md §13 y de la interfaz tiene su definición, ninguna usa lenguaje causal, y el script la exporta a `reports/04b_interpretabilidad/glosario.csv`.
   - *Resultado:* 28 términos en 4 categorías (Datos, Resultados, Estrategia y Explicaciones), todos los de CLAUDE.md §13 y ninguno con lenguaje causal. Over30 usa la definición habitual (más de 30 días de atraso), que es la de CLAUDE.md §13.
-- [ ] **`02_graficas_perfil.py`** — `src/viz/profile.py`: la "ficha" de un perfil.
+- [x] **`02_graficas_perfil.py`** — `src/viz/profile.py`: la "ficha" de un perfil.
   - Semáforo del nivel de riesgo: la tasa contra las bandas Bajo, Medio, Alto y Crítico.
   - Línea del perfil comparada con la del producto y con la global.
   - Factores que suben y bajan la línea (S1) y la tasa (S3), en frases llanas.
   - Confianza, estado y motivo.
   - Listo cuando: un perfil de ejemplo produce su ficha y el script la guarda en `reports/04b_interpretabilidad/graficas/`.
+  - *Resultado:* una ficha HTML por estado del lote de prueba (evaluable, no evaluable en riesgo y fuera de dominio en riesgo), con la tabla de resultado y sus definiciones, el semáforo, la línea comparada y los factores de S1 y S3. Si una salida no se estima, la ficha muestra el motivo. La línea de la ficha coincide con la del lote. Los factores por perfil y la frase del resultado viven en `src/explain/profile.py`, para que los usen también la exportación y la app.
 - [ ] **`03_graficas_lote.py`** — `src/viz/batch.py`: la vista de un lote de perfiles.
   - Cuántos perfiles caen en cada nivel de riesgo y de confianza, y cuántos en cada estado.
   - Alertas de Crítico.

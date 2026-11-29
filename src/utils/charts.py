@@ -5,6 +5,7 @@ pares adyacentes). El color sigue a la entidad, no a su rango: cada estrategia y
 familia tiene siempre el mismo color en todas las gráficas.
 """
 
+from html import escape
 from pathlib import Path
 from typing import Dict, List, Union
 
@@ -55,6 +56,21 @@ def style(fig: go.Figure, title: str, x_title: str = "", y_title: str = "") -> g
     fig.update_traces(selector={"type": "bar"}, marker_line_width=1, marker_line_color=SURFACE)
     fig.update_traces(selector={"type": "scatter"}, line_width=2)
     return fig
+
+
+def save_html_page(figs: List[go.Figure], path: Path, title: str) -> Path:
+    """Guarda varias figuras en un solo HTML autocontenido, una debajo de otra.
+
+    plotly.js se incrusta una sola vez (en la primera figura), así funciona sin internet.
+    """
+    parts = [fig.to_html(full_html=False, include_plotlyjs=(i == 0)) for i, fig in enumerate(figs)]
+    html = (f'<!DOCTYPE html>\n<html lang="es">\n<head><meta charset="utf-8"><title>{escape(title)}</title></head>\n'
+            f'<body style="background:{SURFACE};color:{TEXT_PRIMARY};font-family:Segoe UI, Helvetica, Arial, sans-serif;'
+            f'max-width:1100px;margin:0 auto;padding:16px">\n<h1 style="font-size:22px">{escape(title)}</h1>\n'
+            + "\n".join(parts) + "\n</body>\n</html>\n")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(html, encoding="utf-8")
+    return path
 
 
 def save_html(fig: go.Figure, path: Path) -> Path:

@@ -148,7 +148,7 @@ data/raw/base_cards_sintetica.csv
 | `models/` | Líneas base, GLM de reserva, métricas, búsqueda con Optuna, predicción, S2 y registro de versiones | Fases 2 y 3 |
 | `strategy/` | Balance entre estrategias y S4 (bootstrap, método 2, regla de decisión) | Fases 1 y 3 |
 | `consistency/` | Reglas que corren después de los modelos: dominio, confianza, niveles y alertas | Fase 3 y la API |
-| `explain/` | SHAP de S3, factores de S1, frases de lectura y gráficas | Fase 3 y la evidencia |
+| `explain/` | SHAP de S3, factores de S1, frases de lectura y gráficas; explicación por perfil para la interfaz (`profile.py`) | Fase 3, Fase 4B y la evidencia |
 | `viz/` | Gráficas interactivas para no especialistas y glosario de términos | Fase 4B y la app |
 | `export/` | Exportaciones CSV: resultados de un lote, resumen de supervisión y explicaciones | Fase 4B y la app |
 | `evidence/` | `get_evidence()`; hoy sirve los ejemplos simulados | Agente |
@@ -264,8 +264,9 @@ En curso. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guarda
 | Script | Qué hace | Escribe |
 |---|---|---|
 | `01_glosario.py` | Revisa el glosario de la interfaz (`src/viz/glossary.py`): que estén todos los términos y que ninguna definición use lenguaje causal; lo exporta | `glosario.csv` |
+| `02_graficas_perfil.py` | Ficha de un perfil (`src/viz/profile.py`): resultado con sus definiciones, semáforo de riesgo, línea comparada con su producto y la global, y factores de S1 y S3 en frases. Sin parámetros hace una ficha por estado del lote de prueba | `fichas_ejemplo.csv`, `graficas/ficha_*.html` |
 
-Por hacer, en orden: `02_graficas_perfil.py`, `03_graficas_lote.py`, `04_graficas_contexto.py` y `05_exportar_csv.py`. El detalle está en [PLAN.md](PLAN.md).
+Por hacer, en orden: `03_graficas_lote.py`, `04_graficas_contexto.py` y `05_exportar_csv.py`. El detalle está en [PLAN.md](PLAN.md).
 
 ### Fases 4 a 6 (por hacer)
 
