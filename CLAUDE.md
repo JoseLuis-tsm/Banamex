@@ -58,7 +58,7 @@ Reglas del reparto:
 - **Luis:**
   - Fases 0, 0b, 1 y 2 terminadas.
   - Fase 3 (S4, consistencia y explicabilidad) terminada y revisada.
-  - **Fase 4B (interpretabilidad y exportación) en curso:** gráficas interactivas para no especialistas y exportaciones CSV.
+  - Fase 4B (interpretabilidad y exportación) terminada: gráficas interactivas para no especialistas y exportaciones CSV.
 - **Ernesto:** Fase 5B (agente) en curso, contra los ejemplos simulados.
 - Las Fases 4 (API y app), 5A (evidencia real y RAG) y 6 (cierre) **no se empiezan hasta que se indique explícitamente.**
 - El estado detallado está en `PLAN.md` §1.
@@ -339,6 +339,9 @@ Cada decisión tiene su evidencia en el documento que se indica.
 - Las gráficas para la interfaz se hacen con Plotly (interactivas); matplotlib sigue fuera del plan.
 - Se exportan a CSV con pandas tres cosas: los resultados de un lote, un resumen de supervisión y las explicaciones por perfil. Las columnas llevan nombres en español y la codificación es UTF-8, como todo el repo.
 - Las gráficas y los CSV solo muestran cifras ya calculadas por los modelos y las reglas de consistencia.
+- Los niveles de riesgo usan los colores de estado (verde, amarillo, naranja, rojo) y siempre llevan su nombre escrito.
+- El mapa de calor de la tasa promedia la tasa esperada de sus perfiles, ponderada por cuentas planeadas.
+- En los resultados de un lote, la estrategia sugerida de cada fila es la de su perfil de comparación de S4 (producto × canal × edad), no la de la estrategia de la fila.
 
 **Por decidir en la Fase 5** (se preguntan al llegar): el modelo de embeddings local de Chroma.
 

@@ -13,6 +13,8 @@ from typing import Dict, List
 import numpy as np
 import pandas as pd
 
+from src.data import catalog as cat
+
 CHAMPION = "r.Reca champ"
 CHALLENGER = "DARIA 1.6"
 PROFILE_COLUMNS: List[str] = ["PRODUCT", "CHANNEL", "AGE_TAG"]
@@ -215,3 +217,24 @@ def comparison_phrase(row: pd.Series) -> str:
     if suggestion in (CHAMPION, CHALLENGER):
         return text + f". El intervalo no incluye el cero y los dos métodos coinciden: estrategia sugerida, {suggestion}."
     return text + f". {row['motivo'].capitalize()}: {NO_CONCLUSIVE.lower()}."
+
+
+def suggestion_for(profiles: pd.DataFrame, decision: pd.DataFrame) -> pd.DataFrame:
+    """Sugerencia de S4 que corresponde a cada perfil de un lote, con su motivo.
+
+    El perfil de comparación es PRODUCT × CHANNEL × AGE_TAG (profile_id). Reglas: las
+    estrategias no evaluables en riesgo (DARIA 2.0) salen "No evaluable en riesgo"; un perfil
+    que no está en `decision` sale "Sin evidencia". La sugerencia describe el perfil de
+    comparación, no la estrategia de la fila.
+    Devuelve: sugerencia y motivo_sugerencia, mismo índice que profiles.
+    """
+    table = decision.drop_duplicates("PERFIL").set_index("PERFIL")
+    key = profile_id(profiles)
+    out = pd.DataFrame({"sugerencia": key.map(table["sugerencia"]), "motivo_sugerencia": key.map(table["motivo"])}, index=profiles.index)
+    missing = out["sugerencia"].isna()
+    out.loc[missing, "sugerencia"] = NO_EVIDENCE
+    out.loc[missing, "motivo_sugerencia"] = "el perfil no aparece en la ventana de comparación de estrategias"
+    not_risk = profiles["STRATEGY"].isin(cat.NOT_RISK_EVALUABLE)
+    out.loc[not_risk, "sugerencia"] = NOT_RISK_EVALUABLE
+    out.loc[not_risk, "motivo_sugerencia"] = "la estrategia solo tiene MOB 0 y 1: sin desempeño de riesgo a 6 meses"
+    return out

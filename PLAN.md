@@ -16,7 +16,7 @@
 | 2. Modelos S1, S2 y S3 | Líneas base y XGBoost, métricas y versionado | L | ✅ |
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP y factores de S1 | L | ✅ |
 | 4. App y API | FastAPI + Streamlit | L+E | ⬜ |
-| 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | En curso |
+| 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
 | 5A. Evidencia y RAG | Funciones deterministas C1–C7 y base documental | L | ⬜ |
 | 5B. Agente | Intención, redacción, barrera numérica, chat y evaluación | E | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | ⬜ |
@@ -222,11 +222,18 @@ Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programaci
   - Comparación de estrategias (S4) con su intervalo, explicada en frases.
   - Listo cuando: las dos gráficas se generan con los datos de las Fases 1 y 3.
   - *Resultado:* `graficas/contexto.html` con la curva de Over30 por MOB (cuatro estrategias evaluables, hasta MOB 12, con el horizonte marcado), el panorama de S4 (185 perfiles con intervalo, coloreados por sugerencia) y un perfil de ejemplo por resultado (r.Reca champ, DARIA 1.6 y sin diferencia concluyente). Cada perfil trae su frase de lectura (`comparison_phrase`, en `src/strategy/s4.py`), y ninguna de las 223 frases usa lenguaje causal.
-- [ ] **`05_exportar_csv.py`** — `src/export/`: exportaciones con pandas.
+- [x] **`05_exportar_csv.py`** — `src/export/`: exportaciones con pandas.
   - **Resultados de un lote:** por perfil, línea, monto, tasa, nivel de riesgo, confianza, estado, motivo, estrategia sugerida, versiones y una frase de lectura.
   - **Resumen de supervisión:** conteos y porcentajes por nivel de riesgo, confianza, estado y alertas, total y por la dimensión que se pida (estrategia, producto, canal o edad).
   - **Explicaciones:** contribuciones y frases de S1 y S3 por perfil, y la comparación de S4 con su intervalo.
   - Listo cuando: las tres exportaciones salen del lote de prueba y una prueba comprueba que sus cifras coinciden con las de origen.
+  - *Resultado:* cuatro CSV en `reports/04b_interpretabilidad/exportaciones/`:
+    - `resultados_lote.csv`: 19,235 perfiles y 24 columnas.
+    - `resumen_supervision.csv`: 465 filas, con el total y el desglose por estrategia, producto, canal y edad.
+    - `explicaciones_perfiles.csv`: 118,839 factores, una fila por perfil, salida y factor.
+    - `explicaciones_s4.csv`: 223 perfiles.
+  - El script lee de vuelta cada CSV y comprueba 8 puntos contra el origen; los 8 pasan. Uno de ellos: el promedio global por los factores de S1 reconstruye la línea del lote.
+  - La sugerencia de S4 de cada fila es la de su perfil de comparación (producto × canal × edad). Las tasas van como fracción.
 
 **Listo cuando (fase):** las funciones viven en `src/viz/` y `src/export/` con pruebas, cada script genera sus salidas con una sola corrida y pasa la revisión de cambios, y la Fase 4 puede usarlas sin copiar código.
 

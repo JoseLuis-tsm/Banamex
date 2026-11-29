@@ -30,7 +30,7 @@ Cada resultado se explica (SHAP en S3; factores exactos en S1) y se podrá consu
 | 2. Modelos S1, S2 y S3 | S1 (línea base simple) y S3 (XGBoost) publicados; S2 como cálculo | ✅ |
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP de S3 y factores de S1 | ✅ |
 | 4. App y API | FastAPI + Streamlit | ⬜ |
-| 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y CSV para análisis y supervisión | En curso |
+| 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y CSV para análisis y supervisión | ✅ |
 | 5A. Evidencia y RAG | Funciones de evidencia C1–C7 y base documental | ⬜ |
 | 5B. Agente (Ernesto) | Clasificador, redacción, barrera numérica, chat | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo y criterios de aceptación | ⬜ |
@@ -259,7 +259,7 @@ Todos se corren desde la raíz. Las salidas sin ruta van en `reports/<fase>/`, y
 
 ### Fase 4B · Interpretabilidad y exportación (`scripts/04b_interpretabilidad/`)
 
-En curso. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guardan en UTF-8, como todo el repo.
+Terminada. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guardan en UTF-8, como todo el repo. `python scripts/run_fase.py 4b` corre los cinco scripts en orden.
 
 | Script | Qué hace | Escribe |
 |---|---|---|
@@ -267,8 +267,8 @@ En curso. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guarda
 | `02_graficas_perfil.py` | Ficha de un perfil (`src/viz/profile.py`): resultado con sus definiciones, semáforo de riesgo, línea comparada con su producto y la global, y factores de S1 y S3 en frases. Sin parámetros hace una ficha por estado del lote de prueba | `fichas_ejemplo.csv`, `graficas/ficha_*.html` |
 | `03_graficas_lote.py` | Vista de un lote (`src/viz/batch.py`): perfiles por nivel de riesgo, confianza, estado y alerta; tabla de alertas; mapa de calor de la tasa por producto × canal | `graficas/lote.html` |
 | `04_graficas_contexto.py` | Gráficas de contexto (`src/viz/context.py`): curva de Over30 por MOB con el horizonte marcado y comparación de estrategias (S4) con su intervalo y sus frases | `graficas/contexto.html` |
+| `05_exportar_csv.py` | Exportaciones (`src/export/tables.py`): resultados del lote con su frase y su sugerencia de S4, resumen de supervisión (total y por estrategia, producto, canal y edad), explicaciones de S1 y S3 por perfil y comparación de S4. Comprueba las cifras contra el origen | `exportaciones/*.csv` |
 
-Por hacer: `05_exportar_csv.py`. El detalle está en [PLAN.md](PLAN.md).
 
 ### Fases 4 a 6 (por hacer)
 
