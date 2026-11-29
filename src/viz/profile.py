@@ -32,23 +32,23 @@ NEUTRAL = "#b5b4ae"
 WRAP = 70  # caracteres por renglón en textos largos al pasar el cursor
 
 
-def _wrap(text: str, width: int = WRAP) -> str:
+def wrap(text: str, width: int = WRAP) -> str:
     """Parte un texto en renglones <br> para el hover de Plotly."""
     return "<br>".join(textwrap.wrap(text, width))
 
 
-def footer(fig: go.Figure, lines: list) -> go.Figure:
-    """Notas al pie de la gráfica, a distancia fija bajo el eje (no se enciman con las barras)."""
-    fig.add_annotation(text="<br>".join(lines), xref="paper", yref="paper", x=0, y=0, yanchor="top", yshift=-60,
+def footer(fig: go.Figure, lines: list, gap: int = 60) -> go.Figure:
+    """Notas al pie de la gráfica, `gap` píxeles bajo el área de datos (no se enciman con ejes ni barras)."""
+    fig.add_annotation(text="<br>".join(lines), xref="paper", yref="paper", x=0, y=0, yanchor="top", yshift=-gap,
                        showarrow=False, align="left", font={"size": 11, "color": TEXT_SECONDARY})
-    fig.update_layout(margin={"b": 70 + 16 * len(lines)}, height=(fig.layout.height or 300) + 16 * len(lines))
+    fig.update_layout(margin={"b": gap + 10 + 16 * len(lines)}, height=(fig.layout.height or 300) + 16 * len(lines))
     return fig
 
 
 def message_figure(title: str, message: str) -> go.Figure:
     """Figura sin datos, con un mensaje: se usa cuando una salida no se estima (con su motivo)."""
     fig = go.Figure()
-    fig.add_annotation(text=_wrap(message, 90), xref="paper", yref="paper", x=0.5, y=0.5, showarrow=False,
+    fig.add_annotation(text=wrap(message, 90), xref="paper", yref="paper", x=0.5, y=0.5, showarrow=False,
                        font={"size": 15, "color": TEXT_SECONDARY})
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
@@ -86,14 +86,14 @@ def risk_traffic_light(rate: float, level: Optional[str], thresholds: Dict[str, 
             marker={"color": RISK_COLORS[b.nivel], "opacity": 1.0 if here else 0.35},
             text=[label], textposition="inside", insidetextanchor="middle",
             textfont={"color": RISK_TEXT_COLORS[b.nivel] if here else TEXT_PRIMARY, "size": 14},
-            hovertemplate=f"<b>{b.nivel}</b>: tasa de {b.inicio:.1%} a {b.fin:.1%}<br>" + _wrap(define("nivel_riesgo")) + "<extra></extra>",
+            hovertemplate=f"<b>{b.nivel}</b>: tasa de {b.inicio:.1%} a {b.fin:.1%}<br>" + wrap(define("nivel_riesgo")) + "<extra></extra>",
             showlegend=False,
         )
     fig.add_scatter(
         x=[rate], y=[0.42], mode="markers+text", marker={"symbol": "triangle-down", "size": 18, "color": TEXT_PRIMARY,
                                                          "line": {"color": SURFACE, "width": 2}},
         text=[f"Este perfil: {rate:.1%}"], textposition="top center", textfont={"size": 14, "color": TEXT_PRIMARY},
-        hovertemplate=f"Tasa de impago esperada a {horizon} meses: {rate:.2%}<br>" + _wrap(define("tasa_impago")) + "<extra></extra>",
+        hovertemplate=f"Tasa de impago esperada a {horizon} meses: {rate:.2%}<br>" + wrap(define("tasa_impago")) + "<extra></extra>",
         showlegend=False,
     )
     ticks = [0.0, thresholds["p50"], thresholds["p80"], thresholds["p95"]]
@@ -112,7 +112,7 @@ def line_comparison(line: float, product_line: float, global_line: float, produc
     names = ["Este perfil", f"Producto {product}", "Promedio general"]
     values = [line, product_line, global_line]
     colors = [CATEGORICAL[0], NEUTRAL, NEUTRAL]
-    hover = _wrap(define("linea"))
+    hover = wrap(define("linea"))
     fig = go.Figure(go.Bar(
         y=names[::-1], x=values[::-1], orientation="h", marker_color=colors[::-1],
         text=[f"{v:,.0f}" for v in values[::-1]], textposition="outside", cliponaxis=False,
@@ -147,7 +147,7 @@ def factor_chart(factors: pd.DataFrame, output: str, scale_note: str, reason: st
         y=names, x=f["contribucion"], orientation="h",
         marker_color=[UP_COLOR if d == "sube" else DOWN_COLOR for d in f["direccion"]],
         text=texts, textposition="outside", cliponaxis=False,
-        customdata=[_wrap(p) for p in f["frase"]], hovertemplate="%{customdata}<extra></extra>", showlegend=False,
+        customdata=[wrap(p) for p in f["frase"]], hovertemplate="%{customdata}<extra></extra>", showlegend=False,
     ))
     span = float(np.abs(f["contribucion"]).max())
     fig.update_xaxes(range=[-span * 1.35, span * 1.35], zeroline=True, zerolinecolor=TEXT_SECONDARY, zerolinewidth=1)

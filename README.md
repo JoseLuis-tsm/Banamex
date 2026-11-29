@@ -265,8 +265,9 @@ En curso. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guarda
 |---|---|---|
 | `01_glosario.py` | Revisa el glosario de la interfaz (`src/viz/glossary.py`): que estén todos los términos y que ninguna definición use lenguaje causal; lo exporta | `glosario.csv` |
 | `02_graficas_perfil.py` | Ficha de un perfil (`src/viz/profile.py`): resultado con sus definiciones, semáforo de riesgo, línea comparada con su producto y la global, y factores de S1 y S3 en frases. Sin parámetros hace una ficha por estado del lote de prueba | `fichas_ejemplo.csv`, `graficas/ficha_*.html` |
+| `03_graficas_lote.py` | Vista de un lote (`src/viz/batch.py`): perfiles por nivel de riesgo, confianza, estado y alerta; tabla de alertas; mapa de calor de la tasa por producto × canal | `graficas/lote.html` |
 
-Por hacer, en orden: `03_graficas_lote.py`, `04_graficas_contexto.py` y `05_exportar_csv.py`. El detalle está en [PLAN.md](PLAN.md).
+Por hacer, en orden: `04_graficas_contexto.py` y `05_exportar_csv.py`. El detalle está en [PLAN.md](PLAN.md).
 
 ### Fases 4 a 6 (por hacer)
 

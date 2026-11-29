@@ -211,11 +211,12 @@ Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programaci
   - Confianza, estado y motivo.
   - Listo cuando: un perfil de ejemplo produce su ficha y el script la guarda en `reports/04b_interpretabilidad/graficas/`.
   - *Resultado:* una ficha HTML por estado del lote de prueba (evaluable, no evaluable en riesgo y fuera de dominio en riesgo), con la tabla de resultado y sus definiciones, el semáforo, la línea comparada y los factores de S1 y S3. Si una salida no se estima, la ficha muestra el motivo. La línea de la ficha coincide con la del lote. Los factores por perfil y la frase del resultado viven en `src/explain/profile.py`, para que los usen también la exportación y la app.
-- [ ] **`03_graficas_lote.py`** — `src/viz/batch.py`: la vista de un lote de perfiles.
+- [x] **`03_graficas_lote.py`** — `src/viz/batch.py`: la vista de un lote de perfiles.
   - Cuántos perfiles caen en cada nivel de riesgo y de confianza, y cuántos en cada estado.
   - Alertas de Crítico.
   - Mapa de calor de la tasa esperada por producto × canal.
   - Listo cuando: el lote de prueba produce las gráficas.
+  - *Resultado:* `graficas/lote.html` con los 19,235 perfiles del lote de prueba: conteos por nivel de riesgo, confianza, estado y alerta (cada indicador cubre todo el lote), la tabla de los perfiles con alerta (1,893, se muestran los 20 de tasa más alta) y el mapa de calor por producto × canal. La tasa de cada celda es el promedio de la tasa esperada de sus perfiles, ponderado por cuentas planeadas. Los conteos salen de `supervision_summary` (`src/export/tables.py`), la misma función que usa la exportación del resumen de supervisión.
 - [ ] **`04_graficas_contexto.py`** — `src/viz/context.py`: gráficas que dan contexto.
   - Cómo crece Over30 mes a mes después del booking (curva por MOB), para entender qué significa "a 6 meses".
   - Comparación de estrategias (S4) con su intervalo, explicada en frases.
