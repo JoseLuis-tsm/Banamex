@@ -16,6 +16,7 @@
 | 2. Modelos S1, S2 y S3 | Líneas base y XGBoost, métricas y versionado | L | ✅ |
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP y factores de S1 | L | ✅ |
 | 4. App y API | FastAPI + Streamlit | L+E | ⬜ |
+| 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | En curso |
 | 5A. Evidencia y RAG | Funciones deterministas C1–C7 y base documental | L | ⬜ |
 | 5B. Agente | Intención, redacción, barrera numérica, chat y evaluación | E | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | ⬜ |
@@ -23,10 +24,12 @@
 **Qué depende de qué**
 
 ```
-0b ──► 1 ──► 2 ──► 3 ──► 4 ──► 6
- │                 └──► 5A ──┘   ▲
- └──────────► 5B (con mocks) ────┘
+0b ──► 1 ──► 2 ──► 3 ──► 4B ──► 4 ──► 6
+ │                 └──► 5A ───────┘   ▲
+ └──────────► 5B (con mocks) ─────────┘
 ```
+
+- La 4B se hace **antes** que la 4: deja en `src/` las gráficas y exportaciones que la app y la API van a importar.
 
 - Ernesto **no espera** a Luis: trabaja con los ejemplos de `data/mock/`. Cuando 5A entregue la evidencia real, `evidence_mode` pasa de `"mock"` a `"real"` en `configs/config.json`.
 - Los dos frentes se comunican por los contratos de `docs/contratos/`: [evidencia.md](docs/contratos/evidencia.md) (catálogo C1–C7 y formato del paquete) y [chat.md](docs/contratos/chat.md). Cada quien decide dentro de su frente; lo que choque al unir los trabajos se resuelve en ese momento.
@@ -41,7 +44,19 @@
 - Corre completo desde la raíz, sin intervención, y repetirlo da el mismo resultado.
 - La lógica reutilizable está en `src/` y tiene prueba en `tests/`.
 - `README.md` (§6, Scripts) se actualiza si se agregó un script o una carpeta.
+- **Pasa la revisión de cambios** (abajo) y se reporta lo que se encontró y corrigió.
 - Se marca la casilla en este archivo y se hace el commit.
+
+### Revisión de cada cambio (antes de cada commit)
+
+Claude revisa todo cambio con esta lista, corrige lo que falle y reporta el resultado; no hace falta esperar visto bueno para seguir.
+
+1. **Claro:** nombres, docstrings y mensajes se entienden sin contexto previo; el texto para el usuario final está en español llano.
+2. **Documentado:** el docstring dice qué hace y por qué; las fórmulas están traducidas a código.
+3. **Sencillo:** no hay código duplicado, ni funciones o parámetros sin uso, ni abstracciones de más.
+4. **Ordenado:** cada cosa está en su carpeta (lógica en `src/`, pasos en `scripts/`); no hay restos de código ni archivos sueltos.
+5. **Probado:** `python -m pytest` pasa, y lo nuevo que se reutiliza tiene su prueba.
+6. **Consistente:** README, PLAN y CLAUDE describen lo que el código hace de verdad; las cifras citadas salen de una corrida.
 
 ---
 
@@ -162,13 +177,54 @@ Objetivo: una interfaz usable por personal sin formación técnica, con servicio
 - [ ] **4.1 Contratos de la API (`api/schemas.py`, Pydantic):** entrada y salida de cada servicio. **Entrada de perfiles:** obligatorias estrategia, segmento de estrategia, producto, canal, rango de edad y rango de score; opcionales un identificador de perfil, la vintage (solo para derivar el mes de booking) y las cuentas planeadas (habilitan el monto total). **Entrada histórica:** el esquema del diccionario, para comparar lo observado contra lo predicho. **Salida:** atributos del perfil, línea promedio, monto total, tasa de impago esperada, nivel de riesgo, estrategia sugerida con su intervalo, confianza, estado con su motivo, y versiones de modelo y de datos con el horizonte.
 - [ ] **4.2 API simulada (`api/main.py`):** devuelve el formato final con datos de ejemplo, para que la app y el agente no esperen a los modelos.
 - [ ] **4.3 Servicios reales (FastAPI, solo localhost):** validar, predecir, explicar, comparar estrategias, chat y estado del sistema. Validación con las reglas de `src/data/validation.py`; los errores indican qué falló, en qué fila y qué hacer. Archivos admitidos de hasta **50 MB en UTF-8**; las columnas no declaradas se descartan. **Nota:** la base histórica completa pesa unos 193 MB, así que decide con Luis cómo se maneja el modo histórico (por ejemplo, muestras o agregados).
-- [ ] **4.4 Interfaz (Streamlit):** carga de CSV, tablero, gráficas (Plotly), comparador de estrategias, chat y exportación a CSV con las columnas de salida de 4.1.
+- [ ] **4.4 Interfaz (Streamlit):** carga de CSV, tablero, gráficas (Plotly), comparador de estrategias, chat y exportación a CSV con las columnas de salida de 4.1. Las gráficas y exportaciones salen de `src/viz/` y `src/export/` (Fase 4B).
 - [ ] **4.5 Usabilidad:** cada término técnico (Over30, MOB, vintage, SHAP) tiene una definición breve al pasar el cursor; cada resultado trae una frase de lectura en español generada por plantilla; los niveles de riesgo y de confianza se muestran con **color y con texto**; la vista simple es la predeterminada y la avanzada es opcional; plantilla de CSV descargable; el chat ofrece preguntas de ejemplo como botones.
 - [ ] **4.6 Seguridad y privacidad:** ejecución local sin llamadas externas; solo la interfaz queda expuesta, en localhost; los registros no guardan el contenido de los lotes; el rango de edad se documenta como variable demográfica y se reporta el desempeño por grupo.
 - [ ] **4.7 Pruebas de contrato (`tests/`):** cada servicio responde con el formato de 4.1 y la app funciona contra la API simulada.
 - [ ] **`scripts/04_app_api/run_api.py` y `run_app.py`:** lanzadores de una línea, con instrucciones en el README. Si hace falta una librería mínima para correr o probar la API (servidor, cliente HTTP), **pregúntame antes**.
 
 **Listo cuando:** un flujo completo (cargar un CSV, ver resultados, exportar y hacer una pregunta) funciona de principio a fin con los servicios reales.
+
+### Fase 4B — Interpretabilidad y exportación `[L]` (`src/viz/`, `src/export/`, `scripts/04b_interpretabilidad/`)
+
+Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programación, entienda cada resultado, y que se pueda sacar a CSV lo necesario para un análisis rápido o para supervisión. Son funciones de `src/` que la app y la API (Fase 4) y la evidencia (Fase 5A) importan sin copiarlas; los scripts de esta fase las prueban con las filas de prueba de la Fase 3.
+
+**Reglas de la fase**
+- **Gráficas con Plotly** (decisión de Luis): son interactivas (zoom y detalle al pasar el cursor), funcionan dentro de Streamlit y se guardan en HTML. matplotlib sigue fuera del plan.
+- **Texto para no especialistas:**
+  - El título de cada gráfica es la pregunta que responde.
+  - Los términos técnicos llevan su definición al pasar el cursor.
+  - Los niveles se muestran **con color y con texto**.
+  - Donde hay explicaciones va la nota de que no son causales.
+- **Solo cifras calculadas:** las gráficas y los CSV leen las salidas de los modelos y de las reglas de consistencia; no calculan nada nuevo por su cuenta.
+- **CSV para personas:** columnas con nombre en español y en un orden fijo. Se guardan en UTF-8 con BOM (`utf-8-sig`) para que Excel muestre bien los acentos. Los CSV internos del pipeline siguen en UTF-8 sin BOM.
+
+**Tareas**
+
+- [ ] **`01_glosario.py`** — `src/viz/glossary.py`: definición breve, en español llano, de cada término que aparece en la interfaz: Over30, MOB, vintage, línea, tasa de impago, cuentas expuestas, nivel de riesgo, confianza, contribución, estrategia, soporte común e intervalo. La usan los textos al pasar el cursor de las gráficas y la app (4.5).
+  - Listo cuando: cada término del glosario de CLAUDE.md §13 y de la interfaz tiene su definición, ninguna usa lenguaje causal, y el script la exporta a `reports/04b_interpretabilidad/glosario.csv`.
+- [ ] **`02_graficas_perfil.py`** — `src/viz/profile.py`: la "ficha" de un perfil.
+  - Semáforo del nivel de riesgo: la tasa contra las bandas Bajo, Medio, Alto y Crítico.
+  - Línea del perfil comparada con la del producto y con la global.
+  - Factores que suben y bajan la línea (S1) y la tasa (S3), en frases llanas.
+  - Confianza, estado y motivo.
+  - Listo cuando: un perfil de ejemplo produce su ficha y el script la guarda en `reports/04b_interpretabilidad/graficas/`.
+- [ ] **`03_graficas_lote.py`** — `src/viz/batch.py`: la vista de un lote de perfiles.
+  - Cuántos perfiles caen en cada nivel de riesgo y de confianza, y cuántos en cada estado.
+  - Alertas de Crítico.
+  - Mapa de calor de la tasa esperada por producto × canal.
+  - Listo cuando: el lote de prueba produce las gráficas.
+- [ ] **`04_graficas_contexto.py`** — `src/viz/context.py`: gráficas que dan contexto.
+  - Cómo crece Over30 mes a mes después del booking (curva por MOB), para entender qué significa "a 6 meses".
+  - Comparación de estrategias (S4) con su intervalo, explicada en frases.
+  - Listo cuando: las dos gráficas se generan con los datos de las Fases 1 y 3.
+- [ ] **`05_exportar_csv.py`** — `src/export/`: exportaciones con pandas.
+  - **Resultados de un lote:** por perfil, línea, monto, tasa, nivel de riesgo, confianza, estado, motivo, estrategia sugerida, versiones y una frase de lectura.
+  - **Resumen de supervisión:** conteos y porcentajes por nivel de riesgo, confianza, estado y alertas, total y por la dimensión que se pida (estrategia, producto, canal o edad).
+  - **Explicaciones:** contribuciones y frases de S1 y S3 por perfil, y la comparación de S4 con su intervalo.
+  - Listo cuando: las tres exportaciones salen del lote de prueba y una prueba comprueba que sus cifras coinciden con las de origen.
+
+**Listo cuando (fase):** las funciones viven en `src/viz/` y `src/export/` con pruebas, cada script genera sus salidas con una sola corrida y pasa la revisión de cambios, y la Fase 4 puede usarlas sin copiar código.
 
 ### Fase 5A — Evidencia y RAG `[L]` (`scripts/05a_evidencia_rag/`)
 

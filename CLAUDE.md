@@ -39,7 +39,7 @@ Dos personas trabajan **en paralelo** en el mismo repo:
 
 | Persona | Frente | Carpetas propias |
 |---|---|---|
-| **Luis** | Datos, modelos (S1, S2, S3, S4), consistencia, SHAP, evidencia determinista y RAG | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `05a_evidencia_rag`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
+| **Luis** | Datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, evidencia determinista y RAG | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `05a_evidencia_rag`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
 | **Ernesto** | El agente: clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación | `scripts/05b_asistente`; `src/assistant`; `data/eval` |
 | **Ambos** | App y API, contratos, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `docs/`, `README.md`, `CLAUDE.md`, `PLAN.md`, `requirements/`, `configs/`, `tests/` (los de contrato) |
 
@@ -58,6 +58,7 @@ Reglas del reparto:
 - **Luis:**
   - Fases 0, 0b, 1 y 2 terminadas.
   - Fase 3 (S4, consistencia y explicabilidad) terminada y revisada.
+  - **Fase 4B (interpretabilidad y exportación) en curso:** gráficas interactivas para no especialistas y exportaciones CSV.
 - **Ernesto:** Fase 5B (agente) en curso, contra los ejemplos simulados.
 - Las Fases 4 (API y app), 5A (evidencia real y RAG) y 6 (cierre) **no se empiezan hasta que se indique explícitamente.**
 - El estado detallado está en `PLAN.md` §1.
@@ -66,7 +67,7 @@ Reglas del reparto:
 
 ## 4. Reglas duras
 
-1. **Python 3.10 con pip, archivos en UTF-8.** Abre y guarda siempre con `encoding="utf-8"`. No uses nada que exija 3.11 o superior (por ejemplo `tomllib` o `typing.Self`). Si en la máquina hay una versión más nueva, se puede desarrollar en ella, pero el código debe seguir siendo compatible con 3.10; avísame qué versión hay.
+1. **Python 3.10 con pip, archivos en UTF-8.** Abre y guarda siempre con `encoding="utf-8"`. Única excepción: los CSV que se exportan para personas (Fase 4B) van en `utf-8-sig` (UTF-8 con BOM), para que Excel muestre bien los acentos. No uses nada que exija 3.11 o superior (por ejemplo `tomllib` o `typing.Self`). Si en la máquina hay una versión más nueva, se puede desarrollar en ella, pero el código debe seguir siendo compatible con 3.10; avísame qué versión hay.
 2. **Solo las librerías del plan**, instaladas por capas desde `requirements/`:
    - `base.txt`: pandas, numpy, scikit-learn, plotly (+ herramientas mínimas de desarrollo: pytest).
    - `ml.txt`: lo anterior + xgboost, shap, optuna.
@@ -75,7 +76,7 @@ Reglas del reparto:
    - `assistant.txt` (se crea en la Fase 5): chromadb, ollama (el paquete de Python es solo el cliente; **Ollama es un programa aparte** que se instala en la máquina).
    - Al crear una capa nueva, sus versiones se agregan a `lock.txt`.
    - **Pandera no se usa.** Las validaciones se escriben con pandas puro.
-   - **matplotlib no se usa.** Todas las gráficas son con Plotly, incluidas las de SHAP (se construyen con los valores SHAP).
+   - **matplotlib no se usa.** Todas las gráficas son con Plotly, incluidas las de SHAP (se construyen con los valores SHAP) y las de la Fase 4B. Plotly es interactivo y funciona dentro de Streamlit; matplotlib solo hace imágenes estáticas.
    - Si hace falta una librería mínima que no está aquí (por ejemplo, un servidor para correr FastAPI), **pregúntame primero**.
 3. **Todo local.** Sin APIs ni servicios externos de terceros, y ningún dato sale de la máquina. El modelo de lenguaje es Llama 3.1 8B con Ollama local. (La API interna con FastAPI corre en localhost.)
 4. **Docker es una posibilidad, no un supuesto.** Nada puede depender de Docker: todo debe correr con `python -m venv` + `pip install -r requirements/...`.
@@ -233,10 +234,10 @@ Para AUC y calibración, cada fila aporta tantos eventos como cuentas en Over30 
 ├── scripts/                       # pasos ejecutables, numerados
 │   ├── run_fase.py  _plantilla.py
 │   ├── 01_datos/  02_modelos_prediccion/  03_estrategia_y_explicabilidad/
-│   ├── 04_app_api/  05a_evidencia_rag/  05b_asistente/  06_cierre/
+│   ├── 04_app_api/  04b_interpretabilidad/  05a_evidencia_rag/  05b_asistente/  06_cierre/
 ├── src/                           # funciones reutilizables
 │   ├── utils/  data/  features/  models/  strategy/  consistency/
-│   ├── explain/  evidence/  rag/  assistant/
+│   ├── explain/  viz/  export/  evidence/  rag/  assistant/
 ├── models/                        # <salida>/<versión>/{modelo.*, metadata.json} y actual.json
 ├── reports/                       # tablas y gráficas generadas por los scripts (NO git)
 ├── api/  app/                     # FastAPI y Streamlit
@@ -281,6 +282,7 @@ Para AUC y calibración, cada fila aporta tantos eventos como cuentas en Over30 
 - Si modificas un archivo que ya existe, **cambia solo lo necesario** y dime qué cambiaste y dónde; no lo reescribas completo.
 - Si algo es ambiguo en los datos o en la propuesta, no lo resuelvas en silencio: documéntalo, propón una decisión y pregúntame.
 - Si una librería no instala en Python 3.10, dímelo antes de buscar alternativas.
+- **Cada cambio pasa por una revisión antes de su commit.** Usa la lista de `PLAN.md` §2 (claro, documentado, sencillo, ordenado, probado y consistente con README, PLAN y CLAUDE), corrige lo que falle y repórtame en pocas líneas qué encontraste y qué corregiste. No hace falta esperar mi visto bueno para seguir.
 
 ---
 
@@ -332,6 +334,11 @@ Cada decisión tiene su evidencia en el documento que se indica.
 
 **Explicabilidad**
 - S3 se explica con el TreeSHAP nativo de XGBoost (`pred_contribs`), porque shap 0.49.1 no lee XGBoost 3.x; es el mismo algoritmo. S1 se explica con su descomposición exacta por factores.
+
+**Interpretabilidad y exportación** (Fase 4B, `PLAN.md`)
+- Las gráficas para la interfaz se hacen con Plotly (interactivas); matplotlib sigue fuera del plan.
+- Se exportan a CSV con pandas tres cosas: los resultados de un lote, un resumen de supervisión y las explicaciones por perfil. Las columnas llevan nombres en español y la codificación es `utf-8-sig`.
+- Las gráficas y los CSV solo muestran cifras ya calculadas por los modelos y las reglas de consistencia.
 
 **Por decidir en la Fase 5** (se preguntan al llegar): el modelo de embeddings local de Chroma.
 
