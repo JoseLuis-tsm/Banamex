@@ -4,7 +4,7 @@ Referencia técnica de cómo se construye cada resultado: qué script corre, qu�
 
 Todos los scripts se corren **desde la raíz del repositorio** con el entorno activado, por ejemplo `python scripts/01_datos/01_carga_y_diccionario.py`. Cada uno:
 - acepta `--help` y `--sin-graficas`;
-- da el mismo resultado si se repite (semilla 42);
+- da el mismo resultado si se repite en la misma máquina (semilla 42); en otra, volver a entrenar S3 puede dar un modelo distinto (ver el [README](../README.md#reproducir-los-resultados));
 - imprime al final un resumen y los archivos que escribió;
 - sale con código distinto de 0 si algo bloqueante falla.
 
@@ -75,7 +75,7 @@ data/raw/base_cards_sintetica.csv
 | La propuesta original | `docs/Propuesta_Tecnica.pdf` |
 | Resultados de la Fase 4C (salud del modelo, escenarios, lectura temprana, rangos, reporte) | `reports/04c_monitoreo_y_planeacion/` |
 
-Los modelos binarios, `reports/` y `data/processed/` **no están en el repositorio**: se regeneran con los scripts. Sí se versionan `metadata.json` (la ficha técnica de cada versión) y `actual.json` (qué versión está publicada).
+`reports/` y `data/processed/` **no están en el repositorio**: se regeneran con los scripts. Los modelos binarios tampoco: se restauran con `scripts/04_app_api/01_restaurar_modelos_publicados.py`, sin volver a entrenar. Sí se versionan `metadata.json` (la ficha técnica de cada versión) y `actual.json` (qué versión está publicada).
 
 ---
 

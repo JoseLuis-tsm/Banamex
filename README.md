@@ -113,18 +113,31 @@ Sin el CSV se pueden correr las pruebas y explorar el código, pero no regenerar
 
 ## Reproducir los resultados
 
-Con el entorno activado y desde la raíz del repositorio, corre las fases en orden. Cada una lee lo que escribió la anterior:
+Con el entorno activado y desde la raíz del repositorio, corre los pasos en orden. Cada uno lee lo que escribió el anterior.
+
+### Con los modelos publicados (recomendado)
+
+Los archivos de los modelos no están en el repositorio. Además del CSV, pide al equipo `modelo.json` y `modelo_evaluacion.json` de S3 y cópialos a la carpeta de la versión que indica `models/s3/actual.json`. Después corre:
 
 ```bash
-python scripts/run_fase.py 1     # datos: carga, validación y exploración
-python scripts/run_fase.py 2     # modelos S1, S2 y S3
-python scripts/run_fase.py 3     # estrategias (S4), consistencia y explicaciones
-python scripts/run_fase.py 4b    # gráficas para no especialistas y exportaciones CSV
-python scripts/run_fase.py 4c    # monitoreo, planeador, lectura temprana, rangos y reporte
+python scripts/run_fase.py 1                                             # datos: carga, validación y exploración
+python scripts/02_modelos_prediccion/00_variables_y_particion.py         # variables de entrada y partición
+python scripts/04_app_api/01_restaurar_modelos_publicados.py             # reconstruye S1 y verifica S3
+python scripts/run_fase.py 3                                             # estrategias (S4), consistencia y explicaciones
+python scripts/run_fase.py 4b                                            # gráficas para no especialistas y exportaciones CSV
+python scripts/run_fase.py 4c                                            # monitoreo, planeador, lectura temprana, rangos y reporte
 ```
 
+S1 es una tabla de promedios y se reconstruye a partir de los datos. Sin los archivos de S3, el paso de restauración intenta reconstruir el modelo con los hiperparámetros registrados, y solo lo guarda si coincide con el publicado.
+
+### Entrenar desde cero
+
+`python scripts/run_fase.py 2` vuelve a entrenar los modelos, incluida la búsqueda de hiperparámetros. **Puede dar un S3 distinto del publicado:** en otra máquina, pequeñas diferencias numéricas pueden cambiar el resultado de la búsqueda. Si el modelo nuevo cumple los criterios, `models/s3/actual.json` pasa a apuntar a él. Para reproducir los resultados de este documento, usa los modelos publicados.
+
+### Sobre los scripts
+
 - `run_fase.py` se detiene en el primer error y dice cómo continuar (`--desde NN`).
-- Cada script acepta `--help` y `--sin-graficas`, y da el mismo resultado si se repite (semilla 42).
+- Cada script acepta `--help` y `--sin-graficas`. Con la semilla fija (42), repetirlo en la misma máquina da el mismo resultado.
 - La búsqueda de hiperparámetros (fase 2) y los rangos de incertidumbre (fase 4c) son los pasos más lentos: tardan varios minutos.
 
 **Qué abrir primero.** Las gráficas son archivos HTML interactivos que se abren en cualquier navegador, sin internet.
@@ -165,7 +178,7 @@ Qué hace cada script, qué lee y qué escribe: [docs/pipeline.md](docs/pipeline
 └── tests/                     # pruebas automáticas (pytest)
 ```
 
-Los modelos entrenados, `reports/` y `data/processed/` no se incluyen: se regeneran con los scripts. De cada modelo sí se incluye su `metadata.json`, con las vintages, variables, hiperparámetros, métricas y la huella (SHA-256) de los datos con que se entrenó.
+`reports/` y `data/processed/` no se incluyen: se regeneran con los scripts. Los archivos de los modelos tampoco se incluyen (ver [Reproducir los resultados](#reproducir-los-resultados)). De cada modelo sí se incluye su `metadata.json`, con las vintages, variables, hiperparámetros, métricas y la huella (SHA-256) de los datos con que se entrenó.
 
 ---
 
@@ -174,7 +187,7 @@ Los modelos entrenados, `reports/` y `data/processed/` no se incluyen: se regene
 - **Sin fuga de información:** los conjuntos de entrenamiento, validación y prueba se separan por vintage (en el tiempo), nunca al azar por fila; nada se ajusta viendo la prueba.
 - **Un modelo complejo se publica solo si supera a uno simple.** Por eso S1 es un promedio por producto × score.
 - **Explicable:** S1 se descompone de forma exacta en factores; S3 se explica con SHAP; ninguna explicación se presenta como causa.
-- **Reproducible y versionado:** semilla fija, una carpeta por versión de modelo y su ficha técnica.
+- **Reproducible y versionado:** semilla fija, una carpeta por versión de modelo con su ficha técnica, y un paso que comprueba que los modelos usados son los publicados.
 - **Honesto con la incertidumbre:** confianza según cuántas cuentas parecidas hay en la historia, rangos por perfil y estados explícitos ("no evaluable", "fuera de dominio", "sin evidencia suficiente") en lugar de cifras de relleno.
 - **Local:** solo librerías abiertas de Python; el modelo de lenguaje corre en la propia máquina.
 
