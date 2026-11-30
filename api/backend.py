@@ -118,7 +118,7 @@ class MockPredictor:
         cuentas = perfil.get("cuentas_planeadas")
         row["monto_total"] = float(cuentas * row["linea_promedio"]) if cuentas is not None else None
         if perfil["estrategia"] in profiles.ESTRATEGIAS_NO_EVALUABLES_RIESGO:
-            row.update(estado="no_evaluable", tasa_impago=None, nivel_riesgo=None, confianza=None,
+            row.update(estado="no_evaluable", tasa_impago=None, nivel_riesgo=None, confianza="No aplica",
                        estrategia_sugerida=None, intervalo_inferior=None, intervalo_superior=None,
                        motivo=f"{perfil['estrategia']} solo tiene MOB 0 y 1: todavía no hay desempeño de riesgo a 6 meses.")
         else:

@@ -9,7 +9,7 @@ GLOSARIO = {
     "Monto total": "Crédito total esperado: cuentas planeadas × línea promedio (S2), en pesos.",
     "Tasa de impago": "Fracción esperada de cuentas que llegan a Over30 en los primeros 6 meses (S3).",
     "Nivel de riesgo": "Bajo, Medio, Alto o Crítico según la tasa de impago comparada con la historia. Crítico genera una alerta de revisión, nunca un rechazo.",
-    "Confianza": "Qué tanta historia respalda el resultado: Alta con 1,000 o más cuentas maduras en perfiles similares, Media de 200 a 999, Baja con menos de 200.",
+    "Confianza": "Qué tanta historia respalda el resultado: Alta con 1,000 o más cuentas maduras en perfiles similares, Media de 200 a 999, Baja con menos de 200. En DARIA 2.0 es «No aplica» porque no tiene tasa.",
     "Estrategia sugerida": "Estrategia de adquisición con menor tasa de impago para el perfil, solo si la diferencia es concluyente. Es una sugerencia, no una decisión.",
     "Cuentas planeadas": "Cuántas cuentas se piensa colocar con este perfil. Si se indica, se calcula el monto total.",
     "GCL": "Pérdida bruta: saldos de cuentas que se dieron por perdidas, antes de descontar lo recuperado.",
@@ -21,7 +21,7 @@ GLOSARIO = {
 RIESGO_ICONO = {"Bajo": "● Bajo", "Medio": "● Medio", "Alto": "● Alto", "Crítico": "● Crítico"}
 RIESGO_COLOR = {"Bajo": "#2E7D5B", "Medio": "#C49A1C", "Alto": "#D2691E", "Crítico": "#B3261E"}
 CONFIANZA_ICONO = {"Alta": "● Alta", "Media": "● Media", "Baja": "● Baja"}
-CONFIANZA_COLOR = {"Alta": "#2E7D5B", "Media": "#C49A1C", "Baja": "#B3261E"}
+CONFIANZA_COLOR = {"Alta": "#2E7D5B", "Media": "#C49A1C", "Baja": "#B3261E", "No aplica": "#5E6A78"}
 
 AVISO_APOYO = ("Herramienta de apoyo al análisis: estima resultados para perfiles de adquisición. "
                "No aprueba ni rechaza créditos ni predice clientes individuales.")

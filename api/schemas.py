@@ -20,7 +20,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 EstadoPerfil = Literal["ok", "no_evaluable"]
 NivelRiesgo = Literal["Bajo", "Medio", "Alto", "Crítico"]
-NivelConfianza = Literal["Alta", "Media", "Baja"]
+# "No aplica" en estrategias no evaluables en riesgo (DARIA 2.0), regla de src/consistency/rules.py.
+NivelConfianza = Literal["Alta", "Media", "Baja", "No aplica"]
 
 
 class Versiones(BaseModel):
