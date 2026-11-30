@@ -65,3 +65,21 @@ def test_graficas():
     assert cells[1][rate_row] == "7.00%" and cells[3][rate_row] == "+0.00%"
     fig = vp.levels_chart(pf.level_table({"A": _mix()}))
     assert [t.name for t in fig.data] == ["Bajo", "Medio", "Alto", "Crítico", pf.NO_RATE]
+
+
+def test_perfiles_sin_cuentas_planeadas_no_contaminan_las_cifras():
+    mix = _mix()
+    mix.loc[0, ["cuentas_planeadas", "monto_total"]] = np.nan
+    s = pf.summarize_mix(mix)
+    assert s["perfiles"] == 3 and s["perfiles_sin_cuentas"] == 1 and s["cuentas_planeadas"] == 350.0
+    assert s["tasa_mezcla"] == pytest.approx(0.06) and s["credito_total"] == 7_500_000.0
+    assert "1 de ellos no trae cuentas planeadas" in pf.mix_phrase("A", mix)
+
+
+def test_frase_sin_ninguna_cuenta_planeada_o_sin_perfiles():
+    mix = _mix().assign(cuentas_planeadas=np.nan, monto_total=np.nan)
+    phrase = pf.mix_phrase("A", mix)
+    assert "ningún perfil trae cuentas planeadas" in phrase and "nan" not in phrase
+    assert np.isnan(pf.summarize_mix(mix)["cuentas_planeadas"])
+    assert "no queda ningún perfil" in pf.mix_phrase("A", _mix().iloc[:0])
+    assert "suman cero" in pf.mix_phrase("A", _mix().assign(cuentas_planeadas=0.0, monto_total=0.0))

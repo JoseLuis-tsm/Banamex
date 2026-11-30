@@ -9,7 +9,8 @@ todas las cuentas abiertas quedan expuestas. Por eso las cuentas en Over30 se ex
 "de cada 1,000 cuentas expuestas", sin estimar cuántas quedarán expuestas.
 
 Los perfiles sin tasa (no evaluables en riesgo o fuera de dominio) se reportan aparte con
-su motivo; no se imputan (CLAUDE.md §4.13). Es un escenario, no una recomendación.
+su motivo; no se imputan (CLAUDE.md §4.13). Lo mismo los perfiles sin cuentas planeadas (son
+opcionales): no entran en las cifras y se dice cuántos son. Es un escenario, no una recomendación.
 """
 
 from typing import Dict, List, Optional
@@ -34,7 +35,13 @@ SUMMARY_LABELS: Dict[str, str] = {
     "over30_por_1000": f"Cuentas en Over30 de cada {PER:,} expuestas",
     "cuentas_sin_linea": "Cuentas planeadas sin línea (fuera de dominio en S1)",
     "cuentas_sin_tasa": "Cuentas planeadas sin tasa (se reportan aparte)",
+    "perfiles_sin_cuentas": "Perfiles sin cuentas planeadas (no entran en las cifras)",
 }
+
+
+def with_accounts(evaluated: pd.DataFrame) -> pd.DataFrame:
+    """Los perfiles que traen cuentas planeadas (la columna es opcional en la entrada)."""
+    return evaluated[evaluated["cuentas_planeadas"].notna()]
 
 
 def summarize_mix(evaluated: pd.DataFrame) -> Dict[str, float]:
@@ -47,8 +54,11 @@ def summarize_mix(evaluated: pd.DataFrame) -> Dict[str, float]:
         línea promedio de la mezcla = crédito total / Σ n_i con línea
         tasa de la mezcla = Σ n_i · tasa_i / Σ n_i, sobre los perfiles con tasa
         Over30 de cada 1,000 expuestas = 1,000 × tasa de la mezcla
-    Sin perfiles con línea o con tasa, el indicador queda vacío (NaN), nunca en cero.
+    Las sumas usan solo los perfiles con cuentas planeadas. Sin perfiles con línea o con tasa, el
+    indicador queda vacío (NaN), nunca en cero.
     """
+    total_profiles = len(evaluated)
+    evaluated = with_accounts(evaluated)
     n = evaluated["cuentas_planeadas"].to_numpy(float)
     has_line = evaluated["linea_promedio"].notna().to_numpy()
     has_rate = evaluated["tasa_impago"].notna().to_numpy()
@@ -56,8 +66,8 @@ def summarize_mix(evaluated: pd.DataFrame) -> Dict[str, float]:
     n_line, n_rate = float(n[has_line].sum()), float(n[has_rate].sum())
     rate = float(np.sum(n[has_rate] * evaluated.loc[has_rate, "tasa_impago"].to_numpy(float)) / n_rate) if n_rate > 0 else np.nan
     return {
-        "perfiles": float(len(evaluated)),
-        "cuentas_planeadas": float(n.sum()),
+        "perfiles": float(total_profiles),
+        "cuentas_planeadas": float(n.sum()) if len(n) else np.nan,
         "credito_total": credit if n_line > 0 else np.nan,
         "linea_promedio": credit / n_line if n_line > 0 else np.nan,
         "cuentas_con_tasa": n_rate,
@@ -65,6 +75,7 @@ def summarize_mix(evaluated: pd.DataFrame) -> Dict[str, float]:
         "over30_por_1000": PER * rate if n_rate > 0 else np.nan,
         "cuentas_sin_linea": float(n[~has_line].sum()),
         "cuentas_sin_tasa": float(n[~has_rate].sum()),
+        "perfiles_sin_cuentas": float(total_profiles - len(evaluated)),
     }
 
 
@@ -79,7 +90,8 @@ def accounts_by(evaluated: pd.DataFrame, column: str, categories: List[str]) -> 
 
 def excluded_profiles(evaluated: pd.DataFrame) -> pd.DataFrame:
     """Perfiles sin tasa, agrupados por estado y motivo, con sus cuentas planeadas."""
-    out = evaluated[evaluated["tasa_impago"].isna()]
+    out = with_accounts(evaluated)
+    out = out[out["tasa_impago"].isna()]
     return (out.groupby(["estado", "motivo"], dropna=False)
                .agg(perfiles=("cuentas_planeadas", "size"), cuentas_planeadas=("cuentas_planeadas", "sum"))
                .reset_index())
@@ -128,7 +140,16 @@ def level_table(scenarios: Dict[str, pd.DataFrame]) -> pd.DataFrame:
 def mix_phrase(name: str, evaluated: pd.DataFrame, limit: Optional[float] = None) -> str:
     """Frase de lectura del escenario (plantilla, sin causalidad). Dice qué quedó fuera y por qué."""
     s = summarize_mix(evaluated)
-    parts = [f"Escenario «{name}»: {s['cuentas_planeadas']:,.0f} cuentas planeadas en {s['perfiles']:,.0f} perfiles."]
+    if s["perfiles"] == 0:
+        return f"Escenario «{name}»: no queda ningún perfil."
+    missing = s["perfiles_sin_cuentas"]
+    profiles = f"{s['perfiles']:,.0f} " + ("perfil" if s["perfiles"] == 1 else "perfiles")
+    if missing == s["perfiles"]:
+        return f"Escenario «{name}»: {profiles}. No se puede calcular: ningún perfil trae cuentas planeadas."
+    parts = [f"Escenario «{name}»: {s['cuentas_planeadas']:,.0f} cuentas planeadas en {profiles}."]
+    if missing > 0:
+        parts.append(f"{missing:,.0f} de ellos no " + ("trae" if missing == 1 else "traen") + " cuentas planeadas y no "
+                     + ("entra" if missing == 1 else "entran") + " en las cifras.")
     if np.isfinite(s["credito_total"]):
         parts.append(f"Crédito total esperado de {s['credito_total']:,.0f}, con línea promedio de {s['linea_promedio']:,.0f}.")
     if np.isfinite(s["tasa_mezcla"]):
@@ -137,7 +158,9 @@ def mix_phrase(name: str, evaluated: pd.DataFrame, limit: Optional[float] = None
         if limit is not None:
             parts.append(f"{'Pasa' if s['tasa_mezcla'] > limit else 'No pasa'} el límite de {limit:.2%}.")
     else:
-        parts.append("No se puede estimar la tasa de la mezcla: ningún perfil tiene tasa de impago.")
+        why_not = ("las cuentas planeadas suman cero" if s["cuentas_planeadas"] == 0
+                   else "ningún perfil con cuentas planeadas tiene tasa de impago")
+        parts.append(f"No se puede estimar la tasa de la mezcla: {why_not}.")
     if s["cuentas_sin_tasa"] > 0:
         reasons = excluded_profiles(evaluated)
         why = ("todas por «" + reasons["estado"].iloc[0] + "»" if len(reasons) == 1
