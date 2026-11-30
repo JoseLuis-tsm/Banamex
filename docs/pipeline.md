@@ -35,7 +35,7 @@ data/raw/base_cards_sintetica.csv
         ▼
  Fase 4C · scripts/04c_monitoreo_y_planeacion/ ─► salud del modelo, escenarios, lectura temprana, rangos y reporte
         ▼
- Fases 4 y 5 · API, app, evidencia (C1–C6), asistente y RAG (funcionando en modo real)
+ Fases 4, 5 y 6 · API, app, evidencia (C1–C7), asistente, RAG y cierre
 ```
 
 - Los **scripts** (`scripts/`) son los pasos del pipeline: cargan, calculan, guardan y explican.
@@ -54,8 +54,9 @@ data/raw/base_cards_sintetica.csv
 | `viz/` | Gráficas interactivas para no especialistas, glosario de términos y reporte ejecutivo | Fases 4B y 4C, y la app |
 | `export/` | Exportaciones CSV: resultados de un lote, resumen de supervisión y explicaciones | Fase 4B y la app |
 | `monitoring/` | Salud del modelo (calibración por vintage, cambio de mezcla y perfiles raros) y lectura temprana de vintages inmaduras | Fase 4C, la app y la evidencia |
-| `evidence/` | `get_evidence()`; hoy sirve los ejemplos simulados | Agente |
-| `rag/`, `assistant/` | El RAG y el asistente (Fase 5B) | — |
+| `serving/` | Inferencia por perfil y por lote con los modelos publicados, y las gráficas para la API | API, app y evidencia |
+| `evidence/` | `get_evidence()`: paquetes de evidencia C1–C7 | Asistente |
+| `rag/`, `assistant/` | Base documental e índice, y el asistente | API y app |
 
 ---
 
@@ -145,6 +146,13 @@ Las salidas van en `reports/04c_monitoreo_y_planeacion/`. `python scripts/run_fa
 | `04_rangos_incertidumbre.py` | Rangos de incertidumbre de la línea (S1) y la tasa (S3) por perfil (`src/models/uncertainty.py`): percentiles 5 y 95 de un bootstrap por vintage de los modelos publicados (`--replicas`, por omisión 200 en `configs/config.json` → `rangos`). Mide la variabilidad del modelo entre vintages; agrega los rangos a la exportación de resultados | `rangos_lote.csv`, `resultados_lote_con_rangos.csv`, `graficas/rangos.html` |
 | `05_reporte_ejecutivo.py` | Reporte de una página para la gerencia (`src/viz/report.py`): tarjetas con las cifras clave y las gráficas del lote, de S4, de la salud del modelo y de la lectura temprana. Usa las salidas de 01 y 03 (si falta alguna, sale sin esa parte y dice por qué); comprueba cada cifra contra su fuente | `reporte_ejecutivo.html`, `reporte_cifras.csv` |
 
-### Fases por hacer
+### Fases 4, 5A, 5B y 6
 
-La API y la app (`scripts/04_app_api/`), la evidencia para el asistente (`scripts/05a_evidencia/`), el asistente y el RAG (`scripts/05b_asistente/`) y el cierre (`scripts/06_cierre/`) se describen en [PLAN.md](../PLAN.md).
+| Carpeta | Qué contiene |
+|---|---|
+| `scripts/04_app_api/` | `01_restaurar_modelos_publicados.py` reconstruye y verifica los modelos publicados; `run_api.py` y `run_app.py` levantan la API y la interfaz |
+| `scripts/05a_evidencia/` | Evidencia C1–C6 (`01` a `03`) y comparación con los ejemplos simulados (`04`) |
+| `scripts/05b_asistente/` | Asistente (`01` a `07`: Ollama, intención, redacción, barrera numérica, chat y evaluación) y RAG (`08` a `10`: base documental, índice y recuperación) |
+| `scripts/06_cierre/` | Pruebas de extremo a extremo (`01`) y verificación de criterios (`02`) |
+
+El detalle de cada tarea, y lo que falta (Fase 2B y parte de la 6), está en [PLAN.md](../PLAN.md). Cómo levantar la interfaz: [guia_instalacion.md](guia_instalacion.md).

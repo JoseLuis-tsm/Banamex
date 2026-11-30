@@ -19,9 +19,9 @@
 | 4. App y API | FastAPI + Streamlit | L+E | ✅ en modo real, con la 4B y la 4C integradas |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
 | 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | L | ✅ |
-| 5A. Evidencia | Funciones deterministas C1–C6 para el asistente | L | ✅ C1–C6 reales con la regla de certeza por monitoreo (hechas por Ernesto) |
+| 5A. Evidencia | Funciones deterministas C1–C6 para el asistente | E | ✅ C1–C6 reales con la regla de certeza por monitoreo |
 | 5B. Agente y RAG | Intención, redacción, barrera numérica, chat, evaluación y RAG (base documental, índice y C7) | E | ✅ con evidencia real y llama3.1:8b |
-| 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | 🟡 scripts y documentos listos; faltan la prueba con personas y una máquina limpia |
+| 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | E | 🟡 scripts y documentos listos; faltan la prueba con personas y una máquina limpia |
 
 **Qué depende de qué**
 
@@ -36,7 +36,7 @@
 
 - La 4B y la 4C se hacen **antes** que la 4: dejan en `src/` las gráficas, exportaciones y cálculos que la app y la API van a importar.
 
-- Ernesto **no espera** a Luis: trabaja con los ejemplos de `data/mock/`. Cuando 5A entregue la evidencia real, `evidence_mode` pasa de `"mock"` a `"real"` en `configs/config.json`.
+- **Reparto:** Luis, Fases 0 a 4C; Ernesto, de la Fase 5 en adelante; la Fase 4 es de ambos (la hizo Ernesto). La evidencia ya es real (`evidence_mode = "real"`); los ejemplos de `data/mock/` siguen disponibles con `"mock"`.
 - Los dos frentes se comunican por los contratos de `docs/contratos/`: [evidencia.md](docs/contratos/evidencia.md) (catálogo C1–C7 y formato del paquete) y [chat.md](docs/contratos/chat.md). Cada quien decide dentro de su frente; lo que choque al unir los trabajos se resuelve en ese momento.
 
 ---
@@ -237,7 +237,7 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
 - **Solo cifras calculadas y sin causalidad**, como en la 4B. Nada aprueba ni rechaza créditos, y los escenarios se llaman *escenarios*, no recomendaciones.
 - **Regla de certeza (CLAUDE.md §4.13):**
   - Si un indicador no tiene datos suficientes, sale como "Sin evidencia suficiente", con su motivo, en vez de un valor de relleno.
-  - Lo que esta fase marque como raro (por ejemplo, el modelo en "Revisar" o "Reentrenar") es motivo para que el asistente se abstenga.
+  - Si el monitoreo marca el modelo publicado para "Reentrenar", el asistente se abstiene en lo que depende de S3. Con "Revisar" responde con un aviso (decisión de Luis).
 - **El conjunto de prueba no se usa para elegir nada.** La demostración del monitoreo muestra lo observado contra lo predicho en vintages que el modelo de evaluación no vio (validación y prueba). Es un reporte de seguimiento, no una nueva evaluación ni una selección de modelo.
 - **Umbrales propuestos.** Cada uno queda en `configs/config.json` y en la salida de su script, y se puede cambiar.
 
@@ -335,7 +335,7 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
 
 ---
 
-## 4. Fases por hacer
+## 4. Fases por hacer y en cierre
 
 ### Fase 2B — Reservas interpretables de S3 `[L]` (`scripts/02_modelos_prediccion/`)
 
@@ -388,7 +388,7 @@ Objetivo: tener dos respaldos de S3 más explicables que el XGBoost publicado, p
 
 ### Fase 4 — App y API `[L+E]` (`api/`, `app/`, `scripts/04_app_api/`)
 
-Objetivo: una interfaz usable por personal sin formación técnica, con servicios locales. **Antes de empezar, decidamos entre Luis y Ernesto quién hace qué** (propuesta: Luis, servicios de validar, predecir, explicar y comparar; Ernesto, el servicio de chat y su pantalla).
+Objetivo: una interfaz usable por personal sin formación técnica, con servicios locales. La hizo Ernesto.
 
 - [x] **4.0 `requirements/app.txt`** (streamlit, fastapi, pydantic) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
   - *Hecho (Ernesto):* streamlit, fastapi, pydantic, uvicorn y httpx (servidor y cliente local, aprobados por Ernesto); versiones en `lock.txt`.
@@ -406,7 +406,7 @@ Objetivo: una interfaz usable por personal sin formación técnica, con servicio
 
 **Listo cuando:** un flujo completo (cargar un CSV, ver resultados, exportar y hacer una pregunta) funciona de principio a fin con los servicios reales.
 
-### Fase 5A — Evidencia `[L]` (`scripts/05a_evidencia/`, `src/evidence/`)
+### Fase 5A — Evidencia `[E]` (`scripts/05a_evidencia/`, `src/evidence/`)
 
 Objetivo: que cada consulta C1–C6 tenga una función determinista que devuelva su paquete de evidencia, conforme a `docs/contratos/evidencia.md`. C7 (definiciones) la entrega el RAG del asistente (Fase 5B).
 
@@ -417,6 +417,8 @@ Objetivo: que cada consulta C1–C6 tenga una función determinista que devuelva
   - *Avance (Ernesto):* empaqueta la decisión ya tomada en `s4_sugerencia.csv` (no se recalcula).
 - [x] **Regla de certeza en la evidencia (CLAUDE.md §4.13):** cada función devuelve `no_evaluable` o `sin_evidencia`, con su motivo, cuando los datos son raros (fuera de dominio, combinación sin historia o el monitoreo de la 4C marca el modelo para reentrenar) o insuficientes. Así el asistente se abstiene sin calcular nada. Listo cuando: hay una prueba por cada motivo.
   - *Avance (Ernesto):* abstención por fuera de dominio, sin evidencia, DARIA 2.0, parámetros inválidos y, si `salud_modelo.csv` marca «Reentrenar o activar reserva» en alguna de las 3 vintages más recientes con evidencia, en C1, C2 y C4 (las que dependen de S3); la app lo avisa en todas las páginas. Pendiente: `salud_modelo.csv` necesita el `modelo_evaluacion.json` de S3 de Luis.
+  - *Cambio (Luis):* `salud_modelo.csv` mide el modelo publicado y ya no necesita `modelo_evaluacion.json` (Fase 4C, `01_monitoreo_modelo.py`).
+  - [ ] *Por hacer (Ernesto):* con "Revisar", responder con un aviso en vez de no decir nada.
 - [x] **`04_sincronizar_ejemplos.py`**
   - Hace: genera ejemplos reales de C1–C6 y compara su estructura con `data/mock/`, para que los ejemplos simulados no se desalineen del formato real.
   - Entra → sale: evidencia real → informe de diferencias de formato.
@@ -444,7 +446,7 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
   - Entra → sale: paquete de evidencia → texto redactado.
   - Listo cuando: redacta las siete consultas con los ejemplos simulados sin cifras fuera del paquete.
 - [x] **`04_barrera_numerica.py`**
-  - Hace: `src/assistant/guard.py`. Extrae cada cifra del texto (porcentajes, conteos, decimales y su formato) y la compara con `cifras` y `tablas`; si algo no coincide, devuelve la **respuesta de plantilla** con los datos verificados. Se abstiene si la evidencia es insuficiente, el perfil es *no evaluable*, los datos son raros (fuera de dominio, sin historia o el monitoreo de la 4C marca el modelo para revisar o reentrenar), o la intención no está soportada o no es segura; en todos los casos dice por qué.
+  - Hace: `src/assistant/guard.py`. Extrae cada cifra del texto (porcentajes, conteos, decimales y su formato) y la compara con `cifras` y `tablas`; si algo no coincide, devuelve la **respuesta de plantilla** con los datos verificados. Se abstiene si la evidencia es insuficiente, el perfil es *no evaluable*, los datos son raros (fuera de dominio, sin historia o el monitoreo de la 4C marca el modelo publicado para reentrenar; con "Revisar" responde con un aviso), o la intención no está soportada o no es segura; en todos los casos dice por qué.
   - Entra → sale: texto y paquete → texto aprobado o respuesta de plantilla.
   - Listo cuando: **cero cifras sin respaldo** en las pruebas, incluidas respuestas inventadas a propósito.
 - [x] **`05_flujo_chat.py`**
@@ -472,7 +474,7 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
 
 **Listo cuando (fase):** se cumplen todos los criterios de `07_evaluar_asistente.py` con evidencia real. En esta fase se decide si el asistente se divide en varios agentes; no lo hagas antes de que lo indique.
 
-### Fase 6 — Cierre `[L+E]` (`scripts/06_cierre/`)
+### Fase 6 — Cierre `[E]` (`scripts/06_cierre/`)
 
 Objetivo: comprobar que todo cumple los criterios de aceptación y dejarlo documentado.
 

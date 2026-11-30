@@ -40,9 +40,9 @@ Dos personas trabajan **en paralelo** en el mismo repo:
 
 | Persona | Frente | Carpetas propias |
 |---|---|---|
-| **Luis** | Datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, monitoreo y planeación, evidencia determinista (C1–C6) | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `04c_monitoreo_y_planeacion`, `05a_evidencia`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `monitoring`, `evidence`; `data/contracts`, `mock`; `models/` |
-| **Ernesto** | El agente: clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación; y el RAG (base documental, índice de Chroma y C7) | `scripts/05b_asistente`; `src/assistant`, `src/rag`; `data/eval`, `data/knowledge`, `data/chroma` |
-| **Ambos** | App y API, contratos, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `docs/`, `README.md`, `CLAUDE.md`, `PLAN.md`, `requirements/`, `configs/`, `tests/` (los de contrato) |
+| **Luis** | Fases 0 a 4C: datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, monitoreo y planeación | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `04c_monitoreo_y_planeacion`; `src/data` (salvo `profiles.py` y `upload.py`), `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `monitoring`; `data/contracts`; `models/` |
+| **Ernesto** | De la Fase 5 en adelante: evidencia (C1–C7), RAG, agente (clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación) y cierre (Fase 6). También la inferencia que usan la API y la app (`src/serving`) | `scripts/05a_evidencia`, `05b_asistente`, `06_cierre`; `src/evidence`, `assistant`, `rag`, `serving`, y `profiles.py` y `upload.py` de `src/data`; `data/mock`, `eval`, `knowledge`, `chroma` |
+| **Ambos** | App y API (Fase 4, hechas por Ernesto), contratos, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `docs/`, `README.md`, `CLAUDE.md`, `PLAN.md`, `requirements/`, `configs/`, `tests/` (los de contrato) |
 
 Reglas del reparto:
 
@@ -50,7 +50,7 @@ Reglas del reparto:
 - **No edites las carpetas propias de la otra persona.** Si tu tarea lo necesita, propón el cambio y dime a quién hay que pedírselo.
 - **Cada persona decide sola dentro de su frente.** No mandes a revisión de la otra persona las decisiones de un frente. Se dividieron la carga para trabajar en paralelo, y lo que choque al unir los trabajos se resuelve en ese momento.
 - Los dos frentes se hablan **solo por contratos** (`docs/contratos/`): el formato del paquete de evidencia y el del servicio de chat. Si una decisión de tu frente cambia lo que el contrato describe, actualiza el contrato y avísame en una línea qué cambió.
-- Mientras la evidencia real no exista, el agente trabaja contra **ejemplos simulados** (`data/mock/`) servidos por `src/evidence/` con `evidence_mode = "mock"` en `configs/config.json`.
+- La evidencia es real (`evidence_mode = "real"` en `configs/config.json`). Los **ejemplos simulados** (`data/mock/`) siguen disponibles con `evidence_mode = "mock"`.
 
 ---
 
@@ -99,7 +99,7 @@ Reglas del reparto:
 12. **Sin fechas ni duraciones de calendario en la documentación.** El avance se mide por tareas terminadas, no por tiempo.
 13. **El asistente no alucina.** Si no tiene certeza total de lo que va a decir, responde que no puede dar una respuesta adecuada y dice por qué, en lenguaje claro. Se abstiene, entre otros casos, cuando:
     - falta información (sin evidencia, perfil no evaluable, parámetros incompletos o que no se pudieron validar);
-    - los datos son raros (fuera de dominio, combinación sin historia o el monitoreo marca el modelo para revisar o reentrenar);
+    - los datos son raros (fuera de dominio, combinación sin historia o el monitoreo marca el modelo publicado para reentrenar; si solo lo marca "Revisar", responde con un aviso);
     - la pregunta es ambigua o el clasificador no la ubica con certeza en una consulta del catálogo;
     - la pregunta pide algo que la herramienta no hace (aprobar créditos, predecir un cliente individual, afirmar causalidad);
     - o por cualquier otro motivo que impida respaldar la respuesta con la evidencia.
@@ -251,7 +251,7 @@ Para AUC y calibración, cada fila aporta tantos eventos como cuentas en Over30 
 │   ├── 05a_evidencia/  05b_asistente/  06_cierre/
 ├── src/                           # funciones reutilizables
 │   ├── utils/  data/  features/  models/  strategy/  consistency/
-│   ├── explain/  viz/  export/  monitoring/  evidence/  rag/  assistant/
+│   ├── explain/  viz/  export/  monitoring/  evidence/  rag/  assistant/  serving/
 ├── models/                        # <salida>/<versión>/{modelo.*, metadata.json} y actual.json
 ├── reports/                       # tablas y gráficas generadas por los scripts (NO git)
 ├── api/  app/                     # FastAPI y Streamlit
@@ -326,7 +326,7 @@ Cada decisión tiene su evidencia en el documento que se indica.
 
 **Proyecto**
 - El pipeline es de scripts `.py`; no hay notebooks. Python 3.10 con pip y UTF-8; solo las librerías del plan; todo local; Docker es opcional.
-- Luis: datos, modelos, consistencia, explicabilidad, monitoreo y evidencia C1–C6. Ernesto: el agente y el RAG (C7). Cada uno decide dentro de su frente (§2).
+- Luis: Fases 0 a 4C (datos, modelos, consistencia, explicabilidad, monitoreo y planeación). Ernesto: de la Fase 5 en adelante (evidencia, RAG, agente y cierre). Cada uno decide dentro de su frente (§2).
 
 **Datos** (`docs/datos_fase1.md`)
 - **El diccionario de datos es la fuente de verdad (exacto al 100%).** Si la base sintética no lo refleja, manda el diccionario: el código, los documentos del RAG y las respuestas del agente usan sus definiciones. Nada debe depender de un comportamiento de la base sintética que el diccionario no garantice, porque los datos reales seguirán el diccionario.
@@ -369,7 +369,9 @@ Cada decisión tiene su evidencia en el documento que se indica.
 - **Lectura temprana:** O/E de la vintage contra el Over30 que tenía, a su misma edad, el mismo grupo producto × score en las vintages maduras de la estrategia, leído contra su rango habitual (percentiles 5 a 95). Se usa producto × score porque, por perfil completo, las cohortes son muy chicas y el O/E sale sesgado.
 - **Rangos:** percentiles 5 y 95 de un bootstrap por vintage (200 réplicas) de los modelos publicados. Miden la variabilidad del modelo, no dónde caerá la tasa real.
 
-**Por decidir en la Fase 5B** (frente de Ernesto): el modelo de embeddings local de Chroma.
+**Asistente** (Fase 5, frente de Ernesto)
+- Embeddings locales de Chroma con Ollama (`nomic-embed-text`).
+- Con el modelo en "Reentrenar", el asistente se abstiene en lo que depende de S3; con "Revisar", responde con un aviso (decisión de Luis).
 
 ---
 

@@ -23,7 +23,7 @@ Además:
 - **Lee temprano** las vintages que aún no cumplen 6 meses, contra lo habitual a su misma edad.
 - **Muestra la incertidumbre:** un rango para cada línea y cada tasa.
 - **Exporta** a CSV y genera un **reporte ejecutivo** de una página.
-- **Responderá preguntas en lenguaje natural** con un asistente local (en desarrollo) que solo redacta sobre cifras ya calculadas y que, si no tiene certeza, dice que no puede responder y por qué.
+- **Responde preguntas en lenguaje natural** con un asistente local que solo redacta sobre cifras ya calculadas y que, si no tiene certeza, dice que no puede responder y por qué.
 
 **Lo que no hace:** no aprueba ni rechaza créditos, no predice el comportamiento de un cliente individual, no afirma causas y no inventa cifras: lo que no tiene respaldo suficiente se muestra con su motivo en lugar de un valor.
 
@@ -55,9 +55,10 @@ El detalle está en las fichas de los modelos: [S1](docs/fichas/ficha_s1.md) y [
 | Gráficas para no especialistas y exportaciones CSV | ✅ |
 | Monitoreo del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | ✅ |
 | Modelos de respaldo más interpretables | Planeado |
-| Interfaz (Streamlit) y servicios locales (FastAPI) | Planeado |
-| Evidencia para el asistente | Planeado |
-| Asistente en lenguaje natural con RAG (Llama 3.1 8B con Ollama, local) | En desarrollo |
+| Interfaz (Streamlit) y servicios locales (FastAPI) | ✅ |
+| Evidencia para el asistente | ✅ |
+| Asistente en lenguaje natural con RAG (Llama 3.1 8B con Ollama, local) | ✅ |
+| Prueba con personas e instalación en una máquina limpia | Pendiente |
 
 El plan completo, con los criterios de aceptación, está en [PLAN.md](PLAN.md).
 
@@ -67,7 +68,7 @@ El plan completo, con los criterios de aceptación, está en [PLAN.md](PLAN.md).
 
 **Requisitos:**
 - Python 3.10 o superior con pip, y Git.
-- Para el asistente, cuando esté listo: [Ollama](https://ollama.com) con el modelo `llama3.1:8b`. Es un programa aparte, no un paquete de Python.
+- Para el asistente: [Ollama](https://ollama.com) con los modelos `llama3.1:8b` y `nomic-embed-text`. Es un programa aparte, no un paquete de Python.
 
 Todo corre en la máquina local: no usa servicios externos y ningún dato sale de ella. No hace falta Docker.
 
@@ -95,7 +96,9 @@ python -m pip install -r requirements/lock.txt
 python -m pytest
 ```
 
-`python -m pytest` debe terminar con todas las pruebas en verde. `requirements/lock.txt` fija las versiones exactas (pandas, numpy, scikit-learn, plotly, xgboost, shap, optuna y pytest).
+`python -m pytest` debe terminar con todas las pruebas en verde. `requirements/lock.txt` fija las versiones exactas de todas las librerías. Las pruebas que necesitan Ollama se omiten si no está instalado.
+
+Para levantar la API y la interfaz, sigue la [guía de instalación](docs/guia_instalacion.md); para usarla, el [manual de usuario](docs/manual_usuario.md).
 
 ---
 
@@ -174,7 +177,7 @@ Qué hace cada script, qué lee y qué escribe: [docs/pipeline.md](docs/pipeline
 ├── models/                    # una carpeta por versión de modelo; actual.json dice cuál está publicada
 ├── reports/                   # tablas y gráficas generadas (se generan)
 ├── docs/                      # fichas de modelos, decisiones, contratos y guías
-├── api/  app/                 # servicios locales e interfaz (planeados)
+├── api/  app/                 # servicios locales (FastAPI) e interfaz (Streamlit)
 └── tests/                     # pruebas automáticas (pytest)
 ```
 
@@ -211,4 +214,4 @@ Las decisiones de cada fase, con su evidencia, están en [docs/](docs/README.md)
 
 ## Equipo
 
-Luis (datos, modelos, explicabilidad, monitoreo y planeación) y Ernesto (asistente en lenguaje natural y RAG), con Banamex como socio formador. Cómo trabajamos y cómo contribuir: [docs/contribuir.md](docs/contribuir.md).
+Luis (datos, modelos, explicabilidad, monitoreo y planeación) y Ernesto (interfaz, servicios, evidencia, asistente en lenguaje natural y RAG), con Banamex como socio formador. Cómo trabajamos y cómo contribuir: [docs/contribuir.md](docs/contribuir.md).
