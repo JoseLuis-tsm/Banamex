@@ -333,7 +333,7 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
     - La calibración se mantiene Estable en todas las vintages maduras (0.986 a 1.022). La mezcla pasa a Revisar en 202602, 202608 y 202609, por el score.
     - Es la misma razón por la que en la Fase 2 el modelo publicado se reentrenó con todas las vintages maduras, incluida DARIA.
     - Gráfica: `graficas/salud_modelo.html` (semáforo por vintage y calibración por estrategia). Umbrales en `configs/config.json` → `monitoreo`. El glosario suma la categoría Monitoreo, con 4 términos.
-- [ ] **`02_planeador_colocacion.py`** — `src/strategy/portfolio.py`: escenarios de cartera.
+- [x] **`02_planeador_colocacion.py`** — `src/strategy/portfolio.py`: escenarios de cartera.
   - Entrada: una mezcla de perfiles con sus cuentas planeadas.
   - Salidas:
     - crédito total (Σ S2);
@@ -343,9 +343,16 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
     - aviso si la tasa de la mezcla pasa un límite que da el usuario;
     - comparación de dos mezclas lado a lado.
   - Los perfiles sin S3 (no evaluables o fuera de dominio) se reportan aparte, con su motivo. No se imputan.
-  - **Por decidir (Luis):** cómo expresar las cuentas en Over30. S3 es una tasa sobre cuentas **expuestas**, y en MOB 6 solo el 82.16% de las cuentas están expuestas en la base. "Cuentas planeadas × S3" sobrestimaría.
-    - Propuesta: reportar "de cada 1,000 cuentas expuestas, N en Over30", sin estimar cuántas quedarán expuestas, porque eso sería un modelo nuevo.
+  - **Decisión de Luis (opción A):** las cuentas en Over30 se expresan "de cada 1,000 cuentas expuestas", sin estimar cuántas quedarán expuestas (eso sería un modelo nuevo). Motivo: S3 es una tasa sobre cuentas **expuestas**, y en MOB 6 solo el 82.16% de las cuentas están expuestas en la base, así que "cuentas planeadas × S3" sobrestimaría.
   - Listo cuando: dos mezclas de ejemplo salen comparadas, con las cifras iguales a las del lote.
+  - *Resultado:* el planeador agrega perfiles **ya evaluados** por `apply_rules` (el lote o lo que devuelva la API) y no duplica ningún cálculo de los modelos.
+    - Ejemplo con la vintage 202608 del lote de prueba:
+      - «Mezcla completa»: tasa 7.60%, es decir, 76 de cada 1,000 expuestas.
+      - «Sin el score más bajo»: tasa 7.33%, es decir, 73.
+      - Ninguna pasa el límite de ejemplo de 10.23%, que es el umbral de riesgo Alto (P80) de S3.
+      - La mitad de las cuentas es DARIA 2.0 y no tiene tasa. La frase lo dice: la tasa describe solo el 50% de las cuentas planeadas.
+    - 10 comprobaciones contra el lote, todas OK.
+    - Gráfica: `graficas/planeador.html`.
 - [ ] **`03_lectura_temprana.py`** — `src/monitoring/early.py`: cómo van las vintages inmaduras.
   - Qué vintages: 202604 a 202608, que tienen de MOB 1 a MOB 5.
   - Qué compara: la tasa acumulada de Over30 de la vintage en su último MOB contra la referencia histórica de las vintages maduras **en ese mismo MOB**, con su intervalo bootstrap por vintage (semilla 42).
