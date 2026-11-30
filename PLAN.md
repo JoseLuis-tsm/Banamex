@@ -14,6 +14,7 @@
 | 0b. Reestructura | Scripts en vez de notebooks, README, bloqueo de git, contratos y ejemplos simulados | L | ✅ |
 | 1. Datos | Cargar, validar y entender la base | L | ✅ |
 | 2. Modelos S1, S2 y S3 | Líneas base y XGBoost, métricas y versionado | L | ✅ |
+| 2B. Reservas interpretables de S3 | XGBoost aditivo y scorecard como respaldos más explicables | L | ⬜ |
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP y factores de S1 | L | ✅ |
 | 4. App y API | FastAPI + Streamlit | L+E | ⬜ |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
@@ -25,9 +26,12 @@
 
 ```
 0b ──► 1 ──► 2 ──► 3 ──► 4B ──► 4 ──► 6
- │                 └──► 5A ───────┘   ▲
+ │           │     └──► 5A ───────┘   ▲
+ │           └──► 2B ─────────────────┤
  └──────────► 5B (con mocks) ─────────┘
 ```
+
+- La 2B no bloquea a ninguna otra fase: agrega reservas sin tocar los modelos publicados.
 
 - La 4B se hace **antes** que la 4: deja en `src/` las gráficas y exportaciones que la app y la API van a importar.
 
@@ -168,6 +172,55 @@ Decisiones de S4 y consistencia en [docs/consistencia_fase3.md](docs/consistenci
 ---
 
 ## 4. Fases por hacer
+
+### Fase 2B — Reservas interpretables de S3 `[L]` (`scripts/02_modelos_prediccion/`)
+
+Objetivo: tener dos respaldos de S3 más explicables que el XGBoost publicado, por si con los datos reales el XGBoost no cumple el criterio o se necesita una explicación exacta. Ninguna reemplaza al modelo publicado. Se guardan con `rol: "reserva"` y se activan apuntando `models/s3/actual.json` a su versión, igual que el GLM.
+
+**Prototipo** (`scratch/luis/s3_interpretables.py`, solo validación). Con las mismas reglas de la Fase 2, AUC y log loss calibrados:
+
+| Modelo | AUC | Log loss |
+|---|---|---|
+| XGBoost publicado | 0.6392 | 0.271195 |
+| XGBoost aditivo | 0.6390 | 0.271200 |
+| Scorecard | 0.6392 | 0.271196 |
+
+- Las dos reservas tienen 0 violaciones de la monotonía en el score.
+- Razón observado/predicho en DARIA 1.6: scorecard 1.031, contra 0.870 del GLM binomial sin calibrar.
+- El árbol de decisión se descartó: AUC 0.6363 y DARIA 1.6 sobrestimada (1.213).
+
+**Reglas de la fase**
+- Mismo protocolo que `05_s3_xgboost.py`:
+  - etiqueta fraccional con peso `ENRACCTS`;
+  - monotonía decreciente en el score;
+  - Platt ajustado en validación;
+  - umbrales de riesgo propios (percentiles de la tasa predicha en entrenamiento);
+  - reentrenamiento final con las 27 vintages maduras;
+  - `metadata.json` completo.
+- **El conjunto de prueba ya se usó en la Fase 2**, así que con la base sintética las reservas se eligen y se reportan **solo en validación**. Su evaluación en prueba se hace una sola vez, con los datos reales, en la misma corrida que los demás modelos.
+- La explicación es propia del modelo, no aproximada:
+  - XGBoost aditivo: curva exacta por variable (`pred_contribs`);
+  - scorecard: tabla de puntos.
+
+**Tareas**
+
+- [ ] **`07_s3_xgboost_aditivo.py`** — XGBoost de profundidad 1: cada árbol usa una sola variable, así que logit(tasa) = suma de una curva por variable.
+  - Cómo: Optuna con 50 pruebas y la profundidad fija en 1.
+  - Listo cuando: queda guardado como reserva (`tipo_modelo: "xgboost"`), con su calibración, sus umbrales y 0 violaciones de la monotonía, y `load_s3(models_dir, versión)` lo carga sin cambios.
+- [ ] **`08_s3_scorecard.py`** — logística por rangos (scorecard):
+  - one-hot de estrategia, segmento, producto, canal, edad y mes de booking;
+  - el score con codificación de termómetro sobre la posición común 0–1 (cortes de Recalibration), para que DARIA herede el efecto del score;
+  - C elegido en validación;
+  - los cortes que suban la tasa se fusionan con el anterior hasta que el efecto del score sea monótono.
+  - Listo cuando: queda guardado como reserva con sus coeficientes en JSON (sin pickle) y su tabla de puntos (20 puntos = duplica las probabilidades de no impago), y `load_s3` lo carga.
+  - Pieza nueva en `src/`: la codificación del scorecard (`src/features/`) y su lectura en `src/models/predict.py`, con prueba en `tests/`.
+- [ ] **Ficha y comparación:**
+  - `06_resumen_modelos.py` incluye las dos reservas;
+  - `docs/fichas/ficha_s3.md` las describe con sus métricas de validación y cómo activarlas;
+  - CLAUDE.md §12 (Reservas) se actualiza.
+- [ ] **Decisión de Luis:** si el GLM binomial deja de ser reserva o se conserva como tercera opción. En cualquier caso sigue siendo la línea base del criterio de S3 (CLAUDE.md §7).
+
+**Listo cuando (fase):** las dos reservas están guardadas y documentadas sin cambiar el modelo publicado, cada una se puede activar con `actual.json`, y `python -m pytest` pasa.
 
 ### Fase 4 — App y API `[L+E]` (`api/`, `app/`, `scripts/04_app_api/`)
 
