@@ -30,6 +30,7 @@ Cada resultado se explica (SHAP en S3; factores exactos en S1) y se podrá consu
 | 2. Modelos S1, S2 y S3 | S1 (línea base simple) y S3 (XGBoost) publicados; S2 como cálculo | ✅ |
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP de S3 y factores de S1 | ✅ |
 | 4. App y API | FastAPI + Streamlit | ⬜ |
+| 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y CSV para análisis y supervisión | ✅ |
 | 5A. Evidencia y RAG | Funciones de evidencia C1–C7 y base documental | ⬜ |
 | 5B. Agente (Ernesto) | Clasificador, redacción, barrera numérica, chat | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo y criterios de aceptación | ⬜ |
@@ -128,6 +129,8 @@ data/raw/base_cards_sintetica.csv
         └─ Explicabilidad (06–10) ─────────► data/processed/shap_s1.csv, shap_s3.csv y gráficas
                                              (todo lo demás en reports/03_estrategia_y_explicabilidad/)
         ▼
+ Fase 4B · scripts/04b_interpretabilidad/ ─► src/viz/ (gráficas) y src/export/ (CSV) que usará la app
+        ▼
  Fases 4 y 5 · API, app, evidencia C1–C7 y asistente (por hacer)
 ```
 
@@ -145,7 +148,9 @@ data/raw/base_cards_sintetica.csv
 | `models/` | Líneas base, GLM de reserva, métricas, búsqueda con Optuna, predicción, S2 y registro de versiones | Fases 2 y 3 |
 | `strategy/` | Balance entre estrategias y S4 (bootstrap, método 2, regla de decisión) | Fases 1 y 3 |
 | `consistency/` | Reglas que corren después de los modelos: dominio, confianza, niveles y alertas | Fase 3 y la API |
-| `explain/` | SHAP de S3, factores de S1, frases de lectura y gráficas | Fase 3 y la evidencia |
+| `explain/` | SHAP de S3, factores de S1, frases de lectura y gráficas; explicación por perfil para la interfaz (`profile.py`) | Fase 3, Fase 4B y la evidencia |
+| `viz/` | Gráficas interactivas para no especialistas y glosario de términos | Fase 4B y la app |
+| `export/` | Exportaciones CSV: resultados de un lote, resumen de supervisión y explicaciones | Fase 4B y la app |
 | `evidence/` | `get_evidence()`; hoy sirve los ejemplos simulados | Agente |
 | `rag/`, `assistant/` | Vacíos todavía (Fases 5A y 5B) | — |
 
@@ -188,6 +193,7 @@ Los modelos binarios, `reports/` y `data/processed/` **no van a git**: se regene
 ├── scripts/
 │   ├── run_fase.py  _plantilla.py
 │   ├── 01_datos/  02_modelos_prediccion/  03_estrategia_y_explicabilidad/
+│   ├── 04b_interpretabilidad/
 │   └── 04_app_api/  05a_evidencia_rag/  05b_asistente/  06_cierre/   (por hacer)
 ├── src/                           # lógica reutilizable (ver §4)
 ├── models/                        # s1/, s3/: <versión>/{modelo.*, metadata.json} y actual.json
@@ -202,7 +208,7 @@ Los modelos binarios, `reports/` y `data/processed/` **no van a git**: se regene
 
 | Persona | Frente | Carpetas |
 |---|---|---|
-| **Luis** | Datos, modelos (S1–S4), consistencia, explicabilidad, evidencia y RAG | `scripts/01`–`03`, `05a`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
+| **Luis** | Datos, modelos (S1–S4), consistencia, explicabilidad, interpretabilidad y exportación, evidencia y RAG | `scripts/01`–`03`, `04b`, `05a`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
 | **Ernesto** | El agente: intención, redacción, barrera numérica, chat y evaluación | `scripts/05b_asistente`; `src/assistant`; `data/eval` |
 | **Ambos** | App, API, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `06_cierre`; `docs/`, `README.md`, `PLAN.md`, `CLAUDE.md`, `requirements/`, `configs/`, `src/utils`, `tests/` de contrato |
 
@@ -251,6 +257,19 @@ Todos se corren desde la raíz. Las salidas sin ruta van en `reports/<fase>/`, y
 | `09_frases_lectura.py` | Frases de lectura por plantilla; verifica la nota y que no haya lenguaje causal | `shap_*_frases_prueba.csv`, `shap_verificacion_nota.csv` |
 | `10_verificar_aditividad.py` | Base + Σ contribuciones = salida (tolerancia 0.0001) en tres niveles, para S1 y S3 | `shap_aditividad.csv` |
 
+### Fase 4B · Interpretabilidad y exportación (`scripts/04b_interpretabilidad/`)
+
+Terminada. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guardan en UTF-8, como todo el repo. `python scripts/run_fase.py 4b` corre los cinco scripts en orden.
+
+| Script | Qué hace | Escribe |
+|---|---|---|
+| `01_glosario.py` | Revisa el glosario de la interfaz (`src/viz/glossary.py`): que estén todos los términos y que ninguna definición use lenguaje causal; lo exporta | `glosario.csv` |
+| `02_graficas_perfil.py` | Ficha de un perfil (`src/viz/profile.py`): resultado con sus definiciones, semáforo de riesgo, línea comparada con su producto y la global, y factores de S1 y S3 en frases. Sin parámetros hace una ficha por estado del lote de prueba | `fichas_ejemplo.csv`, `graficas/ficha_*.html` |
+| `03_graficas_lote.py` | Vista de un lote (`src/viz/batch.py`): perfiles por nivel de riesgo, confianza, estado y alerta; tabla de alertas; mapa de calor de la tasa por producto × canal | `graficas/lote.html` |
+| `04_graficas_contexto.py` | Gráficas de contexto (`src/viz/context.py`): curva de Over30 por MOB con el horizonte marcado y comparación de estrategias (S4) con su intervalo y sus frases | `graficas/contexto.html` |
+| `05_exportar_csv.py` | Exportaciones (`src/export/tables.py`): resultados del lote con su frase y su sugerencia de S4, resumen de supervisión (total y por estrategia, producto, canal y edad), explicaciones de S1 y S3 por perfil y comparación de S4. Comprueba las cifras contra el origen | `exportaciones/*.csv` |
+
+
 ### Fases 4 a 6 (por hacer)
 
 Lanzadores de API y app (`04_app_api/`), evidencia y RAG (`05a_evidencia_rag/`), asistente (`05b_asistente/`) y cierre (`06_cierre/`). Cada uno está descrito en [PLAN.md](PLAN.md). Al agregar un script, súmalo a esta sección.
@@ -263,7 +282,9 @@ Lanzadores de API y app (`04_app_api/`), evidencia y RAG (`05a_evidencia_rag/`),
 
 1. Antes de empezar: `git switch main` y `git pull`.
 2. Una rama por tarea o fase, con tu nombre: `git switch -c luis/fase-1-datos`.
-3. Un commit por tarea terminada, en español e imperativo (`Agrega validación del contrato de datos`). Antes de cada commit revisa `git status` y agrega archivos por nombre, nunca `git add .` a ciegas.
+3. Un commit por tarea terminada, en español e imperativo (`Agrega validación del contrato de datos`). Antes de cada commit:
+   - el cambio pasa la **revisión de cambios** ([PLAN.md](PLAN.md) §2): claro, documentado, sencillo, ordenado, probado y consistente;
+   - revisa `git status` y agrega archivos por nombre, nunca `git add .` a ciegas.
 4. Sube tu rama y abre un *pull request*; la otra persona lo revisa y lo integra a `main`. Nadie trabaja directo en `main`.
 
 **Qué no se sube nunca:**

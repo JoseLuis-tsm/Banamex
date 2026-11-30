@@ -13,6 +13,8 @@ from typing import Dict, List
 import numpy as np
 import pandas as pd
 
+from src.data import catalog as cat
+
 CHAMPION = "r.Reca champ"
 CHALLENGER = "DARIA 1.6"
 PROFILE_COLUMNS: List[str] = ["PRODUCT", "CHANNEL", "AGE_TAG"]
@@ -196,3 +198,43 @@ def sign_agreement(decision: pd.DataFrame) -> dict:
     n = len(c)
     agree = int(c["mismo_signo"].sum())
     return {"perfiles_concluyentes": n, "coinciden": agree, "concordancia": agree / n if n else float("nan")}
+
+
+def comparison_phrase(row: pd.Series) -> str:
+    """Frase de lectura de la comparación S4 de un perfil (fila de decide), por plantilla.
+
+    Diferencia en puntos porcentuales = (tasa_DARIA − tasa_champ) × 100, con su intervalo del
+    método 1. No usa lenguaje causal: describe tasas observadas, no sus razones.
+    """
+    suggestion = row["sugerencia"]
+    if suggestion in (NO_EVIDENCE, NOT_RISK_EVALUABLE):
+        return f"{row['PERFIL']}: {suggestion.lower()}; {row['motivo']}."
+    diff = 100 * row["diferencia_m1"]
+    text = (f"En el perfil {row['PERFIL']}, {CHALLENGER} tuvo una tasa de impago observada de {row['tasa_daria']:.1%} y "
+            f"{CHAMPION} de {row['tasa_champ']:.1%}: una diferencia de {diff:+.1f} puntos porcentuales")
+    if pd.notna(row["ic_inferior"]):  # intervalo estimable
+        text += f" (intervalo de {100 * row['ic_inferior']:+.1f} a {100 * row['ic_superior']:+.1f} puntos)"
+    if suggestion in (CHAMPION, CHALLENGER):
+        return text + f". El intervalo no incluye el cero y los dos métodos coinciden: estrategia sugerida, {suggestion}."
+    return text + f". {row['motivo'].capitalize()}: {NO_CONCLUSIVE.lower()}."
+
+
+def suggestion_for(profiles: pd.DataFrame, decision: pd.DataFrame) -> pd.DataFrame:
+    """Sugerencia de S4 que corresponde a cada perfil de un lote, con su motivo.
+
+    El perfil de comparación es PRODUCT × CHANNEL × AGE_TAG (profile_id). Reglas: las
+    estrategias no evaluables en riesgo (DARIA 2.0) salen "No evaluable en riesgo"; un perfil
+    que no está en `decision` sale "Sin evidencia". La sugerencia describe el perfil de
+    comparación, no la estrategia de la fila.
+    Devuelve: sugerencia y motivo_sugerencia, mismo índice que profiles.
+    """
+    table = decision.drop_duplicates("PERFIL").set_index("PERFIL")
+    key = profile_id(profiles)
+    out = pd.DataFrame({"sugerencia": key.map(table["sugerencia"]), "motivo_sugerencia": key.map(table["motivo"])}, index=profiles.index)
+    missing = out["sugerencia"].isna()
+    out.loc[missing, "sugerencia"] = NO_EVIDENCE
+    out.loc[missing, "motivo_sugerencia"] = "el perfil no aparece en la ventana de comparación de estrategias"
+    not_risk = profiles["STRATEGY"].isin(cat.NOT_RISK_EVALUABLE)
+    out.loc[not_risk, "sugerencia"] = NOT_RISK_EVALUABLE
+    out.loc[not_risk, "motivo_sugerencia"] = "la estrategia solo tiene MOB 0 y 1: sin desempeño de riesgo a 6 meses"
+    return out
