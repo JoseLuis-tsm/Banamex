@@ -40,7 +40,7 @@ La línea de crédito promedio por cuenta que recibe un perfil al booking: `CRED
 
 ## Criterio de publicación
 
-Un XGBoost se publica solo si supera a su línea base (MAE de prueba al menos 10% menor). El XGBoost evaluado (`s1-4eeb609786`) obtuvo MAE de prueba 15,892, una mejora de **-2.9%** sobre la base simple → **no aprobado**. Línea base simple, por decisión de Luis en la Fase 2 (opción A).
+Un XGBoost se publica solo si supera a su línea base (MAE de prueba al menos 10% menor). El XGBoost evaluado (`s1-4eeb609786`) obtuvo MAE de prueba 15,892, una mejora de **-2.9%** sobre la base simple → **no aprobado**. Línea base simple, por decisión del equipo en la Fase 2.
 
 ## Limitaciones
 

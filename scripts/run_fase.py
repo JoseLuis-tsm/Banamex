@@ -5,7 +5,7 @@ Objetivo:
     uno tras otro, deteniéndose en el primer error.
 
 Entradas:
-    - La fase a correr: 1, 2, 3, 4, 5a, 5b o 6 (también acepta 01, 05a, etc.).
+    - La fase a correr: 1, 2, 3, 4, 4b, 4c, 5a, 5b o 6 (también acepta 01, 05a, etc.).
 
 Salidas:
     - Lo que escriba cada script, más un resumen en la terminal
@@ -37,10 +37,10 @@ SCRIPT_PATTERN = re.compile(r"^(\d{2})_.+\.py$")
 
 
 def normalize_phase(phase: str) -> str:
-    """Convierte '1', '01', '5A' o '05a' al prefijo de carpeta ('01', '05a')."""
-    match = re.fullmatch(r"0*(\d)([abAB]?)", phase.strip())
+    """Convierte '1', '01', '4C', '5A' o '05a' al prefijo de carpeta ('01', '04c', '05a')."""
+    match = re.fullmatch(r"0*(\d)([a-zA-Z]?)", phase.strip())
     if not match:
-        raise ValueError(f"Fase no válida: '{phase}'. Usa 1, 2, 3, 4, 5a, 5b o 6.")
+        raise ValueError(f"Fase no válida: '{phase}'. Usa un número con letra opcional: 1, 4b, 4c, 5a, 6…")
     return f"0{match.group(1)}{match.group(2).lower()}"
 
 
@@ -72,7 +72,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Corre en orden los scripts de una fase y se detiene en el primer error."
     )
-    parser.add_argument("fase", help="Fase a correr: 1, 2, 3, 4, 5a, 5b o 6.")
+    parser.add_argument("fase", help="Fase a correr: 1, 2, 3, 4, 4b, 4c, 5a, 5b o 6.")
     parser.add_argument("--desde", metavar="NN", help="Empieza en el script con ese número (ej. 03).")
     parser.add_argument(
         "--sin-graficas", action="store_true", help="Pasa --sin-graficas a cada script."

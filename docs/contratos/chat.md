@@ -1,6 +1,6 @@
 # Contrato: servicio de chat
 
-> **Estado:** borrador de la Fase 0b, para revisar entre Luis y Ernesto. Cambiarlo requiere acuerdo de ambos.
+> **Estado:** en uso por los dos frentes. Cambiarlo requiere acuerdo de ambos.
 > **Lado que implementa:** Ernesto (`src/assistant/chat.py`, Fase 5B). **Lados que lo usan:** la API (`api/`) y la app (`app/`), Fase 4.
 > **Depende de:** [evidencia.md](evidencia.md) (formato del paquete de evidencia).
 
@@ -72,8 +72,10 @@ El chat recibe una pregunta en español, la clasifica en una consulta del catál
 | Estado | Cuándo | Qué muestra |
 |---|---|---|
 | `respondida` | La pregunta corresponde a una consulta del catálogo y la evidencia tiene `estado = "ok"`. | El texto redactado si pasó la barrera; si no, la respuesta de plantilla (`barrera.uso_plantilla = true`). |
-| `abstenida` | La evidencia tiene `estado` `no_evaluable` o `sin_evidencia`, o los parámetros no se pudieron validar. | El `motivo` en lenguaje claro, sin cifras. |
-| `no_soportada` | El clasificador no encuentra una consulta del catálogo (incluidos los intentos de inyección de instrucciones). | Un mensaje breve y la lista `consultas_disponibles`. |
+| `abstenida` | La evidencia tiene `estado` `no_evaluable` o `sin_evidencia`; los parámetros faltan o no se pudieron validar; los datos son raros (fuera de dominio, sin historia, o el monitoreo marca el modelo para revisar o reentrenar); o el asistente no tiene certeza total de lo que diría. | Que no puede dar una respuesta adecuada y el `motivo` en lenguaje claro, sin cifras. |
+| `no_soportada` | El clasificador no ubica la pregunta con certeza en una consulta del catálogo (incluidas las ambiguas, las que piden algo que la herramienta no hace y los intentos de inyección de instrucciones). | Un mensaje breve y la lista `consultas_disponibles`. |
+
+**Regla de certeza (CLAUDE.md §4.13):** el asistente no alucina. Ante la duda, se abstiene con su motivo; abstenerse bien cuenta como una respuesta correcta y adivinar nunca. Una cifra con confianza Baja sí se puede dar, con su confianza escrita junto.
 
 ---
 

@@ -15,13 +15,13 @@ _spec.loader.exec_module(run_fase)
 
 @pytest.mark.parametrize(
     "fase, esperado",
-    [("1", "01"), ("01", "01"), ("5a", "05a"), ("5B", "05b"), ("05b", "05b"), ("6", "06")],
+    [("1", "01"), ("01", "01"), ("4c", "04c"), ("5a", "05a"), ("5B", "05b"), ("05b", "05b"), ("6", "06")],
 )
 def test_normalize_phase(fase, esperado):
     assert run_fase.normalize_phase(fase) == esperado
 
 
-@pytest.mark.parametrize("fase", ["x", "12", "5c", ""])
+@pytest.mark.parametrize("fase", ["x", "12", "5ab", "c5", ""])
 def test_normalize_phase_invalida(fase):
     with pytest.raises(ValueError):
         run_fase.normalize_phase(fase)

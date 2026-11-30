@@ -24,7 +24,7 @@ Cómo correrlo (desde la raíz del repo):
 
 Listo cuando:
     El MAE de prueba es al menos 10% menor que el de la línea base simple. Si no, el
-    XGBoost no se publica (su versión queda guardada como registro) y, por decisión de Luis
+    XGBoost no se publica (su versión queda guardada como registro) y, por decisión del equipo
     en la Fase 2, se publica como S1 la **línea base simple** (producto × score) reentrenada
     con todas las vintages. Sale con código 1 solo si no se pudo publicar ningún S1.
 """
@@ -222,7 +222,7 @@ def save_results(results: dict, config: dict) -> list:
 
 
 def publish_baseline(results: dict, config: dict, data_hash: str, xgb_version: str) -> list:
-    """Publica la línea base simple como S1 (decisión de Luis cuando el XGBoost no cumple).
+    """Publica la línea base simple como S1 (decisión del equipo cuando el XGBoost no cumple).
 
     Qué hace: reentrena RatioBaseline (Σ CREDITLINESAMTS / Σ ACCOUNTS por producto × score,
     con respaldo a producto y global) con las 33 vintages, la guarda en JSON y la publica.
@@ -266,7 +266,7 @@ def publish_baseline(results: dict, config: dict, data_hash: str, xgb_version: s
         "decision": {
             "regla": "Un XGBoost se publica solo si supera a su línea base (MAE de prueba al menos 10% menor).",
             "xgboost_evaluado": {"version": xgb_version, "mae_prueba": results["test_mae"], "mejora": results["improvement"], "aprobado": False},
-            "publicado": "Línea base simple, por decisión de Luis en la Fase 2 (opción A).",
+            "publicado": "Línea base simple, por decisión del equipo en la Fase 2.",
         },
         "datos_sha256": data_hash,
         "semilla": config["seed"],

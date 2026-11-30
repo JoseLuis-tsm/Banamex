@@ -58,16 +58,17 @@ def style(fig: go.Figure, title: str, x_title: str = "", y_title: str = "") -> g
     return fig
 
 
-def save_html_page(figs: List[go.Figure], path: Path, title: str) -> Path:
+def save_html_page(figs: List[go.Figure], path: Path, title: str, intro_html: str = "") -> Path:
     """Guarda varias figuras en un solo HTML autocontenido, una debajo de otra.
 
     plotly.js se incrusta una sola vez (en la primera figura), así funciona sin internet.
+    `intro_html` (opcional) va entre el título y las figuras; quien lo arma escapa su texto.
     """
     parts = [fig.to_html(full_html=False, include_plotlyjs=(i == 0)) for i, fig in enumerate(figs)]
     html = (f'<!DOCTYPE html>\n<html lang="es">\n<head><meta charset="utf-8"><title>{escape(title)}</title></head>\n'
             f'<body style="background:{SURFACE};color:{TEXT_PRIMARY};font-family:Segoe UI, Helvetica, Arial, sans-serif;'
             f'max-width:1100px;margin:0 auto;padding:16px">\n<h1 style="font-size:22px">{escape(title)}</h1>\n'
-            + "\n".join(parts) + "\n</body>\n</html>\n")
+            + intro_html + "\n".join(parts) + "\n</body>\n</html>\n")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(html, encoding="utf-8")
     return path

@@ -22,6 +22,19 @@
     "scratch_dir": "scratch",
     "scripts_dir": "scripts"
   },
+  "monitoreo": {
+    "obs_pred_estable": [0.95, 1.05],
+    "obs_pred_revisar": [0.90, 1.10],
+    "psi_revisar": 0.10,
+    "psi_reentrenar": 0.25,
+    "raros_revisar": 0.01,
+    "raros_reentrenar": 0.05,
+    "min_expuestas": 1000,
+    "min_vintages_referencia": 5
+  },
+  "rangos": {
+    "replicas": 200
+  },
   "evidence_mode": "mock",
   "ollama": {
     "host": "http://localhost:11434",

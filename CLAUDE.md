@@ -2,7 +2,8 @@
 
 > Contexto permanente para Claude Code. Léelo completo al iniciar cada sesión.
 > - Plan de trabajo y avance: `PLAN.md`
-> - Guía de uso del repo (instalación, scripts, dónde está cada cosa): `README.md`
+> - Presentación del proyecto para gente externa (qué es, resultados, instalación y cómo reproducirlo): `README.md`
+> - Scripts por fase y dónde está cada cosa: `docs/pipeline.md`; reparto, git y convenciones del equipo: `docs/contribuir.md`
 > - Propuesta original: `docs/Propuesta_Tecnica.pdf`
 > - Diccionario de variables: `data/contracts/diccionario_variables.csv`
 > - Contratos entre frentes: `docs/contratos/`
@@ -23,11 +24,11 @@ Una plataforma **local** que, para un perfil de adquisición de tarjetas de cré
 | S3. Tasa de impago esperada | ¿Qué fracción de cuentas estará en Over30 a 6 meses? | Tasa calibrada (XGBoost, publicado) |
 | S4. Estrategia sugerida | ¿Qué estrategia rinde mejor para este perfil? | Comparación de escenarios con intervalo |
 
-Cada resultado se explica (SHAP en S3; descomposición exacta por factores en S1) y se consulta en lenguaje natural con un asistente (RAG + Ollama) que **solo redacta sobre cifras ya calculadas**.
+Cada resultado se explica (SHAP en S3; descomposición exacta por factores en S1) y se consulta en lenguaje natural con un asistente (RAG + Ollama) que **solo redacta sobre cifras ya calculadas** y que, si no tiene certeza total de lo que va a decir, **dice que no puede dar una respuesta adecuada y por qué** (§4.13).
 
 Los modelos se entrenan **una sola vez, fuera de línea**, con las vintages 202401 a 202609. La interfaz solo hace inferencia.
 
-**Lo que NO hace:** no aprueba ni rechaza créditos (un riesgo crítico solo genera una alerta de revisión), no predice por cliente individual, no entrena modelos desde la interfaz y no afirma causalidad.
+**Lo que NO hace:** no aprueba ni rechaza créditos (un riesgo crítico solo genera una alerta de revisión), no predice por cliente individual, no entrena modelos desde la interfaz, no afirma causalidad y no adivina: si una cifra o una respuesta no tiene respaldo suficiente, lo dice en vez de darla.
 
 **Usuario final:** personal del banco sin especialización en riesgo de crédito ni ciencia de datos. Todo lo que vea debe ser claro y en español. Los analistas de riesgo y la gerencia usan una vista avanzada y una ejecutiva de la misma herramienta.
 
@@ -39,8 +40,8 @@ Dos personas trabajan **en paralelo** en el mismo repo:
 
 | Persona | Frente | Carpetas propias |
 |---|---|---|
-| **Luis** | Datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, evidencia determinista y RAG | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `05a_evidencia_rag`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
-| **Ernesto** | El agente: clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación | `scripts/05b_asistente`; `src/assistant`; `data/eval` |
+| **Luis** | Datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, monitoreo y planeación, evidencia determinista (C1–C6) | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `04c_monitoreo_y_planeacion`, `05a_evidencia`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `monitoring`, `evidence`; `data/contracts`, `mock`; `models/` |
+| **Ernesto** | El agente: clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación; y el RAG (base documental, índice de Chroma y C7) | `scripts/05b_asistente`; `src/assistant`, `src/rag`; `data/eval`, `data/knowledge`, `data/chroma` |
 | **Ambos** | App y API, contratos, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `docs/`, `README.md`, `CLAUDE.md`, `PLAN.md`, `requirements/`, `configs/`, `tests/` (los de contrato) |
 
 Reglas del reparto:
@@ -59,8 +60,10 @@ Reglas del reparto:
   - Fases 0, 0b, 1 y 2 terminadas.
   - Fase 3 (S4, consistencia y explicabilidad) terminada y revisada.
   - Fase 4B (interpretabilidad y exportación) terminada: gráficas interactivas para no especialistas y exportaciones CSV.
-- **Ernesto:** Fase 5B (agente) en curso, contra los ejemplos simulados.
-- Las Fases 4 (API y app), 5A (evidencia real y RAG) y 6 (cierre) **no se empiezan hasta que se indique explícitamente.**
+  - Fase 4C (monitoreo, planeación de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo) terminada.
+  - Fase 2B (reservas interpretables de S3) por hacer.
+- **Ernesto:** Fase 5B (agente y RAG) en curso, contra los ejemplos simulados. El RAG pasó a su frente: base documental, índice y la consulta C7.
+- Las Fases 4 (API y app), 5A (evidencia real C1–C6) y 6 (cierre) **no se empiezan hasta que se indique explícitamente.**
 - El estado detallado está en `PLAN.md` §1.
 
 ---
@@ -91,6 +94,13 @@ Reglas del reparto:
 10. **Las columnas de resultado nunca son variables de entrada** (ver §5).
 11. **Ninguna cifra inventada.** Todo número que se reporte sale de un cálculo ejecutado en el repo. No generes datos sintéticos por tu cuenta; si falta el CSV de datos, avísame y espera.
 12. **Sin fechas ni duraciones de calendario en la documentación.** El avance se mide por tareas terminadas, no por tiempo.
+13. **El asistente no alucina.** Si no tiene certeza total de lo que va a decir, responde que no puede dar una respuesta adecuada y dice por qué, en lenguaje claro. Se abstiene, entre otros casos, cuando:
+    - falta información (sin evidencia, perfil no evaluable, parámetros incompletos o que no se pudieron validar);
+    - los datos son raros (fuera de dominio, combinación sin historia o el monitoreo marca el modelo para revisar o reentrenar);
+    - la pregunta es ambigua o el clasificador no la ubica con certeza en una consulta del catálogo;
+    - la pregunta pide algo que la herramienta no hace (aprobar créditos, predecir un cliente individual, afirmar causalidad);
+    - o por cualquier otro motivo que impida respaldar la respuesta con la evidencia.
+    Abstenerse con el motivo correcto cuenta como una respuesta correcta; adivinar, nunca. Una cifra con confianza Baja sí se puede dar, siempre con su confianza escrita junto. La misma regla vale para las salidas deterministas: si algo no se puede estimar, se muestra el estado y el motivo, nunca un valor de relleno.
 
 ---
 
@@ -234,10 +244,11 @@ Para AUC y calibración, cada fila aporta tantos eventos como cuentas en Over30 
 ├── scripts/                       # pasos ejecutables, numerados
 │   ├── run_fase.py  _plantilla.py
 │   ├── 01_datos/  02_modelos_prediccion/  03_estrategia_y_explicabilidad/
-│   ├── 04_app_api/  04b_interpretabilidad/  05a_evidencia_rag/  05b_asistente/  06_cierre/
+│   ├── 04_app_api/  04b_interpretabilidad/  04c_monitoreo_y_planeacion/
+│   ├── 05a_evidencia/  05b_asistente/  06_cierre/
 ├── src/                           # funciones reutilizables
 │   ├── utils/  data/  features/  models/  strategy/  consistency/
-│   ├── explain/  viz/  export/  evidence/  rag/  assistant/
+│   ├── explain/  viz/  export/  monitoring/  evidence/  rag/  assistant/
 ├── models/                        # <salida>/<versión>/{modelo.*, metadata.json} y actual.json
 ├── reports/                       # tablas y gráficas generadas por los scripts (NO git)
 ├── api/  app/                     # FastAPI y Streamlit
@@ -278,11 +289,11 @@ Para AUC y calibración, cada fila aporta tantos eventos como cuentas en Over30 
 ## 10. Cómo quiero que trabajes
 
 - Avanza **un script a la vez** y dime qué hiciste y qué sigue antes de pasar al siguiente. No saltes de fase sin mi visto bueno.
-- Al terminar una tarea, marca su casilla en `PLAN.md` y **actualiza `README.md`** si agregaste un script o una carpeta.
+- Al terminar una tarea, marca su casilla en `PLAN.md` y **actualiza `docs/pipeline.md`** si agregaste un script o una carpeta. El `README.md` es para gente externa al reto: se actualiza cuando cambian los resultados, el estado o la forma de instalar y correr el proyecto.
 - Si modificas un archivo que ya existe, **cambia solo lo necesario** y dime qué cambiaste y dónde; no lo reescribas completo.
 - Si algo es ambiguo en los datos o en la propuesta, no lo resuelvas en silencio: documéntalo, propón una decisión y pregúntame.
 - Si una librería no instala en Python 3.10, dímelo antes de buscar alternativas.
-- **Cada cambio pasa por una revisión antes de su commit.** Usa la lista de `PLAN.md` §2 (claro, documentado, sencillo, ordenado, probado y consistente con README, PLAN y CLAUDE), corrige lo que falle y repórtame en pocas líneas qué encontraste y qué corregiste. No hace falta esperar mi visto bueno para seguir.
+- **Cada cambio pasa por una revisión antes de su commit.** Usa la lista de `PLAN.md` §2 (claro, documentado, sencillo, ordenado, probado y consistente con README, `docs/`, PLAN y CLAUDE), corrige lo que falle y repórtame en pocas líneas qué encontraste y qué corregiste. No hace falta esperar mi visto bueno para seguir.
 
 ---
 
@@ -312,7 +323,7 @@ Cada decisión tiene su evidencia en el documento que se indica.
 
 **Proyecto**
 - El pipeline es de scripts `.py`; no hay notebooks. Python 3.10 con pip y UTF-8; solo las librerías del plan; todo local; Docker es opcional.
-- Luis: datos, modelos, consistencia, explicabilidad, evidencia y RAG. Ernesto: el agente. Cada uno decide dentro de su frente (§2).
+- Luis: datos, modelos, consistencia, explicabilidad, monitoreo y evidencia C1–C6. Ernesto: el agente y el RAG (C7). Cada uno decide dentro de su frente (§2).
 
 **Datos** (`docs/datos_fase1.md`)
 - **El diccionario de datos es la fuente de verdad (exacto al 100%).** Si la base sintética no lo refleja, manda el diccionario: el código, los documentos del RAG y las respuestas del agente usan sus definiciones. Nada debe depender de un comportamiento de la base sintética que el diccionario no garantice, porque los datos reales seguirán el diccionario.
@@ -343,7 +354,19 @@ Cada decisión tiene su evidencia en el documento que se indica.
 - El mapa de calor de la tasa promedia la tasa esperada de sus perfiles, ponderada por cuentas planeadas.
 - En los resultados de un lote, la estrategia sugerida de cada fila es la de su perfil de comparación de S4 (producto × canal × edad), no la de la estrategia de la fila.
 
-**Por decidir en la Fase 5** (se preguntan al llegar): el modelo de embeddings local de Chroma.
+**Monitoreo y planeación** (Fase 4C, `PLAN.md`)
+- **Salud del modelo:** el estado es el peor de tres medidas. Los umbrales están en `configs/config.json` → `monitoreo`.
+  - Calibración (observado/predicho): 0.95–1.05 Estable y 0.90–1.10 Revisar.
+  - Cambio en la mezcla (PSI): menos de 0.10 Estable y 0.10–0.25 Revisar.
+  - Perfiles raros: menos de 1% Estable y 1–5% Revisar.
+  - Fuera de esos cortes: Reentrenar o activar reserva.
+  - Con menos de 1,000 cuentas expuestas maduras, la calibración es "Sin evidencia suficiente".
+  - Con la base sintética se monitorea el modelo de evaluación de S3, y cada salida dice qué modelo se monitoreó.
+- **Planeador:** las cuentas en Over30 se expresan "de cada 1,000 cuentas expuestas" y no se estiman cuentas expuestas (decisión de Luis, opción A). Los perfiles sin tasa se reportan aparte y no se imputan.
+- **Lectura temprana:** O/E de la vintage contra el Over30 que tenía, a su misma edad, el mismo grupo producto × score en las vintages maduras de la estrategia, leído contra su rango habitual (percentiles 5 a 95). Se usa producto × score porque, por perfil completo, las cohortes son muy chicas y el O/E sale sesgado.
+- **Rangos:** percentiles 5 y 95 de un bootstrap por vintage (200 réplicas) de los modelos publicados. Miden la variabilidad del modelo, no dónde caerá la tasa real.
+
+**Por decidir en la Fase 5B** (frente de Ernesto): el modelo de embeddings local de Chroma.
 
 ---
 

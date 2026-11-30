@@ -25,7 +25,7 @@ Objetivo:
     Umbrales de riesgo: se usan los del metadata.json de S3 (P50, P80 y P95 de la tasa
     predicha en entrenamiento, ponderada por ENRACCTS). La propuesta pedía percentiles de la
     tasa histórica observada; la observada es muy ruidosa por cohorte (35% de las cohortes
-    tienen tasa 0), así que se conserva la predicha. Desviación aprobada por Luis y documentada
+    tienen tasa 0), así que se conserva la predicha. Desviación aprobada por el equipo y documentada
     en docs/consistencia_fase3.md.
 
 Entradas:
