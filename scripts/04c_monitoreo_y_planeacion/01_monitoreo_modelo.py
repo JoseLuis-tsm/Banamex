@@ -110,6 +110,9 @@ def compute(config: dict) -> dict:
     keys = domain_keys(frame[frame["CONJUNTO"] == TRAIN])
     rare = rare_share(recent, keys)
     health = health_table(total, mix, rare, vintages, thresholds)
+    # Qué modelo se monitoreó, para que quien lea el semáforo (p. ej. el reporte ejecutivo) lo sepa.
+    health["modelo_monitoreado"] = f"{version} (modelo de evaluación)"
+    health["entrenado_hasta"] = last_train
     return {"health": health, "total": total, "by_strategy": by_strategy, "mix": mix, "thresholds": thresholds,
             "version": version, "train_vintages": train_vintages}
 

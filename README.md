@@ -32,7 +32,7 @@ Cada resultado se explica (SHAP en S3; factores exactos en S1) y se podrá consu
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP de S3 y factores de S1 | ✅ |
 | 4. App y API | FastAPI + Streamlit | ⬜ |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y CSV para análisis y supervisión | ✅ |
-| 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | En curso |
+| 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | ✅ |
 | 5A. Evidencia y RAG | Funciones de evidencia C1–C7 y base documental | ⬜ |
 | 5B. Agente (Ernesto) | Clasificador, redacción, barrera numérica, chat | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo y criterios de aceptación | ⬜ |
@@ -277,13 +277,15 @@ Terminada. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guard
 
 ### Fase 4C · Monitoreo y planeación (`scripts/04c_monitoreo_y_planeacion/`)
 
-En curso. Las salidas van en `reports/04c_monitoreo_y_planeacion/`. Lo que no se puede estimar sale con estado y motivo, nunca con un valor de relleno (CLAUDE.md §4.13).
+Terminada. Las salidas van en `reports/04c_monitoreo_y_planeacion/`. `python scripts/run_fase.py 4c` corre los cinco scripts en orden (el 04 tarda varios minutos). Lo que no se puede estimar sale con estado y motivo, nunca con un valor de relleno (CLAUDE.md §4.13).
 
 | Script | Qué hace | Escribe |
 |---|---|---|
 | `01_monitoreo_modelo.py` | Semáforo de salud de S3 por vintage (`src/monitoring/health.py`): calibración observado/predicho, cambio en la mezcla (PSI) y perfiles raros; estado Estable, Revisar o Reentrenar con su motivo. Umbrales en `configs/config.json` → `monitoreo` | `salud_modelo.csv`, `calibracion_por_vintage.csv`, `mezcla_psi.csv`, `graficas/salud_modelo.html` |
 | `02_planeador_colocacion.py` | Escenarios de colocación (`src/strategy/portfolio.py`): crédito total, línea y tasa de la mezcla, Over30 de cada 1,000 cuentas expuestas, reparto por nivel y confianza, límite de tasa y perfiles sin tasa con su motivo. Dos escenarios de ejemplo del lote de prueba (`--vintage`, `--limite`); comprueba las cifras contra el lote | `planeador_*.csv`, `graficas/planeador.html` |
 | `03_lectura_temprana.py` | Lectura temprana de las vintages inmaduras (`src/monitoring/early.py`): Over30 observado contra el esperado a su misma edad (producto × score de las vintages maduras de la estrategia), leído contra su rango habitual; sin datos suficientes, "Sin evidencia suficiente" con su motivo | `lectura_temprana.csv`, `graficas/lectura_temprana.html` |
+| `04_rangos_incertidumbre.py` | Rangos de incertidumbre de la línea (S1) y la tasa (S3) por perfil (`src/models/uncertainty.py`): percentiles 5 y 95 de un bootstrap por vintage de los modelos publicados (`--replicas`, por omisión 200 en `configs/config.json` → `rangos`). Mide la variabilidad del modelo entre vintages; agrega los rangos a la exportación de resultados | `rangos_lote.csv`, `resultados_lote_con_rangos.csv`, `graficas/rangos.html` |
+| `05_reporte_ejecutivo.py` | Reporte de una página para la gerencia (`src/viz/report.py`): tarjetas con las cifras clave y las gráficas del lote, de S4, de la salud del modelo y de la lectura temprana. Necesita las salidas de 01 y 03; comprueba cada cifra contra su fuente | `reporte_ejecutivo.html`, `reporte_cifras.csv` |
 
 ### Fases 4 a 6 (por hacer)
 

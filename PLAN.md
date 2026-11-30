@@ -18,7 +18,7 @@
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP y factores de S1 | L | ✅ |
 | 4. App y API | FastAPI + Streamlit | L+E | ⬜ |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
-| 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | L | En curso |
+| 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | L | ✅ |
 | 5A. Evidencia y RAG | Funciones deterministas C1–C7 y base documental | L | ⬜ |
 | 5B. Agente | Intención, redacción, barrera numérica, chat y evaluación | E | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | ⬜ |
@@ -291,7 +291,7 @@ Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programaci
 
 **Listo cuando (fase):** las funciones viven en `src/viz/` y `src/export/` con pruebas, cada script genera sus salidas con una sola corrida y pasa la revisión de cambios, y la Fase 4 puede usarlas sin copiar código.
 
-### Fase 4C — Monitoreo y planeación `[L]` (`src/monitoring/`, `scripts/04c_monitoreo_y_planeacion/`)
+### Fase 4C — Monitoreo y planeación `[L]` ✅ (`src/monitoring/`, `scripts/04c_monitoreo_y_planeacion/`)
 
 Objetivo: darle a la herramienta cinco usos más, con cifras que ya calcula el repo:
 - saber si el modelo sigue funcionando;
@@ -388,10 +388,15 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
     - El glosario suma «Rango de la estimación».
     - Gráfica: `graficas/rangos.html`.
     - La corrida completa tarda varios minutos: un ajuste de S3 por réplica.
-- [ ] **`05_reporte_ejecutivo.py`** — `src/viz/report.py`: un HTML de una página para la gerencia.
+- [x] **`05_reporte_ejecutivo.py`** — `src/viz/report.py`: un HTML de una página para la gerencia.
   - Contenido: conteos por nivel de riesgo, alertas, mapa de calor, comparación de estrategias, semáforo de salud y lectura temprana.
   - Reusa las funciones de la 4B y de esta fase; no calcula nada nuevo.
   - Listo cuando: el lote de prueba produce el reporte y todas sus cifras coinciden con las de sus fuentes.
+  - *Resultado:* `reporte_ejecutivo.html`, con 7 tarjetas y 6 gráficas.
+    - Tarjetas: 19,235 perfiles; crédito total esperado de 18,905,944,706; tasa del lote de 8.7%, que describe el 89% de las cuentas; 1,893 alertas; 92 de 223 perfiles con estrategia sugerida; salud del modelo; lectura temprana.
+    - Las 7 comprobaciones contra las fuentes pasan.
+    - La tarjeta de salud dice qué modelo se monitoreó: el de evaluación, entrenado hasta 202508. Así la gerencia no lee "Reentrenar" como si fuera del publicado, que ya incluye DARIA. Por eso `salud_modelo.csv` guarda el modelo monitoreado y hasta qué vintage se entrenó.
+    - `save_html_page` acepta un encabezado opcional (`intro_html`).
 
 **Listo cuando (fase):** las funciones viven en `src/` con pruebas, cada script corre completo y pasa la revisión de cambios, y ninguna salida muestra un valor sin respaldo: lo que no se puede estimar sale con estado y motivo.
 

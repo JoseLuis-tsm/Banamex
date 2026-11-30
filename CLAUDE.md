@@ -59,7 +59,7 @@ Reglas del reparto:
   - Fases 0, 0b, 1 y 2 terminadas.
   - Fase 3 (S4, consistencia y explicabilidad) terminada y revisada.
   - Fase 4B (interpretabilidad y exportación) terminada: gráficas interactivas para no especialistas y exportaciones CSV.
-  - Fase 4C (monitoreo, planeación de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo) en curso.
+  - Fase 4C (monitoreo, planeación de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo) terminada.
   - Fase 2B (reservas interpretables de S3) por hacer.
 - **Ernesto:** Fase 5B (agente) en curso, contra los ejemplos simulados.
 - Las Fases 4 (API y app), 5A (evidencia real y RAG) y 6 (cierre) **no se empiezan hasta que se indique explícitamente.**
@@ -352,6 +352,18 @@ Cada decisión tiene su evidencia en el documento que se indica.
 - Los niveles de riesgo usan los colores de estado (verde, amarillo, naranja, rojo) y siempre llevan su nombre escrito.
 - El mapa de calor de la tasa promedia la tasa esperada de sus perfiles, ponderada por cuentas planeadas.
 - En los resultados de un lote, la estrategia sugerida de cada fila es la de su perfil de comparación de S4 (producto × canal × edad), no la de la estrategia de la fila.
+
+**Monitoreo y planeación** (Fase 4C, `PLAN.md`)
+- **Salud del modelo:** el estado es el peor de tres medidas. Los umbrales están en `configs/config.json` → `monitoreo`.
+  - Calibración (observado/predicho): 0.95–1.05 Estable y 0.90–1.10 Revisar.
+  - Cambio en la mezcla (PSI): menos de 0.10 Estable y 0.10–0.25 Revisar.
+  - Perfiles raros: menos de 1% Estable y 1–5% Revisar.
+  - Fuera de esos cortes: Reentrenar o activar reserva.
+  - Con menos de 1,000 cuentas expuestas maduras, la calibración es "Sin evidencia suficiente".
+  - Con la base sintética se monitorea el modelo de evaluación de S3, y cada salida dice qué modelo se monitoreó.
+- **Planeador:** las cuentas en Over30 se expresan "de cada 1,000 cuentas expuestas" y no se estiman cuentas expuestas (decisión de Luis, opción A). Los perfiles sin tasa se reportan aparte y no se imputan.
+- **Lectura temprana:** O/E de la vintage contra el Over30 que tenía, a su misma edad, el mismo grupo producto × score en las vintages maduras de la estrategia, leído contra su rango habitual (percentiles 5 a 95). Se usa producto × score porque, por perfil completo, las cohortes son muy chicas y el O/E sale sesgado.
+- **Rangos:** percentiles 5 y 95 de un bootstrap por vintage (200 réplicas) de los modelos publicados. Miden la variabilidad del modelo, no dónde caerá la tasa real.
 
 **Por decidir en la Fase 5** (se preguntan al llegar): el modelo de embeddings local de Chroma.
 
