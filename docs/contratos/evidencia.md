@@ -1,7 +1,8 @@
 # Contrato: paquete de evidencia
 
-> **Estado:** borrador de la Fase 0b, para revisar entre Luis y Ernesto. Cambiarlo requiere acuerdo de ambos.
-> **Lado que produce:** Luis (`src/evidence/`). **Lado que consume:** Ernesto (`src/assistant/`).
+> **Estado:** en uso por los dos frentes. Cambiarlo requiere acuerdo de ambos.
+> **Lado que produce:** frente de datos y modelos (Luis): C1 a C6 en `src/evidence/`. Frente del asistente (Ernesto): C7, con el RAG (`src/rag/`).
+> **Lado que consume:** el asistente (Ernesto, `src/assistant/`).
 > **Validador:** `src.evidence.validate_evidence(paquete)` devuelve la lista de errores (vacía si cumple).
 
 El agente **nunca calcula ni lee tablas crudas**: pide un paquete de evidencia con `get_evidence(consulta_id, **params)` y redacta solo sobre lo que trae.
@@ -18,7 +19,7 @@ El agente **nunca calcula ni lee tablas crudas**: pide un paquete de evidencia c
 | C4 | ¿Qué estrategia conviene para este perfil? | `suggest_strategy` | `perfil` | Salida S4 con intervalo |
 | C5 | ¿Cómo evoluciona Over30 en la vintage 202506? | `vintage_evolution` | `vintage` | Pandas por MOB |
 | C6 | Resume los resultados del lote | `summarize_batch` | `lote_id` | Resultados cargados |
-| C7 | ¿Qué significa GCL? | `define_term` | `termino` | Base documental (Chroma) |
+| C7 | ¿Qué significa GCL? | `define_term` | `termino` | Base documental (Chroma); la implementa el RAG del asistente |
 
 ### Parámetros
 
@@ -57,7 +58,7 @@ Cada función devuelve un diccionario (JSON) con **exactamente** estos campos:
 | Campo | Tipo | Qué contiene |
 |---|---|---|
 | `consulta_id` | texto | `C1` a `C7`. |
-| `estado` | texto | `ok`; `no_evaluable` (por ejemplo, DARIA 2.0 en riesgo o un perfil fuera de dominio); o `sin_evidencia` (no hay datos suficientes). Con estado distinto de `ok`, el agente **se abstiene**. |
+| `estado` | texto | `ok`; `no_evaluable` (por ejemplo, DARIA 2.0 en riesgo, un perfil fuera de dominio o datos raros: una combinación sin historia o el modelo marcado para reentrenar en el monitoreo de la Fase 4C); o `sin_evidencia` (no hay datos suficientes). Con estado distinto de `ok`, el agente **se abstiene** y muestra el `motivo` (regla de certeza, CLAUDE.md §4.13). |
 | `funcion` | texto | `evidence.<nombre>`, la función del catálogo que generó el paquete. |
 | `parametros` | objeto | Los parámetros con los que se calculó el paquete. En modo simulado son los del ejemplo, no necesariamente los pedidos. |
 | `cifras` | objeto | **Todos los números** que el agente puede citar, con nombre (`tasa_s3`, `nivel_riesgo`, `confianza`, …). Valores: número, texto (por ejemplo `"Alto"`) o booleano. Vacío si el estado no es `ok`. |
@@ -88,7 +89,7 @@ paquete = get_evidence("C3", dimension="producto", valor_a="Costco", valor_b="Ho
 ```
 
 - `evidence_mode = "mock"` (en `configs/config.json`): devuelve el ejemplo de `data/mock/`. Si los parámetros coinciden **exactamente** con los de un ejemplo de esa consulta, devuelve ese (así se obtienen los casos `no_evaluable` y `sin_evidencia`); si no, devuelve el ejemplo base `evidencia_cN.json`.
-- `evidence_mode = "real"`: lanza `NotImplementedError` hasta que la Fase 5A implemente las funciones.
+- `evidence_mode = "real"`: lanza `NotImplementedError` hasta que la Fase 5A implemente C1 a C6 y el RAG implemente C7.
 
 ---
 

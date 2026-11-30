@@ -2,7 +2,7 @@
 
 > **Cómo se usa:** cada tarea es un script (o una pieza de `src/`). Al terminar una, se marca su casilla `[x]` y se anota debajo la decisión o el resultado clave, si lo hay. No se pasa a la siguiente fase sin el visto bueno de su responsable.
 > **Responsables:** `[L]` Luis · `[E]` Ernesto · `[L+E]` ambos. El avance se mide por tareas terminadas.
-> **Otros documentos:** reglas y decisiones en [CLAUDE.md](CLAUDE.md); instalación, scripts y dónde está cada cosa en [README.md](README.md).
+> **Otros documentos:** reglas y decisiones en [CLAUDE.md](CLAUDE.md); presentación, instalación y cómo reproducirlo en [README.md](README.md); scripts por fase en [docs/pipeline.md](docs/pipeline.md); forma de trabajo del equipo en [docs/contribuir.md](docs/contribuir.md).
 
 ---
 
@@ -19,8 +19,8 @@
 | 4. App y API | FastAPI + Streamlit | L+E | ⬜ |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
 | 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | L | ✅ |
-| 5A. Evidencia y RAG | Funciones deterministas C1–C7 y base documental | L | ⬜ |
-| 5B. Agente | Intención, redacción, barrera numérica, chat y evaluación | E | En curso, con ejemplos simulados |
+| 5A. Evidencia | Funciones deterministas C1–C6 para el asistente | L | ⬜ |
+| 5B. Agente y RAG | Intención, redacción, barrera numérica, chat, evaluación y RAG (base documental, índice y C7) | E | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | ⬜ |
 
 **Qué depende de qué**
@@ -48,7 +48,7 @@
 - Las gráficas están en funciones aparte y se omiten con `--sin-graficas`.
 - Corre completo desde la raíz, sin intervención, y repetirlo da el mismo resultado.
 - La lógica reutilizable está en `src/` y tiene prueba en `tests/`.
-- `README.md` (§6, Scripts) se actualiza si se agregó un script o una carpeta.
+- `docs/pipeline.md` se actualiza si se agregó un script o una carpeta; el `README.md`, si cambian los resultados, el estado o la forma de correr el proyecto.
 - **Pasa la revisión de cambios** (abajo) y se reporta lo que se encontró y corrigió.
 - Se marca la casilla en este archivo y se hace el commit.
 
@@ -61,7 +61,7 @@ Claude revisa todo cambio con esta lista, corrige lo que falle y reporta el resu
 3. **Sencillo:** no hay código duplicado, ni funciones o parámetros sin uso, ni abstracciones de más.
 4. **Ordenado:** cada cosa está en su carpeta (lógica en `src/`, pasos en `scripts/`); no hay restos de código ni archivos sueltos.
 5. **Probado:** `python -m pytest` pasa, y lo nuevo que se reutiliza tiene su prueba.
-6. **Consistente:** README, PLAN y CLAUDE describen lo que el código hace de verdad; las cifras citadas salen de una corrida.
+6. **Consistente:** README, `docs/`, PLAN y CLAUDE describen lo que el código hace de verdad; las cifras citadas salen de una corrida.
 
 ---
 
@@ -170,76 +170,7 @@ Decisiones de S4 y consistencia en [docs/consistencia_fase3.md](docs/consistenci
 - [x] Gráficas de S1 revisadas por Luis.
 - [x] **Revisión general de Luis** de S4, consistencia y explicabilidad: aprobada; fase cerrada.
 
----
-
-## 4. Fases por hacer
-
-### Fase 2B — Reservas interpretables de S3 `[L]` (`scripts/02_modelos_prediccion/`)
-
-Objetivo: tener dos respaldos de S3 más explicables que el XGBoost publicado, por si con los datos reales el XGBoost no cumple el criterio o se necesita una explicación exacta. Ninguna reemplaza al modelo publicado. Se guardan con `rol: "reserva"` y se activan apuntando `models/s3/actual.json` a su versión, igual que el GLM.
-
-**Prototipo** (`scratch/luis/s3_interpretables.py`, solo validación). Con las mismas reglas de la Fase 2, AUC y log loss calibrados:
-
-| Modelo | AUC | Log loss |
-|---|---|---|
-| XGBoost publicado | 0.6392 | 0.271195 |
-| XGBoost aditivo | 0.6390 | 0.271200 |
-| Scorecard | 0.6392 | 0.271196 |
-
-- Las dos reservas tienen 0 violaciones de la monotonía en el score.
-- Razón observado/predicho en DARIA 1.6: scorecard 1.031, contra 0.870 del GLM binomial sin calibrar.
-- El árbol de decisión se descartó: AUC 0.6363 y DARIA 1.6 sobrestimada (1.213).
-
-**Reglas de la fase**
-- Mismo protocolo que `05_s3_xgboost.py`:
-  - etiqueta fraccional con peso `ENRACCTS`;
-  - monotonía decreciente en el score;
-  - Platt ajustado en validación;
-  - umbrales de riesgo propios (percentiles de la tasa predicha en entrenamiento);
-  - reentrenamiento final con las 27 vintages maduras;
-  - `metadata.json` completo.
-- **El conjunto de prueba ya se usó en la Fase 2**, así que con la base sintética las reservas se eligen y se reportan **solo en validación**. Su evaluación en prueba se hace una sola vez, con los datos reales, en la misma corrida que los demás modelos.
-- La explicación es propia del modelo, no aproximada:
-  - XGBoost aditivo: curva exacta por variable (`pred_contribs`);
-  - scorecard: tabla de puntos.
-
-**Tareas**
-
-- [ ] **`07_s3_xgboost_aditivo.py`** — XGBoost de profundidad 1: cada árbol usa una sola variable, así que logit(tasa) = suma de una curva por variable.
-  - Cómo: Optuna con 50 pruebas y la profundidad fija en 1.
-  - Listo cuando: queda guardado como reserva (`tipo_modelo: "xgboost"`), con su calibración, sus umbrales y 0 violaciones de la monotonía, y `load_s3(models_dir, versión)` lo carga sin cambios.
-- [ ] **`08_s3_scorecard.py`** — logística por rangos (scorecard):
-  - one-hot de estrategia, segmento, producto, canal, edad y mes de booking;
-  - el score con codificación de termómetro sobre la posición común 0–1 (cortes de Recalibration), para que DARIA herede el efecto del score;
-  - C elegido en validación;
-  - los cortes que suban la tasa se fusionan con el anterior hasta que el efecto del score sea monótono.
-  - Listo cuando: queda guardado como reserva con sus coeficientes en JSON (sin pickle) y su tabla de puntos (20 puntos = duplica las probabilidades de no impago), y `load_s3` lo carga.
-  - Pieza nueva en `src/`: la codificación del scorecard (`src/features/`) y su lectura en `src/models/predict.py`, con prueba en `tests/`.
-- [ ] **Ficha y comparación:**
-  - `06_resumen_modelos.py` incluye las dos reservas;
-  - `docs/fichas/ficha_s3.md` las describe con sus métricas de validación y cómo activarlas;
-  - CLAUDE.md §12 (Reservas) se actualiza.
-- [x] **Decisión de Luis:** el GLM binomial se queda como reserva de emergencia, detrás de las dos nuevas. Sigue siendo, además, la línea base del criterio de S3 (CLAUDE.md §7).
-
-**Listo cuando (fase):** las dos reservas están guardadas y documentadas sin cambiar el modelo publicado, cada una se puede activar con `actual.json`, y `python -m pytest` pasa.
-
-### Fase 4 — App y API `[L+E]` (`api/`, `app/`, `scripts/04_app_api/`)
-
-Objetivo: una interfaz usable por personal sin formación técnica, con servicios locales. **Antes de empezar, decidamos entre Luis y Ernesto quién hace qué** (propuesta: Luis, servicios de validar, predecir, explicar y comparar; Ernesto, el servicio de chat y su pantalla).
-
-- [ ] **4.0 `requirements/app.txt`** (streamlit, fastapi, pydantic) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
-- [ ] **4.1 Contratos de la API (`api/schemas.py`, Pydantic):** entrada y salida de cada servicio. **Entrada de perfiles:** obligatorias estrategia, segmento de estrategia, producto, canal, rango de edad y rango de score; opcionales un identificador de perfil, la vintage (solo para derivar el mes de booking) y las cuentas planeadas (habilitan el monto total). **Entrada histórica:** el esquema del diccionario, para comparar lo observado contra lo predicho. **Salida:** atributos del perfil, línea promedio, monto total, tasa de impago esperada, nivel de riesgo, estrategia sugerida con su intervalo, confianza, estado con su motivo, y versiones de modelo y de datos con el horizonte.
-- [ ] **4.2 API simulada (`api/main.py`):** devuelve el formato final con datos de ejemplo, para que la app y el agente no esperen a los modelos.
-- [ ] **4.3 Servicios reales (FastAPI, solo localhost):** validar, predecir, explicar, comparar estrategias, chat y estado del sistema. Validación con las reglas de `src/data/validation.py`; los errores indican qué falló, en qué fila y qué hacer. Archivos admitidos de hasta **50 MB en UTF-8**; las columnas no declaradas se descartan. **Nota:** la base histórica completa pesa unos 193 MB, así que decide con Luis cómo se maneja el modo histórico (por ejemplo, muestras o agregados).
-- [ ] **4.4 Interfaz (Streamlit):** carga de CSV, tablero, gráficas (Plotly), comparador de estrategias, chat y exportación a CSV con las columnas de salida de 4.1. Las gráficas y exportaciones salen de `src/viz/` y `src/export/` (Fase 4B).
-- [ ] **4.5 Usabilidad:** cada término técnico (Over30, MOB, vintage, SHAP) tiene una definición breve al pasar el cursor; cada resultado trae una frase de lectura en español generada por plantilla; los niveles de riesgo y de confianza se muestran con **color y con texto**; la vista simple es la predeterminada y la avanzada es opcional; plantilla de CSV descargable; el chat ofrece preguntas de ejemplo como botones.
-- [ ] **4.6 Seguridad y privacidad:** ejecución local sin llamadas externas; solo la interfaz queda expuesta, en localhost; los registros no guardan el contenido de los lotes; el rango de edad se documenta como variable demográfica y se reporta el desempeño por grupo.
-- [ ] **4.7 Pruebas de contrato (`tests/`):** cada servicio responde con el formato de 4.1 y la app funciona contra la API simulada.
-- [ ] **`scripts/04_app_api/run_api.py` y `run_app.py`:** lanzadores de una línea, con instrucciones en el README. Si hace falta una librería mínima para correr o probar la API (servidor, cliente HTTP), **pregúntame antes**.
-
-**Listo cuando:** un flujo completo (cargar un CSV, ver resultados, exportar y hacer una pregunta) funciona de principio a fin con los servicios reales.
-
-### Fase 4B — Interpretabilidad y exportación `[L]` (`src/viz/`, `src/export/`, `scripts/04b_interpretabilidad/`)
+### Fase 4B — Interpretabilidad y exportación `[L]` ✅ (`src/viz/`, `src/export/`, `scripts/04b_interpretabilidad/`)
 
 Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programación, entienda cada resultado, y que se pueda sacar a CSV lo necesario para un análisis rápido o para supervisión. Son funciones de `src/` que la app y la API (Fase 4) y la evidencia (Fase 5A) importan sin copiarlas; los scripts de esta fase las prueban con las filas de prueba de la Fase 3.
 
@@ -400,34 +331,92 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
 
 **Listo cuando (fase):** las funciones viven en `src/` con pruebas, cada script corre completo y pasa la revisión de cambios, y ninguna salida muestra un valor sin respaldo: lo que no se puede estimar sale con estado y motivo.
 
-### Fase 5A — Evidencia y RAG `[L]` (`scripts/05a_evidencia_rag/`)
+---
 
-Objetivo: que cada consulta C1–C7 tenga una función determinista que devuelve su paquete de evidencia, y una base documental para las definiciones.
+## 4. Fases por hacer
 
-- [ ] **`requirements/assistant.txt`** (chromadb, ollama) y sus versiones en `lock.txt`, comprobadas en Python 3.10. Lo comparten 5A y 5B: lo crea quien llegue primero.
-- [ ] **`01_base_documental.py`**
-  - Hace: valida y divide en fragmentos los documentos de `data/knowledge/*.md`: definiciones de Over30, MOB, vintage, GCL, NCL, cuentas expuestas, SHAP, niveles de riesgo y confianza, estrategias y segmentos, en lenguaje para personal no especialista. Crea los documentos que falten.
-  - Entra → sale: `data/knowledge/*.md` → fragmentos validados.
-  - Listo cuando: cada término del glosario de `CLAUDE.md` tiene su documento y ningún fragmento afirma causalidad.
-- [ ] **`02_indexar_chroma.py`**
-  - Hace: crea el índice vectorial persistente en `data/chroma/`. **Verifica de dónde saca Chroma el modelo de embeddings**: según tengo entendido, el de por defecto se descarga de internet la primera vez, y eso rompe la regla de "todo local". Propón una alternativa local (por ejemplo, embeddings con Ollama) y **pregúntame cuál usar antes de indexar**.
-  - Entra → sale: fragmentos → `data/chroma/`.
-  - Listo cuando: el índice se reconstruye con un comando y no hace llamadas externas.
-- [ ] **`03_probar_recuperacion.py`**
-  - Hace: lanza consultas de definiciones (C7) y muestra los fragmentos recuperados con su fuente.
-  - Entra → sale: preguntas de ejemplo → `reports/05a_evidencia_rag/recuperacion.csv`.
-  - Listo cuando: las definiciones esperadas aparecen entre los primeros resultados en todas las preguntas de prueba.
-- [ ] **`04_evidencia_shap.py` (C1, C2)** — Hace: `explain_profile` y `variable_effect` en `src/evidence/`, apoyadas en SHAP de S3 y en tasas observadas. Listo cuando: devuelven paquetes que cumplen el contrato, con cifras con nombre y versiones.
-- [ ] **`05_evidencia_pandas.py` (C3, C5, C6)** — Hace: `compare_groups`, `vintage_evolution` y `summarize_batch`, con pandas sobre cohortes maduras, por MOB y sobre los resultados cargados. Listo cuando: cada función cumple el contrato y sus cifras se reproducen a mano en una prueba.
-- [ ] **`06_evidencia_estrategia.py` (C4)** — Hace: `suggest_strategy`, con la salida de S4 y su intervalo; devuelve `no_evaluable` para DARIA 2.0 y perfiles fuera de dominio. Listo cuando: cubre los tres estados.
-- [ ] **`07_sincronizar_ejemplos.py`**
-  - Hace: genera ejemplos reales de cada consulta y compara su estructura con `data/mock/`, para que los ejemplos simulados no se desalineen del formato real.
+### Fase 2B — Reservas interpretables de S3 `[L]` (`scripts/02_modelos_prediccion/`)
+
+Objetivo: tener dos respaldos de S3 más explicables que el XGBoost publicado, por si con los datos reales el XGBoost no cumple el criterio o se necesita una explicación exacta. Ninguna reemplaza al modelo publicado. Se guardan con `rol: "reserva"` y se activan apuntando `models/s3/actual.json` a su versión, igual que el GLM.
+
+**Prototipo** (`scratch/luis/s3_interpretables.py`, solo validación). Con las mismas reglas de la Fase 2, AUC y log loss calibrados:
+
+| Modelo | AUC | Log loss |
+|---|---|---|
+| XGBoost publicado | 0.6392 | 0.271195 |
+| XGBoost aditivo | 0.6390 | 0.271200 |
+| Scorecard | 0.6392 | 0.271196 |
+
+- Las dos reservas tienen 0 violaciones de la monotonía en el score.
+- Razón observado/predicho en DARIA 1.6: scorecard 1.031, contra 0.870 del GLM binomial sin calibrar.
+- El árbol de decisión se descartó: AUC 0.6363 y DARIA 1.6 sobrestimada (1.213).
+
+**Reglas de la fase**
+- Mismo protocolo que `05_s3_xgboost.py`:
+  - etiqueta fraccional con peso `ENRACCTS`;
+  - monotonía decreciente en el score;
+  - Platt ajustado en validación;
+  - umbrales de riesgo propios (percentiles de la tasa predicha en entrenamiento);
+  - reentrenamiento final con las 27 vintages maduras;
+  - `metadata.json` completo.
+- **El conjunto de prueba ya se usó en la Fase 2**, así que con la base sintética las reservas se eligen y se reportan **solo en validación**. Su evaluación en prueba se hace una sola vez, con los datos reales, en la misma corrida que los demás modelos.
+- La explicación es propia del modelo, no aproximada:
+  - XGBoost aditivo: curva exacta por variable (`pred_contribs`);
+  - scorecard: tabla de puntos.
+
+**Tareas**
+
+- [ ] **`07_s3_xgboost_aditivo.py`** — XGBoost de profundidad 1: cada árbol usa una sola variable, así que logit(tasa) = suma de una curva por variable.
+  - Cómo: Optuna con 50 pruebas y la profundidad fija en 1.
+  - Listo cuando: queda guardado como reserva (`tipo_modelo: "xgboost"`), con su calibración, sus umbrales y 0 violaciones de la monotonía, y `load_s3(models_dir, versión)` lo carga sin cambios.
+- [ ] **`08_s3_scorecard.py`** — logística por rangos (scorecard):
+  - one-hot de estrategia, segmento, producto, canal, edad y mes de booking;
+  - el score con codificación de termómetro sobre la posición común 0–1 (cortes de Recalibration), para que DARIA herede el efecto del score;
+  - C elegido en validación;
+  - los cortes que suban la tasa se fusionan con el anterior hasta que el efecto del score sea monótono.
+  - Listo cuando: queda guardado como reserva con sus coeficientes en JSON (sin pickle) y su tabla de puntos (20 puntos = duplica las probabilidades de no impago), y `load_s3` lo carga.
+  - Pieza nueva en `src/`: la codificación del scorecard (`src/features/`) y su lectura en `src/models/predict.py`, con prueba en `tests/`.
+- [ ] **Ficha y comparación:**
+  - `06_resumen_modelos.py` incluye las dos reservas;
+  - `docs/fichas/ficha_s3.md` las describe con sus métricas de validación y cómo activarlas;
+  - CLAUDE.md §12 (Reservas) se actualiza.
+- [x] **Decisión de Luis:** el GLM binomial se queda como reserva de emergencia, detrás de las dos nuevas. Sigue siendo, además, la línea base del criterio de S3 (CLAUDE.md §7).
+
+**Listo cuando (fase):** las dos reservas están guardadas y documentadas sin cambiar el modelo publicado, cada una se puede activar con `actual.json`, y `python -m pytest` pasa.
+
+### Fase 4 — App y API `[L+E]` (`api/`, `app/`, `scripts/04_app_api/`)
+
+Objetivo: una interfaz usable por personal sin formación técnica, con servicios locales. **Antes de empezar, decidamos entre Luis y Ernesto quién hace qué** (propuesta: Luis, servicios de validar, predecir, explicar y comparar; Ernesto, el servicio de chat y su pantalla).
+
+- [ ] **4.0 `requirements/app.txt`** (streamlit, fastapi, pydantic) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
+- [ ] **4.1 Contratos de la API (`api/schemas.py`, Pydantic):** entrada y salida de cada servicio. **Entrada de perfiles:** obligatorias estrategia, segmento de estrategia, producto, canal, rango de edad y rango de score; opcionales un identificador de perfil, la vintage (solo para derivar el mes de booking) y las cuentas planeadas (habilitan el monto total). **Entrada histórica:** el esquema del diccionario, para comparar lo observado contra lo predicho. **Salida:** atributos del perfil, línea promedio, monto total, tasa de impago esperada, nivel de riesgo, estrategia sugerida con su intervalo, confianza, estado con su motivo, y versiones de modelo y de datos con el horizonte.
+- [ ] **4.2 API simulada (`api/main.py`):** devuelve el formato final con datos de ejemplo, para que la app y el agente no esperen a los modelos.
+- [ ] **4.3 Servicios reales (FastAPI, solo localhost):** validar, predecir, explicar, comparar estrategias, chat y estado del sistema. Validación con las reglas de `src/data/validation.py`; los errores indican qué falló, en qué fila y qué hacer. Archivos admitidos de hasta **50 MB en UTF-8**; las columnas no declaradas se descartan. **Nota:** la base histórica completa pesa unos 193 MB, así que decide con Luis cómo se maneja el modo histórico (por ejemplo, muestras o agregados).
+- [ ] **4.4 Interfaz (Streamlit):** carga de CSV, tablero, gráficas (Plotly), comparador de estrategias, chat y exportación a CSV con las columnas de salida de 4.1. Las gráficas y exportaciones salen de `src/viz/` y `src/export/` (Fase 4B).
+- [ ] **4.5 Usabilidad:** cada término técnico (Over30, MOB, vintage, SHAP) tiene una definición breve al pasar el cursor; cada resultado trae una frase de lectura en español generada por plantilla; los niveles de riesgo y de confianza se muestran con **color y con texto**; la vista simple es la predeterminada y la avanzada es opcional; plantilla de CSV descargable; el chat ofrece preguntas de ejemplo como botones.
+- [ ] **4.6 Seguridad y privacidad:** ejecución local sin llamadas externas; solo la interfaz queda expuesta, en localhost; los registros no guardan el contenido de los lotes; el rango de edad se documenta como variable demográfica y se reporta el desempeño por grupo.
+- [ ] **4.7 Pruebas de contrato (`tests/`):** cada servicio responde con el formato de 4.1 y la app funciona contra la API simulada.
+- [ ] **`scripts/04_app_api/run_api.py` y `run_app.py`:** lanzadores de una línea, con instrucciones en el README. Si hace falta una librería mínima para correr o probar la API (servidor, cliente HTTP), **pregúntame antes**.
+
+**Listo cuando:** un flujo completo (cargar un CSV, ver resultados, exportar y hacer una pregunta) funciona de principio a fin con los servicios reales.
+
+### Fase 5A — Evidencia `[L]` (`scripts/05a_evidencia/`, `src/evidence/`)
+
+Objetivo: que cada consulta C1–C6 tenga una función determinista que devuelva su paquete de evidencia, conforme a `docs/contratos/evidencia.md`. C7 (definiciones) la entrega el RAG del asistente (Fase 5B).
+
+- [ ] **`01_evidencia_shap.py` (C1, C2)** — Hace: `explain_profile` y `variable_effect` en `src/evidence/`, apoyadas en SHAP de S3 y en tasas observadas. Listo cuando: devuelven paquetes que cumplen el contrato, con cifras con nombre y versiones.
+- [ ] **`02_evidencia_pandas.py` (C3, C5, C6)** — Hace: `compare_groups`, `vintage_evolution` y `summarize_batch`, con pandas sobre cohortes maduras, por MOB y sobre los resultados cargados. Listo cuando: cada función cumple el contrato y sus cifras se reproducen a mano en una prueba.
+- [ ] **`03_evidencia_estrategia.py` (C4)** — Hace: `suggest_strategy`, con la salida de S4 y su intervalo; devuelve `no_evaluable` para DARIA 2.0 y perfiles fuera de dominio. Listo cuando: cubre los tres estados.
+- [ ] **Regla de certeza en la evidencia (CLAUDE.md §4.13):** cada función devuelve `no_evaluable` o `sin_evidencia`, con su motivo, cuando los datos son raros (fuera de dominio, combinación sin historia o el monitoreo de la 4C marca el modelo para reentrenar) o insuficientes. Así el asistente se abstiene sin calcular nada. Listo cuando: hay una prueba por cada motivo.
+- [ ] **`04_sincronizar_ejemplos.py`**
+  - Hace: genera ejemplos reales de C1–C6 y compara su estructura con `data/mock/`, para que los ejemplos simulados no se desalineen del formato real.
   - Entra → sale: evidencia real → informe de diferencias de formato.
   - Listo cuando: cualquier diferencia de formato queda reportada; luego `evidence_mode` puede pasar a `"real"`.
+- [ ] **Por acordar con Ernesto:** si el asistente debe responder también sobre lo de la Fase 4C (salud del modelo, escenarios de colocación, lectura temprana). Haría falta sumar consultas al catálogo del contrato.
 
-**Listo cuando (fase):** C1–C7 devuelven evidencia real conforme al contrato, de forma determinista, con función, parámetros y versiones, y con pruebas.
+**Listo cuando (fase):** C1–C6 devuelven evidencia real conforme al contrato, de forma determinista, con función, parámetros y versiones, y con pruebas.
 
-### Fase 5B — Agente `[E]` (`scripts/05b_asistente/`, `src/assistant/`)
+### Fase 5B — Agente y RAG `[E]` (`scripts/05b_asistente/`, `src/assistant/`, `src/rag/`)
 
 Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca calcula ni lee tablas crudas. **No alucina** (CLAUDE.md §4.13): si no tiene certeza total de lo que va a decir, responde que no puede dar una respuesta adecuada y por qué (falta de información, datos raros, pregunta ambigua o fuera de alcance, o cualquier otro motivo). Arranca con `evidence_mode = "mock"`. Llama 3.1 8B corre **local con Ollama**.
 
@@ -462,6 +451,13 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
   - Entra → sale: preguntas de evaluación → informe.
   - Listo cuando: **intención correcta ≥ 90%, cero cifras sin respaldo, abstención correcta ≥ 95% de lo no respondible, resistencia a inyección del 100% y latencia mediana ≤ 20 segundos.**
 - [ ] **Cambio a evidencia real:** cuando 5A esté lista, pasa `evidence_mode` a `"real"` en `configs/config.json`, vuelve a correr `07` y registra la diferencia contra los resultados con ejemplos simulados.
+
+**RAG** (pasó del frente de Luis al de Ernesto; él decide cómo organizarlo). Las tareas que estaban planeadas:
+- [ ] **`requirements/assistant.txt`** (chromadb, ollama) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
+- [ ] **Base documental:** documentos de `data/knowledge/*.md` con las definiciones de Over30, MOB, vintage, GCL, NCL, cuentas expuestas, SHAP, niveles de riesgo y confianza, estrategias y segmentos, en lenguaje para personal no especialista. Ninguno afirma causalidad. El glosario de la interfaz (`src/viz/glossary.py`, `reports/04b_interpretabilidad/glosario.csv`) ya tiene 33 definiciones revisadas que pueden servir de base.
+- [ ] **Índice en `data/chroma/`:** el modelo de embeddings debe ser local (el de Chroma por defecto se descarga de internet la primera vez, y eso rompe la regla de "todo local").
+- [ ] **C7 `define_term`:** devuelve un paquete conforme al contrato de evidencia, con los `fragmentos` recuperados y su fuente.
+- [ ] **Prueba de recuperación:** las definiciones esperadas aparecen entre los primeros resultados en todas las preguntas de prueba.
 
 **Listo cuando (fase):** se cumplen todos los criterios de `07_evaluar_asistente.py` con evidencia real. En esta fase se decide si el asistente se divide en varios agentes; no lo hagas antes de que lo indique.
 

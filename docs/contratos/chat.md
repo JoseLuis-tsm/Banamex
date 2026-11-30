@@ -1,6 +1,6 @@
 # Contrato: servicio de chat
 
-> **Estado:** borrador de la Fase 0b, para revisar entre Luis y Ernesto. Cambiarlo requiere acuerdo de ambos.
+> **Estado:** en uso por los dos frentes. Cambiarlo requiere acuerdo de ambos.
 > **Lado que implementa:** Ernesto (`src/assistant/chat.py`, Fase 5B). **Lados que lo usan:** la API (`api/`) y la app (`app/`), Fase 4.
 > **Depende de:** [evidencia.md](evidencia.md) (formato del paquete de evidencia).
 
