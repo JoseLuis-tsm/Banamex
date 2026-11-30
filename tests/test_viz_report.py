@@ -47,3 +47,10 @@ def test_sin_tasa_no_inventa_cifra_y_html_escapado(tmp_path):
     assert "&lt;script&gt;" in html and "A &amp; B" in html
     page = save_html_page([], tmp_path / "r.html", "Título", html).read_text(encoding="utf-8")
     assert page.index("<h1") < page.index("A &amp; B")
+
+
+def test_sin_monitoreo_ni_lectura_temprana_el_reporte_dice_por_que():
+    batch, decision, _, _ = _sources()
+    items = {t: (v, note) for t, v, note in vr.tiles(vr.key_numbers(batch, decision, None, None))}
+    assert items["Salud del modelo"] == ("Sin dato", vr.NO_HEALTH)
+    assert items["Lectura temprana"] == ("Sin dato", vr.NO_EARLY)

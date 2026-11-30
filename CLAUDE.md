@@ -364,8 +364,8 @@ Cada decisión tiene su evidencia en el documento que se indica.
   - Perfiles raros: menos de 1% Estable y 1–5% Revisar.
   - Fuera de esos cortes: Reentrenar o activar reserva.
   - Con menos de 1,000 cuentas expuestas maduras, la calibración es "Sin evidencia suficiente".
-  - Con la base sintética se monitorea el modelo de evaluación de S3, y cada salida dice qué modelo se monitoreó.
-- **Planeador:** las cuentas en Over30 se expresan "de cada 1,000 cuentas expuestas" y no se estiman cuentas expuestas (decisión de Luis, opción A). Los perfiles sin tasa se reportan aparte y no se imputan.
+  - `salud_modelo.csv` mide el **modelo publicado** de S3 y cada salida dice qué modelo se monitoreó. El modelo de evaluación se monitorea aparte, como demostración (`salud_modelo_evaluacion.csv`), y no describe al publicado.
+- **Planeador:** las cuentas en Over30 se expresan "de cada 1,000 cuentas expuestas" y no se estiman cuentas expuestas (decisión de Luis, opción A). Los perfiles sin tasa y los que no traen cuentas planeadas se reportan aparte y no se imputan.
 - **Lectura temprana:** O/E de la vintage contra el Over30 que tenía, a su misma edad, el mismo grupo producto × score en las vintages maduras de la estrategia, leído contra su rango habitual (percentiles 5 a 95). Se usa producto × score porque, por perfil completo, las cohortes son muy chicas y el O/E sale sesgado.
 - **Rangos:** percentiles 5 y 95 de un bootstrap por vintage (200 réplicas) de los modelos publicados. Miden la variabilidad del modelo, no dónde caerá la tasa real.
 

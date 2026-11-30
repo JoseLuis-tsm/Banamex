@@ -117,7 +117,7 @@ Con el entorno activado y desde la raíz del repositorio, corre los pasos en ord
 
 ### Con los modelos publicados (recomendado)
 
-Los archivos de los modelos no están en el repositorio. Además del CSV, pide al equipo `modelo.json` y `modelo_evaluacion.json` de S3 y cópialos a la carpeta de la versión que indica `models/s3/actual.json`. Después corre:
+Los archivos de los modelos no están en el repositorio. Además del CSV, pide al equipo `modelo.json` de S3 (y `modelo_evaluacion.json`, opcional, para la demostración del monitoreo) y cópialos a la carpeta de la versión que indica `models/s3/actual.json`. Después corre:
 
 ```bash
 python scripts/run_fase.py 1                                             # datos: carga, validación y exploración

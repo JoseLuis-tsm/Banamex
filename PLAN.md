@@ -238,13 +238,13 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
 - **Regla de certeza (CLAUDE.md §4.13):**
   - Si un indicador no tiene datos suficientes, sale como "Sin evidencia suficiente", con su motivo, en vez de un valor de relleno.
   - Lo que esta fase marque como raro (por ejemplo, el modelo en "Revisar" o "Reentrenar") es motivo para que el asistente se abstenga.
-- **El conjunto de prueba no se usa para elegir nada.** El monitoreo muestra lo observado contra lo predicho en vintages que el modelo de evaluación no vio (validación y prueba). Es un reporte de seguimiento, no una nueva evaluación ni una selección de modelo.
+- **El conjunto de prueba no se usa para elegir nada.** La demostración del monitoreo muestra lo observado contra lo predicho en vintages que el modelo de evaluación no vio (validación y prueba). Es un reporte de seguimiento, no una nueva evaluación ni una selección de modelo.
 - **Umbrales propuestos.** Cada uno queda en `configs/config.json` y en la salida de su script, y se puede cambiar.
 
 **Tareas**
 
 - [x] **`01_monitoreo_modelo.py`** — `src/monitoring/health.py`: el semáforo de salud de S3. Mide tres cosas.
-  - **Calibración por vintage:** tasa observada / predicha (modelo de evaluación, calibrado) en cada vintage madura fuera del entrenamiento, total y por estrategia.
+  - **Calibración por vintage:** tasa observada / predicha (calibrada) en cada vintage madura posterior al entrenamiento del modelo que se monitorea, total y por estrategia.
   - **Cambio en la mezcla:** PSI de la mezcla de cuentas de cada vintage reciente contra la del entrenamiento, en producto, canal, edad y posición del score. Incluye las vintages inmaduras, porque no necesita el resultado.
   - **Perfiles raros:** % de cuentas de cada vintage en combinaciones (familia, segmento, producto, canal) que el entrenamiento no tiene, es decir, fuera de dominio.
   - Semáforo propuesto (lo peor de las tres medidas manda):
@@ -257,13 +257,14 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
 
     - El rango Estable de la calibración es el criterio de S3. Los cortes del PSI son la convención habitual en riesgo de crédito.
     - Una vintage con menos de 1,000 cuentas expuestas no recibe semáforo de calibración. Sale como "Sin evidencia suficiente", con el mismo corte de la confianza Alta.
-  - Listo cuando: cada vintage de 202509 a 202609 tiene su estado y su motivo, y sale una gráfica para no especialistas.
-  - *Resultado* (modelo de evaluación, entrenado con 202401–202508):
+  - Listo cuando: cada vintage posterior al entrenamiento tiene su estado y su motivo, y sale una gráfica para no especialistas.
+  - *Resultado* (modelo publicado, entrenado con 202401–202603): 202604 a 202607, Estable; 202608 y 202609, Revisar, por el score (PSI de 0.169 y 0.140). Los perfiles raros no llegan a 1%. La calibración sale "Sin evidencia suficiente": ninguna de esas vintages cumple 6 meses.
+  - *Demostración* (modelo de evaluación, entrenado con 202401–202508; salidas aparte, `salud_modelo_evaluacion.csv` y `calibracion_evaluacion.csv`):
     - 202509 y 202510: Estable.
-    - 202511 a 202609: Reentrenar o activar reserva. Entre 27.8% y 31.8% de las cuentas (50.2% y 50.3% en 202608 y 202609) caen en combinaciones sin historia, sobre todo de DARIA 1.6 y DARIA 2.0, que el modelo de evaluación no vio.
-    - La calibración se mantiene Estable en todas las vintages maduras (0.986 a 1.022). La mezcla pasa a Revisar en 202602, 202608 y 202609, por el score.
-    - Es la misma razón por la que en la Fase 2 el modelo publicado se reentrenó con todas las vintages maduras, incluida DARIA.
-    - Gráfica: `graficas/salud_modelo.html` (semáforo por vintage y calibración por estrategia). Umbrales en `configs/config.json` → `monitoreo`. El glosario suma la categoría Monitoreo, con 4 términos.
+    - 202511 a 202609: Reentrenar o activar reserva. Entre 27.8% y 31.8% de las cuentas (50.2% y 50.3% en 202608 y 202609) caen en combinaciones sin historia, sobre todo de DARIA 1.6 y DARIA 2.0, que el modelo de evaluación no vio. Es la razón por la que el modelo publicado se entrenó con todas las vintages maduras, incluida DARIA.
+    - La calibración se mantiene Estable en todas las vintages maduras (0.986 a 1.022).
+  - **Corrección:** al principio `salud_modelo.csv` medía el modelo de evaluación, y la regla de certeza del asistente lo leía como si fuera el publicado: se abstenía siempre. Ahora mide el publicado y no necesita `modelo_evaluacion.json`.
+  - Gráfica: `graficas/salud_modelo.html`. Umbrales en `configs/config.json` → `monitoreo`. El glosario suma la categoría Monitoreo.
 - [x] **`02_planeador_colocacion.py`** — `src/strategy/portfolio.py`: escenarios de cartera.
   - Entrada: una mezcla de perfiles con sus cuentas planeadas.
   - Salidas:
@@ -326,7 +327,8 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
   - *Resultado:* `reporte_ejecutivo.html`, con 7 tarjetas y 6 gráficas.
     - Tarjetas: 19,235 perfiles; crédito total esperado de 18,905,944,706; tasa del lote de 8.7%, que describe el 89% de las cuentas; 1,893 alertas; 92 de 223 perfiles con estrategia sugerida; salud del modelo; lectura temprana.
     - Las 7 comprobaciones contra las fuentes pasan.
-    - La tarjeta de salud dice qué modelo se monitoreó: el de evaluación, entrenado hasta 202508. Así la gerencia no lee "Reentrenar" como si fuera del publicado, que ya incluye DARIA. Por eso `salud_modelo.csv` guarda el modelo monitoreado y hasta qué vintage se entrenó.
+    - La tarjeta de salud dice qué modelo se monitoreó (el publicado) y hasta qué vintage se entrenó; lo toma de `salud_modelo.csv`.
+    - Si falta el monitoreo o la lectura temprana, el reporte sale sin esa parte y dice por qué.
     - `save_html_page` acepta un encabezado opcional (`intro_html`).
 
 **Listo cuando (fase):** las funciones viven en `src/` con pruebas, cada script corre completo y pasa la revisión de cambios, y ninguna salida muestra un valor sin respaldo: lo que no se puede estimar sale con estado y motivo.

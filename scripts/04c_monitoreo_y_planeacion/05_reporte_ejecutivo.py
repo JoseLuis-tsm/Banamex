@@ -9,7 +9,8 @@ Objetivo:
 
 Entradas:
     - reports/03_estrategia_y_explicabilidad/consistencia_prueba.csv y s4_sugerencia.csv.
-    - reports/04c_monitoreo_y_planeacion/salud_modelo.csv (de 01) y lectura_temprana.csv (de 03).
+    - reports/04c_monitoreo_y_planeacion/salud_modelo.csv (de 01) y lectura_temprana.csv (de 03). Si
+      falta alguna, el reporte sale sin esa parte y dice por qué.
 
 Salidas (reports/04c_monitoreo_y_planeacion/):
     - reporte_ejecutivo.html
@@ -42,7 +43,8 @@ from src.utils.charts import save_html_page  # noqa: E402
 from src.viz.batch import alerts_table, counts_chart, rate_heatmap  # noqa: E402
 from src.viz.context import s4_overview  # noqa: E402
 from src.viz.monitoring import early_chart, health_table_chart  # noqa: E402
-from src.viz.report import intro_html, key_numbers, tiles  # noqa: E402
+from src.viz.profile import message_figure  # noqa: E402
+from src.viz.report import NO_EARLY, NO_HEALTH, intro_html, key_numbers, tiles  # noqa: E402
 
 OUT_DIR = "04c_monitoreo_y_planeacion"
 MAX_ALERTS = 10
@@ -67,11 +69,9 @@ def compute(config: dict) -> dict:
     batch = read_batch_results(reports / "03_estrategia_y_explicabilidad" / "consistencia_prueba.csv")
     decision = pd.read_csv(reports / "03_estrategia_y_explicabilidad" / "s4_sugerencia.csv", encoding="utf-8")
     monitoring = reports / OUT_DIR
-    missing = [n for n in ("salud_modelo.csv", "lectura_temprana.csv") if not (monitoring / n).exists()]
-    if missing:
-        raise FileNotFoundError(f"Faltan {missing} en {monitoring}: corre antes los scripts 01 y 03 de esta fase.")
-    health = pd.read_csv(monitoring / "salud_modelo.csv", encoding="utf-8")
-    early = pd.read_csv(monitoring / "lectura_temprana.csv", encoding="utf-8")
+    # Si falta el monitoreo o la lectura temprana, el reporte sale sin esa parte y dice por qué.
+    health, early = (pd.read_csv(monitoring / name, encoding="utf-8") if (monitoring / name).exists() else None
+                     for name in ("salud_modelo.csv", "lectura_temprana.csv"))
     numbers = key_numbers(batch, decision, health, early)
     return {"batch": batch, "decision": decision, "health": health, "early": early, "numbers": numbers}
 
@@ -83,18 +83,21 @@ def verify(results: dict) -> dict:
     s4 = results["decision"]["sugerencia"].value_counts()
     rated = b[b["tasa_impago"].notna()]
     lined = b[b["linea_promedio"].notna()]
-    return {
+    checks = {
         "perfiles = filas del lote": n["perfiles"] == len(b),
         "crédito total = Σ cuentas planeadas × línea": bool(np.isclose(n["credito_total"], (lined["cuentas_planeadas"] * lined["linea_promedio"]).sum(), rtol=1e-9)),
         "tasa del lote = promedio de la tasa ponderado por cuentas": bool(np.isclose(n["tasa_mezcla"], np.average(rated["tasa_impago"], weights=rated["cuentas_planeadas"]), rtol=1e-12)),
         "alertas = perfiles con riesgo Crítico": n["alertas"] == int((b["nivel_riesgo"] == "Crítico").sum()),
         "sugerencias de S4 = conteos de la decisión": (n["s4_champ"], n["s4_daria"], n["s4_sin_diferencia"]) == tuple(
             float(s4.get(k, 0)) for k in (CHAMPION, CHALLENGER, NO_CONCLUSIVE)),
-        "salud: Estable + Revisar + Reentrenar = vintages monitoreadas":
-            n["salud_estable"] + n["salud_revisar"] + n["salud_reentrenar"] == len(results["health"]),
-        "lectura temprana: lecturas = filas con rango habitual":
-            n["temprana_encima"] + n["temprana_linea"] + n["temprana_debajo"] == int(results["early"]["rango_bajo"].notna().sum()),
     }
+    if results["health"] is not None:
+        checks["salud: Estable + Revisar + Reentrenar = vintages monitoreadas"] = (
+            n["salud_estable"] + n["salud_revisar"] + n["salud_reentrenar"] == len(results["health"]))
+    if results["early"] is not None:
+        checks["lectura temprana: lecturas = filas con rango habitual"] = (
+            n["temprana_encima"] + n["temprana_linea"] + n["temprana_debajo"] == int(results["early"]["rango_bajo"].notna().sum()))
+    return checks
 
 
 # ===== 4. Guardado =====
@@ -116,8 +119,8 @@ def make_charts(results: dict, config: dict) -> list:
         alerts_table(b, max_rows=MAX_ALERTS),
         rate_heatmap(b),
         s4_overview(results["decision"]),
-        health_table_chart(results["health"]),
-        early_chart(results["early"]),
+        health_table_chart(results["health"]) if results["health"] is not None else message_figure("Salud del modelo", NO_HEALTH),
+        early_chart(results["early"]) if results["early"] is not None else message_figure("Lectura temprana", NO_EARLY),
     ]
     lines = ["Resumen del lote de prueba. Todas las cifras salen de los modelos publicados y de las reglas de consistencia; "
              "son estimaciones y comparaciones de escenarios, no decisiones de crédito ni causas.",

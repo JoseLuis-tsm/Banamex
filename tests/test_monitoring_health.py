@@ -1,5 +1,8 @@
 """Pruebas del monitoreo de salud del modelo (src/monitoring/health.py) y de sus gráficas (src/viz/monitoring.py)."""
 
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -78,3 +81,33 @@ def test_graficas_con_color_y_texto():
     total = pd.DataFrame({"VINTAGE": [1], "obs_pred": [1.0], "expuestas": [10.0]})
     fig = vm.calibration_chart(total.assign(STRATEGY="r.Reca champ"), total, THRESHOLDS)
     assert [t.name for t in fig.data] == ["Total", "r.Reca champ"]
+
+
+def test_calibracion_sin_vintages_maduras_da_el_motivo():
+    empty = mh.calibration_by_vintage(pd.DataFrame({"VINTAGE": [], "STRATEGY": [], "ENRACCTS": [], "OVER30ACCTS": [], "p": []}), "p")
+    assert empty.empty
+    fig = vm.calibration_chart(empty.assign(STRATEGY="x"), empty, THRESHOLDS)
+    assert not fig.data and "Sin evidencia suficiente" in fig.layout.annotations[0].text
+
+
+def _monitoring_script():
+    """El script 01 de la 4C como módulo (su nombre empieza con número)."""
+    path = Path(__file__).resolve().parents[1] / "scripts" / "04c_monitoreo_y_planeacion" / "01_monitoreo_modelo.py"
+    spec = importlib.util.spec_from_file_location("monitoreo_modelo", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_monitorea_el_modelo_publicado_sin_necesitar_sus_binarios(tmp_path):
+    script = _monitoring_script()
+    base = pd.DataFrame([_cohorts(202601, "Costco", 90.0), _cohorts(202604, "Costco", 95.0), _cohorts(202604, "Nuevo", 5.0)])
+    base["SCORE_BIN"] = mh.score_bin(base)
+    frame = pd.DataFrame([{**_cohorts(202601, "Costco", 90.0), "ENRACCTS": 80.0, "OVER30ACCTS": 8.0}])
+    inputs = {"folder": tmp_path, "metadata": {"calibracion": {"a": 1.0, "b": 0.0}}, "base": base, "frame": frame}
+    # Ninguna vintage posterior al entrenamiento ha madurado: no se lee modelo.json (tmp_path está vacío).
+    r = script.monitor(inputs, [202601], "modelo.json", "s3-x (modelo publicado)", THRESHOLDS)
+    h = r["health"].iloc[0]
+    assert h["estado_calibracion"] == mh.NO_EVIDENCE and h["fraccion_raros"] == pytest.approx(0.05)
+    assert h["modelo_monitoreado"] == "s3-x (modelo publicado)" and h["entrenado_hasta"] == 202601
+    assert list(script.calibration_table(r).columns)[:2] == ["VINTAGE", "expuestas"] and script.calibration_table(r).empty
