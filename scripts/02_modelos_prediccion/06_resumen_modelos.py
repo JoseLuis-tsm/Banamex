@@ -18,7 +18,7 @@ Cómo correrlo (desde la raíz del repo):
     python scripts/02_modelos_prediccion/06_resumen_modelos.py
 
 Listo cuando:
-    Las fichas están completas (las revisa Luis).
+    Las fichas están completas (las revisa el equipo).
 """
 
 # Encabezado estándar: agrega la raíz del repo a sys.path para poder importar src.

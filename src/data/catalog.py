@@ -33,7 +33,7 @@ ALL_COLUMNS: List[str] = KEY_COLUMNS + VOLUME_COLUMNS + RESULT_COLUMNS
 # Columnas que el diccionario declara como enteras (conteos y línea de crédito).
 INTEGER_COLUMNS: List[str] = ["VINTAGE", "MOB", "ACCOUNTS", "CREDITLINESAMTS", "ENRACCTS", "OVER30ACCTS"]
 
-# Columnas que se esperan acumuladas dentro de una cohorte (confirmadas por Luis).
+# Columnas que se esperan acumuladas dentro de una cohorte (confirmadas por el equipo).
 EXPECTED_CUMULATIVE: List[str] = ["OVER30ACCTS", "REVENUE"]
 
 # ===== Estrategias y familias =====

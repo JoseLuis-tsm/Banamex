@@ -4,7 +4,7 @@ Un escenario es una mezcla de perfiles con sus cuentas planeadas, ya pasada por 
 de consistencia (apply_rules: línea, monto, tasa, nivel, confianza y estado por perfil).
 Aquí solo se agregan esas cifras; no se estima nada nuevo.
 
-Decisión de Luis (opción A): S3 es una tasa sobre cuentas **expuestas** (ENRACCTS), y no
+Decisión del equipo: S3 es una tasa sobre cuentas **expuestas** (ENRACCTS), y no
 todas las cuentas abiertas quedan expuestas. Por eso las cuentas en Over30 se expresan
 "de cada 1,000 cuentas expuestas", sin estimar cuántas quedarán expuestas.
 

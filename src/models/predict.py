@@ -3,7 +3,7 @@
 S1 puede ser de dos tipos (metadata.json → "tipo_modelo"):
   - "base_simple": línea media ponderada por producto × score (Σ CREDITLINESAMTS / Σ ACCOUNTS),
     con respaldo a solo producto y a global. Es el publicado cuando el XGBoost no supera
-    su criterio (decisión de Luis en la Fase 2).
+    su criterio (decisión del equipo en la Fase 2).
   - "xgboost": el XGBoost predice log(línea); la línea es exp(predicción) · factor de
     retransformación (guardado en metadata.json; 1.0 si no se usa).
   - "glm": GLM Gamma con enlace log (reserva): línea = exp(β₀ + Σ βⱼ·xⱼ).

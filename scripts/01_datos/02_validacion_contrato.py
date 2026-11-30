@@ -19,7 +19,7 @@ Salidas:
 
 Cómo correrlo (desde la raíz del repo):
     python scripts/01_datos/02_validacion_contrato.py
-    python scripts/01_datos/02_validacion_contrato.py --entrada otro.csv --dir-reportes scratch/luis/val
+    python scripts/01_datos/02_validacion_contrato.py --entrada otro.csv --dir-reportes scratch/validacion
 
 Listo cuando:
     El validador pasa con el dataset real (código 0). Si alguna regla bloqueante

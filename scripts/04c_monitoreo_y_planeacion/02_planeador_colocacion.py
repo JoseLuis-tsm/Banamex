@@ -6,7 +6,7 @@ Objetivo:
       DARIA 2.0 y así ejercita los perfiles sin tasa), con sus cuentas como cuentas planeadas;
     - «Sin el score más bajo»: la misma mezcla sin el rango de score más bajo de cada familia.
     Por escenario: crédito total, línea promedio, tasa de impago de la mezcla, cuentas en
-    Over30 de cada 1,000 expuestas (decisión de Luis, opción A), reparto por nivel de riesgo y
+    Over30 de cada 1,000 expuestas (decisión del equipo), reparto por nivel de riesgo y
     confianza, y los perfiles sin tasa con su motivo. Es un escenario, no una recomendación.
     Después comprueba que las cifras coinciden con las del lote.
 

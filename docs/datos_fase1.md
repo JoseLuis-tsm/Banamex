@@ -2,7 +2,7 @@
 
 > Todas las cifras salen de los scripts de `scripts/01_datos/` corridos sobre `data/raw/base_cards_sintetica.csv` (base **sintética**). Para regenerarlas: `python scripts/run_fase.py 1`. Las tablas completas quedan en `reports/01_datos/`.
 
-## 1. Formato del CSV (preguntas abiertas 1 y 2 de CLAUDE.md §12)
+## 1. Formato del CSV
 
 - El CSV trae los **nombres reales** (`VINTAGE`, `STRATEGY`, …), no los alias `dummiN`. El cargador (`src/data/load.py`) acepta los dos formatos, rechaza un encabezado que los mezcle e informa cuál encontró. El mapa queda en `data/contracts/column_map.json`.
 - `MOB` es la columna llamada `MOB`, que el diccionario no le da alias. Si un archivo no la trae, la carga falla con un mensaje claro.
@@ -35,7 +35,7 @@
   - `NCLAMTS = GCLAMTS − RECOVERYAMTS` se cumple en todas las filas; la diferencia máxima es del orden de 1e-10.
   - `EXPENSES_TOTAL` es exactamente la suma de sus tres componentes.
   - `EXPENSES_ACQ` vale 0 en todo MOB distinto de 0.
-- **Regla agregada: `valor_nulo` (bloqueante; confirmada por Luis).** Ninguna columna del contrato admite vacíos y el rango del diccionario no se puede comprobar sobre un nulo. Es una alarma: detiene la carga para que alguien revise la fila; no rellena ni descarta nada. Ya está en CLAUDE.md §5.
+- **Regla agregada: `valor_nulo` (bloqueante; confirmada por el equipo).** Ninguna columna del contrato admite vacíos y el rango del diccionario no se puede comprobar sobre un nulo. Es una alarma: detiene la carga para que alguien revise la fila; no rellena ni descarta nada. Ya está en CLAUDE.md §5.
 - **Regla extendida: valores no enteros.** Para los conteos y la línea (`VINTAGE`, `MOB`, `ACCOUNTS`, `CREDITLINESAMTS`, `ENRACCTS`, `OVER30ACCTS`), un valor no entero cuenta como "fuera de rango", porque el diccionario dice "número entero".
 - **Tolerancia de las igualdades:** |a − b| ≤ 1e-6 + 1e-9·|b|.
 
@@ -47,12 +47,12 @@ La evidencia es cuántas veces sube, baja o se queda igual cada columna al pasar
 |---|---|---|---|
 | `OVER30ACCTS`, `OVER30AMTS` | 0% | 15.26% | Acumulada |
 | `GCLAMTS`, `NCLAMTS`, `RECOVERYAMTS` | 0% | 100% | Acumulada |
-| `REVENUE` | 0% | 87.99% | Acumulada (confirma lo dicho por Luis) |
+| `REVENUE` | 0% | 87.99% | Acumulada (confirma la lectura del equipo) |
 | `ACCOUNTS`, `CREDITLINESAMTS`, `EXPENSES_ECM_FIX` | 0% | 0% | Constante en la cohorte |
 | `ENRACCTS`, `ENRAMTS`, `EXPENSES_ECM_VAR`, `EXPENSES_TOTAL` | > 0% | > 0% | Del mes |
 | `EXPENSES_ACQ` | — | — | Solo en MOB = 0 |
 
-Lectura del diccionario (confirmada por Luis): en `OVER30ACCTS`, "en el mes de información de performance MOB" significa *acumulado hasta ese MOB*. Por eso S3 toma el valor de MOB = 6 sin sumar meses. Con datos reales, el aviso `acumulada_baja` del validador detectaría si una cohorte no lo cumple.
+Lectura del diccionario (confirmada por el equipo): en `OVER30ACCTS`, "en el mes de información de performance MOB" significa *acumulado hasta ese MOB*. Por eso S3 toma el valor de MOB = 6 sin sumar meses. Con datos reales, el aviso `acumulada_baja` del validador detectaría si una cohorte no lo cumple.
 
 Consecuencia: `ACCOUNTS` es el número de cuentas colocadas y no cambia con el MOB, así que las cuentas se cuentan en MOB = 0.
 
@@ -61,7 +61,7 @@ Consecuencia: `ACCOUNTS` es el número de cuentas colocadas y no cambia con el M
 - **Hallazgo:**
   - El diccionario describe ambas columnas como "de las cuentas que se fueron a Over30". Sin embargo, en las 356,290 filas con `OVER30ACCTS = 0`, el 49.78% tiene `REVENUE > 0` y el 100% tiene `EXPENSES_TOTAL > 0`. Como `OVER30ACCTS` es acumulado, esas filas no tienen ninguna cuenta en Over30.
   - Además, `EXPENSES_TOTAL` es exactamente `ACQ + VAR + FIX` en el 100% de las filas, y la descripción de esos tres componentes no los limita a Over30.
-- **Decisión (Luis):** el diccionario es la fuente de verdad y es exacto al 100%. `REVENUE` y `EXPENSES_TOTAL` son **de las cuentas que se fueron a Over30**. La discrepancia es una limitación de la base sintética, no de la definición. Los documentos del RAG y las respuestas del agente usan la definición del diccionario. No afecta S1 ni S3; si más adelante se usan ingresos o gastos, se calculan con esa definición.
+- **Decisión del equipo:** el diccionario es la fuente de verdad y es exacto al 100%. `REVENUE` y `EXPENSES_TOTAL` son **de las cuentas que se fueron a Over30**. La discrepancia es una limitación de la base sintética, no de la definición. Los documentos del RAG y las respuestas del agente usan la definición del diccionario. No afecta S1 ni S3; si más adelante se usan ingresos o gastos, se calculan con esa definición.
 
 ## 7. Denominador de S3 (pregunta abierta 4)
 
