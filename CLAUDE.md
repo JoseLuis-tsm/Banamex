@@ -23,11 +23,11 @@ Una plataforma **local** que, para un perfil de adquisición de tarjetas de cré
 | S3. Tasa de impago esperada | ¿Qué fracción de cuentas estará en Over30 a 6 meses? | Tasa calibrada (XGBoost, publicado) |
 | S4. Estrategia sugerida | ¿Qué estrategia rinde mejor para este perfil? | Comparación de escenarios con intervalo |
 
-Cada resultado se explica (SHAP en S3; descomposición exacta por factores en S1) y se consulta en lenguaje natural con un asistente (RAG + Ollama) que **solo redacta sobre cifras ya calculadas**.
+Cada resultado se explica (SHAP en S3; descomposición exacta por factores en S1) y se consulta en lenguaje natural con un asistente (RAG + Ollama) que **solo redacta sobre cifras ya calculadas** y que, si no tiene certeza total de lo que va a decir, **dice que no puede dar una respuesta adecuada y por qué** (§4.13).
 
 Los modelos se entrenan **una sola vez, fuera de línea**, con las vintages 202401 a 202609. La interfaz solo hace inferencia.
 
-**Lo que NO hace:** no aprueba ni rechaza créditos (un riesgo crítico solo genera una alerta de revisión), no predice por cliente individual, no entrena modelos desde la interfaz y no afirma causalidad.
+**Lo que NO hace:** no aprueba ni rechaza créditos (un riesgo crítico solo genera una alerta de revisión), no predice por cliente individual, no entrena modelos desde la interfaz, no afirma causalidad y no adivina: si una cifra o una respuesta no tiene respaldo suficiente, lo dice en vez de darla.
 
 **Usuario final:** personal del banco sin especialización en riesgo de crédito ni ciencia de datos. Todo lo que vea debe ser claro y en español. Los analistas de riesgo y la gerencia usan una vista avanzada y una ejecutiva de la misma herramienta.
 
@@ -39,7 +39,7 @@ Dos personas trabajan **en paralelo** en el mismo repo:
 
 | Persona | Frente | Carpetas propias |
 |---|---|---|
-| **Luis** | Datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, evidencia determinista y RAG | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `05a_evidencia_rag`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
+| **Luis** | Datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, evidencia determinista y RAG | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `04c_monitoreo_y_planeacion`, `05a_evidencia_rag`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `monitoring`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
 | **Ernesto** | El agente: clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación | `scripts/05b_asistente`; `src/assistant`; `data/eval` |
 | **Ambos** | App y API, contratos, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `docs/`, `README.md`, `CLAUDE.md`, `PLAN.md`, `requirements/`, `configs/`, `tests/` (los de contrato) |
 
@@ -59,6 +59,8 @@ Reglas del reparto:
   - Fases 0, 0b, 1 y 2 terminadas.
   - Fase 3 (S4, consistencia y explicabilidad) terminada y revisada.
   - Fase 4B (interpretabilidad y exportación) terminada: gráficas interactivas para no especialistas y exportaciones CSV.
+  - Fase 4C (monitoreo, planeación de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo) en curso.
+  - Fase 2B (reservas interpretables de S3) por hacer.
 - **Ernesto:** Fase 5B (agente) en curso, contra los ejemplos simulados.
 - Las Fases 4 (API y app), 5A (evidencia real y RAG) y 6 (cierre) **no se empiezan hasta que se indique explícitamente.**
 - El estado detallado está en `PLAN.md` §1.
@@ -91,6 +93,13 @@ Reglas del reparto:
 10. **Las columnas de resultado nunca son variables de entrada** (ver §5).
 11. **Ninguna cifra inventada.** Todo número que se reporte sale de un cálculo ejecutado en el repo. No generes datos sintéticos por tu cuenta; si falta el CSV de datos, avísame y espera.
 12. **Sin fechas ni duraciones de calendario en la documentación.** El avance se mide por tareas terminadas, no por tiempo.
+13. **El asistente no alucina.** Si no tiene certeza total de lo que va a decir, responde que no puede dar una respuesta adecuada y dice por qué, en lenguaje claro. Se abstiene, entre otros casos, cuando:
+    - falta información (sin evidencia, perfil no evaluable, parámetros incompletos o que no se pudieron validar);
+    - los datos son raros (fuera de dominio, combinación sin historia o el monitoreo marca el modelo para revisar o reentrenar);
+    - la pregunta es ambigua o el clasificador no la ubica con certeza en una consulta del catálogo;
+    - la pregunta pide algo que la herramienta no hace (aprobar créditos, predecir un cliente individual, afirmar causalidad);
+    - o por cualquier otro motivo que impida respaldar la respuesta con la evidencia.
+    Abstenerse con el motivo correcto cuenta como una respuesta correcta; adivinar, nunca. Una cifra con confianza Baja sí se puede dar, siempre con su confianza escrita junto. La misma regla vale para las salidas deterministas: si algo no se puede estimar, se muestra el estado y el motivo, nunca un valor de relleno.
 
 ---
 
@@ -234,10 +243,11 @@ Para AUC y calibración, cada fila aporta tantos eventos como cuentas en Over30 
 ├── scripts/                       # pasos ejecutables, numerados
 │   ├── run_fase.py  _plantilla.py
 │   ├── 01_datos/  02_modelos_prediccion/  03_estrategia_y_explicabilidad/
-│   ├── 04_app_api/  04b_interpretabilidad/  05a_evidencia_rag/  05b_asistente/  06_cierre/
+│   ├── 04_app_api/  04b_interpretabilidad/  04c_monitoreo_y_planeacion/
+│   ├── 05a_evidencia_rag/  05b_asistente/  06_cierre/
 ├── src/                           # funciones reutilizables
 │   ├── utils/  data/  features/  models/  strategy/  consistency/
-│   ├── explain/  viz/  export/  evidence/  rag/  assistant/
+│   ├── explain/  viz/  export/  monitoring/  evidence/  rag/  assistant/
 ├── models/                        # <salida>/<versión>/{modelo.*, metadata.json} y actual.json
 ├── reports/                       # tablas y gráficas generadas por los scripts (NO git)
 ├── api/  app/                     # FastAPI y Streamlit

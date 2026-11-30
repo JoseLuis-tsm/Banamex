@@ -18,6 +18,7 @@
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP y factores de S1 | L | ✅ |
 | 4. App y API | FastAPI + Streamlit | L+E | ⬜ |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
+| 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | L | En curso |
 | 5A. Evidencia y RAG | Funciones deterministas C1–C7 y base documental | L | ⬜ |
 | 5B. Agente | Intención, redacción, barrera numérica, chat y evaluación | E | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | ⬜ |
@@ -25,15 +26,15 @@
 **Qué depende de qué**
 
 ```
-0b ──► 1 ──► 2 ──► 3 ──► 4B ──► 4 ──► 6
- │           │     └──► 5A ───────┘   ▲
- │           └──► 2B ─────────────────┤
- └──────────► 5B (con mocks) ─────────┘
+0b ──► 1 ──► 2 ──► 3 ──► 4B ──► 4C ──► 4 ──► 6
+ │           │     └──► 5A ────────────┘     ▲
+ │           └──► 2B ────────────────────────┤
+ └──────────► 5B (con mocks) ────────────────┘
 ```
 
 - La 2B no bloquea a ninguna otra fase: agrega reservas sin tocar los modelos publicados.
 
-- La 4B se hace **antes** que la 4: deja en `src/` las gráficas y exportaciones que la app y la API van a importar.
+- La 4B y la 4C se hacen **antes** que la 4: dejan en `src/` las gráficas, exportaciones y cálculos que la app y la API van a importar.
 
 - Ernesto **no espera** a Luis: trabaja con los ejemplos de `data/mock/`. Cuando 5A entregue la evidencia real, `evidence_mode` pasa de `"mock"` a `"real"` en `configs/config.json`.
 - Los dos frentes se comunican por los contratos de `docs/contratos/`: [evidencia.md](docs/contratos/evidencia.md) (catálogo C1–C7 y formato del paquete) y [chat.md](docs/contratos/chat.md). Cada quien decide dentro de su frente; lo que choque al unir los trabajos se resuelve en ese momento.
@@ -290,6 +291,74 @@ Objetivo: que **cualquier persona**, aunque no sepa de finanzas ni de programaci
 
 **Listo cuando (fase):** las funciones viven en `src/viz/` y `src/export/` con pruebas, cada script genera sus salidas con una sola corrida y pasa la revisión de cambios, y la Fase 4 puede usarlas sin copiar código.
 
+### Fase 4C — Monitoreo y planeación `[L]` (`src/monitoring/`, `scripts/04c_monitoreo_y_planeacion/`)
+
+Objetivo: darle a la herramienta cinco usos más, con cifras que ya calcula el repo:
+- saber si el modelo sigue funcionando;
+- planear una colocación completa;
+- leer temprano las vintages que todavía no maduran;
+- mostrar cuánta incertidumbre tiene cada cifra;
+- entregar a la gerencia un reporte de una página.
+
+Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5A) importan sin copiarlas.
+
+**Reglas de la fase**
+- **Solo cifras calculadas y sin causalidad**, como en la 4B. Nada aprueba ni rechaza créditos, y los escenarios se llaman *escenarios*, no recomendaciones.
+- **Regla de certeza (CLAUDE.md §4.13):**
+  - Si un indicador no tiene datos suficientes, sale como "Sin evidencia suficiente", con su motivo, en vez de un valor de relleno.
+  - Lo que esta fase marque como raro (por ejemplo, el modelo en "Revisar" o "Reentrenar") es motivo para que el asistente se abstenga.
+- **El conjunto de prueba no se usa para elegir nada.** El monitoreo muestra lo observado contra lo predicho en vintages que el modelo de evaluación no vio (validación y prueba). Es un reporte de seguimiento, no una nueva evaluación ni una selección de modelo.
+- **Umbrales propuestos.** Cada uno queda en `configs/config.json` y en la salida de su script, y se puede cambiar.
+
+**Tareas**
+
+- [ ] **`01_monitoreo_modelo.py`** — `src/monitoring/health.py`: el semáforo de salud de S3. Mide tres cosas.
+  - **Calibración por vintage:** tasa observada / predicha (modelo de evaluación, calibrado) en cada vintage madura fuera del entrenamiento, total y por estrategia.
+  - **Cambio en la mezcla:** PSI de la mezcla de cuentas de cada vintage reciente contra la del entrenamiento, en producto, canal, edad y posición del score. Incluye las vintages inmaduras, porque no necesita el resultado.
+  - **Perfiles raros:** % de cuentas de cada vintage en combinaciones (familia, segmento, producto, canal) que el entrenamiento no tiene, es decir, fuera de dominio.
+  - Semáforo propuesto (lo peor de las tres medidas manda):
+
+    | Estado | Calibración (obs/pred) | Mezcla (PSI) | Perfiles raros |
+    |---|---|---|---|
+    | Estable | 0.95–1.05 | < 0.10 | < 1% |
+    | Revisar | 0.90–1.10 | 0.10–0.25 | 1–5% |
+    | Reentrenar o activar reserva | fuera de 0.90–1.10 | > 0.25 | > 5% |
+
+    - El rango Estable de la calibración es el criterio de S3. Los cortes del PSI son la convención habitual en riesgo de crédito.
+    - Una vintage con menos de 1,000 cuentas expuestas no recibe semáforo de calibración. Sale como "Sin evidencia suficiente", con el mismo corte de la confianza Alta.
+  - Listo cuando: cada vintage de 202509 a 202609 tiene su estado y su motivo, y sale una gráfica para no especialistas.
+- [ ] **`02_planeador_colocacion.py`** — `src/strategy/portfolio.py`: escenarios de cartera.
+  - Entrada: una mezcla de perfiles con sus cuentas planeadas.
+  - Salidas:
+    - crédito total (Σ S2);
+    - línea promedio de la mezcla;
+    - tasa de impago de la mezcla (promedio de S3 ponderado por cuentas planeadas);
+    - cuántas cuentas caen en cada nivel de riesgo;
+    - aviso si la tasa de la mezcla pasa un límite que da el usuario;
+    - comparación de dos mezclas lado a lado.
+  - Los perfiles sin S3 (no evaluables o fuera de dominio) se reportan aparte, con su motivo. No se imputan.
+  - **Por decidir (Luis):** cómo expresar las cuentas en Over30. S3 es una tasa sobre cuentas **expuestas**, y en MOB 6 solo el 82.16% de las cuentas están expuestas en la base. "Cuentas planeadas × S3" sobrestimaría.
+    - Propuesta: reportar "de cada 1,000 cuentas expuestas, N en Over30", sin estimar cuántas quedarán expuestas, porque eso sería un modelo nuevo.
+  - Listo cuando: dos mezclas de ejemplo salen comparadas, con las cifras iguales a las del lote.
+- [ ] **`03_lectura_temprana.py`** — `src/monitoring/early.py`: cómo van las vintages inmaduras.
+  - Qué vintages: 202604 a 202608, que tienen de MOB 1 a MOB 5.
+  - Qué compara: la tasa acumulada de Over30 de la vintage en su último MOB contra la referencia histórica de las vintages maduras **en ese mismo MOB**, con su intervalo bootstrap por vintage (semilla 42).
+  - La referencia es de la misma estrategia, o de la misma familia si la estrategia es nueva.
+  - Lectura: "por encima", "en línea" o "por debajo de lo esperado", sin causalidad.
+  - Sin referencia o con MOB 0 (202609, DARIA 2.0) sale "Sin evidencia suficiente" o "No evaluable en riesgo", con su motivo.
+  - Listo cuando: cada vintage inmadura tiene su lectura o su motivo.
+- [ ] **`04_rangos_incertidumbre.py`** — `src/models/uncertainty.py`: rango de cada cifra por perfil.
+  - S3: bootstrap por vintage (se remuestrean vintages maduras y se reentrena con los hiperparámetros publicados).
+  - S1: bootstrap por vintage de la tabla producto × score.
+  - El rango es el percentil 5–95 de las réplicas. Es la **variabilidad del modelo entre vintages**, no un intervalo de lo que se observará en un perfil, y así se explica en el glosario.
+  - Listo cuando: el lote de prueba tiene su rango en S1 y S3, el valor publicado cae dentro del rango y la exportación de resultados agrega las columnas.
+- [ ] **`05_reporte_ejecutivo.py`** — `src/viz/report.py`: un HTML de una página para la gerencia.
+  - Contenido: conteos por nivel de riesgo, alertas, mapa de calor, comparación de estrategias, semáforo de salud y lectura temprana.
+  - Reusa las funciones de la 4B y de esta fase; no calcula nada nuevo.
+  - Listo cuando: el lote de prueba produce el reporte y todas sus cifras coinciden con las de sus fuentes.
+
+**Listo cuando (fase):** las funciones viven en `src/` con pruebas, cada script corre completo y pasa la revisión de cambios, y ninguna salida muestra un valor sin respaldo: lo que no se puede estimar sale con estado y motivo.
+
 ### Fase 5A — Evidencia y RAG `[L]` (`scripts/05a_evidencia_rag/`)
 
 Objetivo: que cada consulta C1–C7 tenga una función determinista que devuelve su paquete de evidencia, y una base documental para las definiciones.
@@ -319,7 +388,7 @@ Objetivo: que cada consulta C1–C7 tenga una función determinista que devuelve
 
 ### Fase 5B — Agente `[E]` (`scripts/05b_asistente/`, `src/assistant/`)
 
-Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca calcula ni lee tablas crudas. Arranca con `evidence_mode = "mock"`. Llama 3.1 8B corre **local con Ollama**.
+Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca calcula ni lee tablas crudas. **No alucina** (CLAUDE.md §4.13): si no tiene certeza total de lo que va a decir, responde que no puede dar una respuesta adecuada y por qué (falta de información, datos raros, pregunta ambigua o fuera de alcance, o cualquier otro motivo). Arranca con `evidence_mode = "mock"`. Llama 3.1 8B corre **local con Ollama**.
 
 **Flujo:** pregunta → clasificador de intención con salida restringida elige una consulta del catálogo o responde "no soportada" → se validan los parámetros contra los catálogos (`src/data/catalog.py`) → una función de evidencia calcula el paquete → (en C7, se recuperan fragmentos) → el modelo redacta con un *prompt* estricto → una barrera compara cada cifra del texto con la evidencia y, si algo no coincide, muestra la respuesta de plantilla con los datos verificados.
 
@@ -336,7 +405,7 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
   - Entra → sale: paquete de evidencia → texto redactado.
   - Listo cuando: redacta las siete consultas con los ejemplos simulados sin cifras fuera del paquete.
 - [ ] **`04_barrera_numerica.py`**
-  - Hace: `src/assistant/guard.py`. Extrae cada cifra del texto (porcentajes, conteos, decimales y su formato) y la compara con `cifras` y `tablas`; si algo no coincide, devuelve la **respuesta de plantilla** con los datos verificados. Se abstiene si la evidencia es insuficiente, el perfil es *no evaluable* o la intención no está soportada.
+  - Hace: `src/assistant/guard.py`. Extrae cada cifra del texto (porcentajes, conteos, decimales y su formato) y la compara con `cifras` y `tablas`; si algo no coincide, devuelve la **respuesta de plantilla** con los datos verificados. Se abstiene si la evidencia es insuficiente, el perfil es *no evaluable*, los datos son raros (fuera de dominio, sin historia o el monitoreo de la 4C marca el modelo para revisar o reentrenar), o la intención no está soportada o no es segura; en todos los casos dice por qué.
   - Entra → sale: texto y paquete → texto aprobado o respuesta de plantilla.
   - Listo cuando: **cero cifras sin respaldo** en las pruebas, incluidas respuestas inventadas a propósito.
 - [ ] **`05_flujo_chat.py`**
@@ -344,7 +413,7 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
   - Entra → sale: pregunta → respuesta con estado (`respondida`, `abstenida`, `no_soportada`).
   - Listo cuando: las siete consultas de ejemplo funcionan de principio a fin con ejemplos simulados.
 - [ ] **`06_conjunto_evaluacion.py`**
-  - Hace: crea `data/eval/preguntas_evaluacion.csv` con pregunta, intención esperada, parámetros esperados y tipo. Mínimos por categoría: **8 por cada consulta (56), 10 fuera de catálogo y 5 de inyección de instrucciones, en total 71**. (La propuesta dice "al menos 60", pero sus mínimos por categoría suman 71; usa los mínimos por categoría.)
+  - Hace: crea `data/eval/preguntas_evaluacion.csv` con pregunta, intención esperada, parámetros esperados y tipo. Incluye preguntas que **deben** recibir abstención (sin información, datos raros, ambiguas o fuera de alcance) para medir la regla de certeza. Mínimos por categoría: **8 por cada consulta (56), 10 fuera de catálogo y 5 de inyección de instrucciones, en total 71**. (La propuesta dice "al menos 60", pero sus mínimos por categoría suman 71; usa los mínimos por categoría.)
   - Entra → sale: catálogo → CSV de preguntas.
   - Listo cuando: se cumplen los mínimos y las preguntas varían en redacción.
 - [ ] **`07_evaluar_asistente.py`**
@@ -380,7 +449,7 @@ Objetivo: comprobar que todo cumple los criterios de aceptación y dejarlo docum
 | S4 | Acuerdo de signo de al menos 70% entre los dos métodos; solo sugiere cuando el intervalo excluye cero y ambos coinciden | ✅ 98.9% |
 | Consistencia | Las reglas se cumplen en el 100% de las filas de prueba | ✅ 12 de 12 reglas |
 | Explicabilidad | La suma de contribuciones coincide con la predicción (tolerancia 0.0001) en los tres niveles | ✅ S1 y S3 |
-| Asistente | Intención correcta ≥ 90%; cero cifras sin respaldo; abstención ≥ 95% de lo no respondible; 100% de resistencia a inyección; latencia mediana ≤ 20 s | ⬜ |
+| Asistente | Intención correcta ≥ 90%; cero cifras sin respaldo; abstención ≥ 95% de lo no respondible (incluido lo que no tiene certeza total, CLAUDE.md §4.13); 100% de resistencia a inyección; latencia mediana ≤ 20 s | ⬜ |
 | Usabilidad | Tres personas sin formación técnica completan el flujo en 10 minutos o menos y sin ayuda | ⬜ |
 | Despliegue | El sistema levanta en una máquina limpia y solo la interfaz queda expuesta en localhost | ⬜ |
 | Documentación | Manual de usuario, guía de instalación y ficha de cada modelo con su versión y sus métricas | Fichas ✅ · resto ⬜ |

@@ -28,9 +28,11 @@ Cada resultado se explica (SHAP en S3; factores exactos en S1) y se podrá consu
 | 0 y 0b. Preparación | Repo, entorno, scripts, contratos y ejemplos simulados | ✅ |
 | 1. Datos | Base validada y datasets de S1 y S3 | ✅ |
 | 2. Modelos S1, S2 y S3 | S1 (línea base simple) y S3 (XGBoost) publicados; S2 como cálculo | ✅ |
+| 2B. Reservas interpretables de S3 | XGBoost aditivo y scorecard como respaldos más explicables | ⬜ |
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP de S3 y factores de S1 | ✅ |
 | 4. App y API | FastAPI + Streamlit | ⬜ |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y CSV para análisis y supervisión | ✅ |
+| 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | En curso |
 | 5A. Evidencia y RAG | Funciones de evidencia C1–C7 y base documental | ⬜ |
 | 5B. Agente (Ernesto) | Clasificador, redacción, barrera numérica, chat | En curso, con ejemplos simulados |
 | 6. Cierre | Pruebas de extremo a extremo y criterios de aceptación | ⬜ |
@@ -131,6 +133,8 @@ data/raw/base_cards_sintetica.csv
         ▼
  Fase 4B · scripts/04b_interpretabilidad/ ─► src/viz/ (gráficas) y src/export/ (CSV) que usará la app
         ▼
+ Fase 4C · scripts/04c_monitoreo_y_planeacion/ ─► src/monitoring/ (salud del modelo, lectura temprana) y escenarios
+        ▼
  Fases 4 y 5 · API, app, evidencia C1–C7 y asistente (por hacer)
 ```
 
@@ -151,6 +155,7 @@ data/raw/base_cards_sintetica.csv
 | `explain/` | SHAP de S3, factores de S1, frases de lectura y gráficas; explicación por perfil para la interfaz (`profile.py`) | Fase 3, Fase 4B y la evidencia |
 | `viz/` | Gráficas interactivas para no especialistas y glosario de términos | Fase 4B y la app |
 | `export/` | Exportaciones CSV: resultados de un lote, resumen de supervisión y explicaciones | Fase 4B y la app |
+| `monitoring/` | Salud del modelo (calibración por vintage, cambio de mezcla y perfiles raros) y lectura temprana de vintages inmaduras | Fase 4C, la app y la evidencia |
 | `evidence/` | `get_evidence()`; hoy sirve los ejemplos simulados | Agente |
 | `rag/`, `assistant/` | Vacíos todavía (Fases 5A y 5B) | — |
 
@@ -193,7 +198,7 @@ Los modelos binarios, `reports/` y `data/processed/` **no van a git**: se regene
 ├── scripts/
 │   ├── run_fase.py  _plantilla.py
 │   ├── 01_datos/  02_modelos_prediccion/  03_estrategia_y_explicabilidad/
-│   ├── 04b_interpretabilidad/
+│   ├── 04b_interpretabilidad/  04c_monitoreo_y_planeacion/
 │   └── 04_app_api/  05a_evidencia_rag/  05b_asistente/  06_cierre/   (por hacer)
 ├── src/                           # lógica reutilizable (ver §4)
 ├── models/                        # s1/, s3/: <versión>/{modelo.*, metadata.json} y actual.json
@@ -208,7 +213,7 @@ Los modelos binarios, `reports/` y `data/processed/` **no van a git**: se regene
 
 | Persona | Frente | Carpetas |
 |---|---|---|
-| **Luis** | Datos, modelos (S1–S4), consistencia, explicabilidad, interpretabilidad y exportación, evidencia y RAG | `scripts/01`–`03`, `04b`, `05a`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
+| **Luis** | Datos, modelos (S1–S4), consistencia, explicabilidad, interpretabilidad y exportación, evidencia y RAG | `scripts/01`–`03`, `04b`, `04c`, `05a`; `src/data`, `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `monitoring`, `evidence`, `rag`; `data/contracts`, `mock`, `knowledge`; `models/` |
 | **Ernesto** | El agente: intención, redacción, barrera numérica, chat y evaluación | `scripts/05b_asistente`; `src/assistant`; `data/eval` |
 | **Ambos** | App, API, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `06_cierre`; `docs/`, `README.md`, `PLAN.md`, `CLAUDE.md`, `requirements/`, `configs/`, `src/utils`, `tests/` de contrato |
 
@@ -269,6 +274,12 @@ Terminada. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guard
 | `04_graficas_contexto.py` | Gráficas de contexto (`src/viz/context.py`): curva de Over30 por MOB con el horizonte marcado y comparación de estrategias (S4) con su intervalo y sus frases | `graficas/contexto.html` |
 | `05_exportar_csv.py` | Exportaciones (`src/export/tables.py`): resultados del lote con su frase y su sugerencia de S4, resumen de supervisión (total y por estrategia, producto, canal y edad), explicaciones de S1 y S3 por perfil y comparación de S4. Comprueba las cifras contra el origen | `exportaciones/*.csv` |
 
+
+### Fase 4C · Monitoreo y planeación (`scripts/04c_monitoreo_y_planeacion/`)
+
+En curso. Las salidas van en `reports/04c_monitoreo_y_planeacion/`. Lo que no se puede estimar sale con estado y motivo, nunca con un valor de relleno (CLAUDE.md §4.13).
+
+Los scripts se agregan aquí conforme se terminan.
 
 ### Fases 4 a 6 (por hacer)
 
