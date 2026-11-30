@@ -32,6 +32,9 @@
     "min_expuestas": 1000,
     "min_vintages_referencia": 5
   },
+  "rangos": {
+    "replicas": 200
+  },
   "evidence_mode": "mock",
   "ollama": {
     "host": "http://localhost:11434",

@@ -89,6 +89,11 @@ RESULT_COLUMNS: Dict[str, str] = {
     "sugerencia": "Estrategia sugerida (S4)", "motivo_sugerencia": "Motivo de la sugerencia", "frase": "Frase de lectura",
     "modelo_s1": "Modelo S1", "modelo_s3": "Modelo S3", "datos_sha256": "Versión de datos (SHA-256)", "horizonte_mob": "Horizonte (MOB)",
 }
+# Rangos de incertidumbre (Fase 4C, src/models/uncertainty.py): se agregan al final si el lote los trae.
+RANGE_COLUMNS: Dict[str, str] = {
+    "linea_rango_bajo": "Línea: rango bajo (5%)", "linea_rango_alto": "Línea: rango alto (95%)",
+    "tasa_rango_bajo": "Tasa: rango bajo (5%, fracción)", "tasa_rango_alto": "Tasa: rango alto (95%, fracción)",
+}
 
 
 def results_table(results: pd.DataFrame, decision: pd.DataFrame) -> pd.DataFrame:
@@ -98,12 +103,13 @@ def results_table(results: pd.DataFrame, decision: pd.DataFrame) -> pd.DataFrame
         results: lote evaluado (apply_rules).
         decision: decisión de S4 por perfil de comparación (decide; s4_sugerencia.csv).
     Agrega la sugerencia de S4 del perfil (suggestion_for) y la frase de lectura (result_phrase);
-    las cifras se copian sin cambios.
+    las cifras se copian sin cambios. Si el lote trae los rangos (RANGE_COLUMNS), van al final.
     """
     out = results.reset_index(drop=True).copy()
     out[["sugerencia", "motivo_sugerencia"]] = suggestion_for(out, decision).to_numpy()
     out["frase"] = out.apply(result_phrase, axis=1)
-    return out[list(RESULT_COLUMNS)].rename(columns=RESULT_COLUMNS)
+    names = {**RESULT_COLUMNS, **{c: n for c, n in RANGE_COLUMNS.items() if c in out}}
+    return out[list(names)].rename(columns=names)
 
 
 # ===== Explicaciones =====

@@ -101,6 +101,9 @@ GLOSSARY: Dict[str, tuple] = {
     "cambio_mezcla": ("Cambio en la mezcla (PSI)", "Monitoreo",
                       "Mide qué tan distinta es la mezcla de cuentas de una vintage (producto, canal, edad y "
                       "score) respecto de la que usó el modelo para entrenarse. Menos de 0.10 es poco cambio."),
+    "rango_estimacion": ("Rango de la estimación", "Monitoreo",
+                         "Entre qué valores se movería la estimación si el modelo se hubiera entrenado con otras "
+                         "vintages (del 5% al 95%). Mide qué tan estable es el modelo, no dónde caerá la tasa real."),
     "perfiles_raros": ("Perfiles raros", "Monitoreo",
                        "Cuentas con una combinación de estrategia, segmento, producto y canal que el modelo no "
                        "vio al entrenarse. Para ellas el modelo no da estimación."),

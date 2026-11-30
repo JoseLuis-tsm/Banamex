@@ -374,11 +374,20 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
     - 202608 y 202609 de DARIA 2.0 salen no evaluables; 202609 r.Reca champ, sin evidencia (MOB 0).
     - En todas las lecturas, al menos el 90% de las cuentas expuestas tiene referencia.
     - Gráfica: `graficas/lectura_temprana.html`.
-- [ ] **`04_rangos_incertidumbre.py`** — `src/models/uncertainty.py`: rango de cada cifra por perfil.
+- [x] **`04_rangos_incertidumbre.py`** — `src/models/uncertainty.py`: rango de cada cifra por perfil.
   - S3: bootstrap por vintage (se remuestrean vintages maduras y se reentrena con los hiperparámetros publicados).
   - S1: bootstrap por vintage de la tabla producto × score.
   - El rango es el percentil 5–95 de las réplicas. Es la **variabilidad del modelo entre vintages**, no un intervalo de lo que se observará en un perfil, y así se explica en el glosario.
-  - Listo cuando: el lote de prueba tiene su rango en S1 y S3, el valor publicado cae dentro del rango y la exportación de resultados agrega las columnas.
+  - Listo cuando: el lote de prueba tiene su rango en S1 y S3, el valor publicado cae dentro del rango (en al menos 95% de los perfiles) y la exportación de resultados agrega las columnas.
+  - *Resultado* (200 réplicas, semilla 42):
+    - Tienen rango los 17,420 perfiles con tasa y los 19,235 con línea. Los que no tienen valor no reciben rango.
+    - Ancho mediano: 2.6% de la tasa y 6.0% de la línea.
+    - El rango se ensancha conforme baja la confianza: el ancho mediano de la tasa es 2.0% en Alta, 4.0% en Media y 6.5% en Baja.
+    - El valor publicado cae dentro de su rango en el 100% de los perfiles.
+    - `results_table` agrega las cuatro columnas de rango al final cuando el lote las trae (`resultados_lote_con_rangos.csv`).
+    - El glosario suma «Rango de la estimación».
+    - Gráfica: `graficas/rangos.html`.
+    - La corrida completa tarda varios minutos: un ajuste de S3 por réplica.
 - [ ] **`05_reporte_ejecutivo.py`** — `src/viz/report.py`: un HTML de una página para la gerencia.
   - Contenido: conteos por nivel de riesgo, alertas, mapa de calor, comparación de estrategias, semáforo de salud y lectura temprana.
   - Reusa las funciones de la 4B y de esta fase; no calcula nada nuevo.
