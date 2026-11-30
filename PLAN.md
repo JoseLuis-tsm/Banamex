@@ -218,7 +218,7 @@ Objetivo: tener dos respaldos de S3 más explicables que el XGBoost publicado, p
   - `06_resumen_modelos.py` incluye las dos reservas;
   - `docs/fichas/ficha_s3.md` las describe con sus métricas de validación y cómo activarlas;
   - CLAUDE.md §12 (Reservas) se actualiza.
-- [ ] **Decisión de Luis:** si el GLM binomial deja de ser reserva o se conserva como tercera opción. En cualquier caso sigue siendo la línea base del criterio de S3 (CLAUDE.md §7).
+- [x] **Decisión de Luis:** el GLM binomial se queda como reserva de emergencia, detrás de las dos nuevas. Sigue siendo, además, la línea base del criterio de S3 (CLAUDE.md §7).
 
 **Listo cuando (fase):** las dos reservas están guardadas y documentadas sin cambiar el modelo publicado, cada una se puede activar con `actual.json`, y `python -m pytest` pasa.
 
