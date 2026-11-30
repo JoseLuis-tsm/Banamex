@@ -312,7 +312,7 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
 
 **Tareas**
 
-- [ ] **`01_monitoreo_modelo.py`** — `src/monitoring/health.py`: el semáforo de salud de S3. Mide tres cosas.
+- [x] **`01_monitoreo_modelo.py`** — `src/monitoring/health.py`: el semáforo de salud de S3. Mide tres cosas.
   - **Calibración por vintage:** tasa observada / predicha (modelo de evaluación, calibrado) en cada vintage madura fuera del entrenamiento, total y por estrategia.
   - **Cambio en la mezcla:** PSI de la mezcla de cuentas de cada vintage reciente contra la del entrenamiento, en producto, canal, edad y posición del score. Incluye las vintages inmaduras, porque no necesita el resultado.
   - **Perfiles raros:** % de cuentas de cada vintage en combinaciones (familia, segmento, producto, canal) que el entrenamiento no tiene, es decir, fuera de dominio.
@@ -327,6 +327,12 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
     - El rango Estable de la calibración es el criterio de S3. Los cortes del PSI son la convención habitual en riesgo de crédito.
     - Una vintage con menos de 1,000 cuentas expuestas no recibe semáforo de calibración. Sale como "Sin evidencia suficiente", con el mismo corte de la confianza Alta.
   - Listo cuando: cada vintage de 202509 a 202609 tiene su estado y su motivo, y sale una gráfica para no especialistas.
+  - *Resultado* (modelo de evaluación, entrenado con 202401–202508):
+    - 202509 y 202510: Estable.
+    - 202511 a 202609: Reentrenar o activar reserva. Entre 27.8% y 31.8% de las cuentas (50.2% y 50.3% en 202608 y 202609) caen en combinaciones sin historia, sobre todo de DARIA 1.6 y DARIA 2.0, que el modelo de evaluación no vio.
+    - La calibración se mantiene Estable en todas las vintages maduras (0.986 a 1.022). La mezcla pasa a Revisar en 202602, 202608 y 202609, por el score.
+    - Es la misma razón por la que en la Fase 2 el modelo publicado se reentrenó con todas las vintages maduras, incluida DARIA.
+    - Gráfica: `graficas/salud_modelo.html` (semáforo por vintage y calibración por estrategia). Umbrales en `configs/config.json` → `monitoreo`. El glosario suma la categoría Monitoreo, con 4 términos.
 - [ ] **`02_planeador_colocacion.py`** — `src/strategy/portfolio.py`: escenarios de cartera.
   - Entrada: una mezcla de perfiles con sus cuentas planeadas.
   - Salidas:

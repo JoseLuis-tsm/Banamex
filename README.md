@@ -279,7 +279,9 @@ Terminada. Las salidas van en `reports/04b_interpretabilidad/`; los CSV se guard
 
 En curso. Las salidas van en `reports/04c_monitoreo_y_planeacion/`. Lo que no se puede estimar sale con estado y motivo, nunca con un valor de relleno (CLAUDE.md §4.13).
 
-Los scripts se agregan aquí conforme se terminan.
+| Script | Qué hace | Escribe |
+|---|---|---|
+| `01_monitoreo_modelo.py` | Semáforo de salud de S3 por vintage (`src/monitoring/health.py`): calibración observado/predicho, cambio en la mezcla (PSI) y perfiles raros; estado Estable, Revisar o Reentrenar con su motivo. Umbrales en `configs/config.json` → `monitoreo` | `salud_modelo.csv`, `calibracion_por_vintage.csv`, `mezcla_psi.csv`, `graficas/salud_modelo.html` |
 
 ### Fases 4 a 6 (por hacer)
 

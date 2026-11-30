@@ -10,7 +10,7 @@ from typing import Dict, List
 import pandas as pd
 
 # Categorías, en el orden en que se muestran.
-CATEGORIES: List[str] = ["Datos", "Resultados", "Estrategia", "Explicaciones"]
+CATEGORIES: List[str] = ["Datos", "Resultados", "Estrategia", "Explicaciones", "Monitoreo"]
 
 # Clave → (término como se muestra, categoría, definición).
 GLOSSARY: Dict[str, tuple] = {
@@ -91,6 +91,19 @@ GLOSSARY: Dict[str, tuple] = {
                     "del impago."),
     "evidencia": ("Evidencia", "Explicaciones",
                   "Cifras y tablas ya calculadas sobre las que el asistente redacta sus respuestas."),
+    # --- Monitoreo: si el modelo sigue funcionando ---
+    "salud_modelo": ("Salud del modelo", "Monitoreo",
+                     "Semáforo que dice si el modelo de impago sigue estimando bien con las vintages nuevas: "
+                     "Estable, Revisar o Reentrenar."),
+    "calibracion": ("Calibración", "Monitoreo",
+                    "Qué tanto se parece la tasa de impago que se observó a la que estimó el modelo. Si la "
+                    "razón observado/predicho es cercana a 1, el modelo está bien calibrado."),
+    "cambio_mezcla": ("Cambio en la mezcla (PSI)", "Monitoreo",
+                      "Mide qué tan distinta es la mezcla de cuentas de una vintage (producto, canal, edad y "
+                      "score) respecto de la que usó el modelo para entrenarse. Menos de 0.10 es poco cambio."),
+    "perfiles_raros": ("Perfiles raros", "Monitoreo",
+                       "Cuentas con una combinación de estrategia, segmento, producto y canal que el modelo no "
+                       "vio al entrenarse. Para ellas el modelo no da estimación."),
 }
 
 HOVER_WIDTH = 60  # caracteres por renglón en el texto al pasar el cursor
