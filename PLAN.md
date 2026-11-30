@@ -365,7 +365,7 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
   - Listo cuando: cada vintage inmadura tiene su lectura o su motivo.
   - **Cambios respecto a lo planeado** (decisiones de la tarea):
     - Rango habitual en vez de bootstrap: dice si la vintage se aparta más de lo que suele variar una vintage normal, y no depende del azar.
-    - Referencia producto × score en vez del perfil completo. Por perfil completo las cohortes son muy chicas: en r.Reca champ, MOB 5, la mediana es de 10 cuentas expuestas y el 47% de las cohortes no tiene Over30. Con eso, el O/E de las propias vintages maduras salía sesgado hacia arriba (1.05 a 1.11). Con producto × score queda entre 0.97 y 1.05.
+    - Referencia producto × score en vez del perfil completo. Por perfil completo las cohortes son muy chicas: en r.Reca champ, MOB 5, la mediana es de 10 cuentas expuestas y el 47% de las cohortes no tiene Over30. Con eso, el O/E de las propias vintages maduras salía sesgado hacia arriba (1.05 a 1.11). Con producto × score queda entre 0.98 y 1.03.
     - Sin respaldo por familia: la única estrategia sin referencia es DARIA 2.0, que es no evaluable en riesgo.
   - *Resultado:*
     - En línea: 6 lecturas.
