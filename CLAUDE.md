@@ -62,8 +62,11 @@ Reglas del reparto:
   - Fase 4B (interpretabilidad y exportación) terminada: gráficas interactivas para no especialistas y exportaciones CSV.
   - Fase 4C (monitoreo, planeación de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo) terminada.
   - Fase 2B (reservas interpretables de S3) por hacer.
-- **Ernesto:** Fase 5B (agente y RAG) en curso, contra los ejemplos simulados. El RAG pasó a su frente: base documental, índice y la consulta C7.
-- Las Fases 4 (API y app), 5A (evidencia real C1–C6) y 6 (cierre) **no se empiezan hasta que se indique explícitamente.**
+- **Ernesto:**
+  - Fase 5B (agente y RAG) terminada con evidencia real: el asistente cumple los criterios con `llama3.1:8b` y los modelos publicados, y dibuja gráficas con las cifras del paquete.
+  - Fase 4 (API y app) funcionando en modo real; falta reutilizar `src/viz/` y `src/export/` (4B) y mostrar la 4C.
+  - Fase 5A (evidencia C1–C6) hecha sobre las salidas de las Fases 2–3 (`src/serving/engine.py`); falta el motivo de abstención por monitoreo de la 4C.
+  - Fase 6 (cierre): scripts y documentos listos; faltan la prueba con personas y una máquina limpia.
 - El estado detallado está en `PLAN.md` §1.
 
 ---

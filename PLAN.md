@@ -16,12 +16,12 @@
 | 2. Modelos S1, S2 y S3 | Líneas base y XGBoost, métricas y versionado | L | ✅ |
 | 2B. Reservas interpretables de S3 | XGBoost aditivo y scorecard como respaldos más explicables | L | ⬜ |
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP y factores de S1 | L | ✅ |
-| 4. App y API | FastAPI + Streamlit | L+E | ⬜ |
+| 4. App y API | FastAPI + Streamlit | L+E | 🟡 funcionando en modo real; falta usar `src/viz` y `src/export` de la 4B y mostrar la 4C |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
 | 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | L | ✅ |
-| 5A. Evidencia | Funciones deterministas C1–C6 para el asistente | L | ⬜ |
-| 5B. Agente y RAG | Intención, redacción, barrera numérica, chat, evaluación y RAG (base documental, índice y C7) | E | En curso, con ejemplos simulados |
-| 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | ⬜ |
+| 5A. Evidencia | Funciones deterministas C1–C6 para el asistente | L | 🟡 C1–C6 reales (hechas por Ernesto); falta la regla de certeza con el monitoreo de la 4C |
+| 5B. Agente y RAG | Intención, redacción, barrera numérica, chat, evaluación y RAG (base documental, índice y C7) | E | ✅ con evidencia real y llama3.1:8b |
+| 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | 🟡 scripts y documentos listos; faltan la prueba con personas y una máquina limpia |
 
 **Qué depende de qué**
 
@@ -388,15 +388,19 @@ Objetivo: tener dos respaldos de S3 más explicables que el XGBoost publicado, p
 
 Objetivo: una interfaz usable por personal sin formación técnica, con servicios locales. **Antes de empezar, decidamos entre Luis y Ernesto quién hace qué** (propuesta: Luis, servicios de validar, predecir, explicar y comparar; Ernesto, el servicio de chat y su pantalla).
 
-- [ ] **4.0 `requirements/app.txt`** (streamlit, fastapi, pydantic) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
-- [ ] **4.1 Contratos de la API (`api/schemas.py`, Pydantic):** entrada y salida de cada servicio. **Entrada de perfiles:** obligatorias estrategia, segmento de estrategia, producto, canal, rango de edad y rango de score; opcionales un identificador de perfil, la vintage (solo para derivar el mes de booking) y las cuentas planeadas (habilitan el monto total). **Entrada histórica:** el esquema del diccionario, para comparar lo observado contra lo predicho. **Salida:** atributos del perfil, línea promedio, monto total, tasa de impago esperada, nivel de riesgo, estrategia sugerida con su intervalo, confianza, estado con su motivo, y versiones de modelo y de datos con el horizonte.
-- [ ] **4.2 API simulada (`api/main.py`):** devuelve el formato final con datos de ejemplo, para que la app y el agente no esperen a los modelos.
-- [ ] **4.3 Servicios reales (FastAPI, solo localhost):** validar, predecir, explicar, comparar estrategias, chat y estado del sistema. Validación con las reglas de `src/data/validation.py`; los errores indican qué falló, en qué fila y qué hacer. Archivos admitidos de hasta **50 MB en UTF-8**; las columnas no declaradas se descartan. **Nota:** la base histórica completa pesa unos 193 MB, así que decide con Luis cómo se maneja el modo histórico (por ejemplo, muestras o agregados).
+- [x] **4.0 `requirements/app.txt`** (streamlit, fastapi, pydantic) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
+  - *Hecho (Ernesto):* streamlit, fastapi, pydantic, uvicorn y httpx (servidor y cliente local, aprobados por Ernesto); versiones en `lock.txt`.
+- [x] **4.1 Contratos de la API (`api/schemas.py`, Pydantic):** entrada y salida de cada servicio. **Entrada de perfiles:** obligatorias estrategia, segmento de estrategia, producto, canal, rango de edad y rango de score; opcionales un identificador de perfil, la vintage (solo para derivar el mes de booking) y las cuentas planeadas (habilitan el monto total). **Entrada histórica:** el esquema del diccionario, para comparar lo observado contra lo predicho. **Salida:** atributos del perfil, línea promedio, monto total, tasa de impago esperada, nivel de riesgo, estrategia sugerida con su intervalo, confianza, estado con su motivo, y versiones de modelo y de datos con el horizonte.
+- [x] **4.2 API simulada (`api/main.py`):** devuelve el formato final con datos de ejemplo, para que la app y el agente no esperen a los modelos.
+- [x] **4.3 Servicios reales (FastAPI, solo localhost):** validar, predecir, explicar, comparar estrategias, chat y estado del sistema. Validación con las reglas de `src/data/validation.py`; los errores indican qué falló, en qué fila y qué hacer. Archivos admitidos de hasta **50 MB en UTF-8**; las columnas no declaradas se descartan. **Nota:** la base histórica completa pesa unos 193 MB, así que decide con Luis cómo se maneja el modo histórico (por ejemplo, muestras o agregados).
+  - *Avance (Ernesto):* `src/serving/engine.py` usa S1 y S3 publicados, las reglas de `src/consistency/`, SHAP de S3 y `s4_sugerencia.csv`; `/dominio` expone las combinaciones del dominio de entrenamiento. Modo histórico: hasta 50 MB por archivo, comparación sobre cohortes maduras agregadas. Los binarios y reportes de las Fases 2–3 no van a git: `scripts/04_app_api/01_restaurar_modelos_publicados.py` reconstruye S1 exacto y verifica el `modelo.json` de S3 contra su metadata.
 - [ ] **4.4 Interfaz (Streamlit):** carga de CSV, tablero, gráficas (Plotly), comparador de estrategias, chat y exportación a CSV con las columnas de salida de 4.1. Las gráficas y exportaciones salen de `src/viz/` y `src/export/` (Fase 4B).
-- [ ] **4.5 Usabilidad:** cada término técnico (Over30, MOB, vintage, SHAP) tiene una definición breve al pasar el cursor; cada resultado trae una frase de lectura en español generada por plantilla; los niveles de riesgo y de confianza se muestran con **color y con texto**; la vista simple es la predeterminada y la avanzada es opcional; plantilla de CSV descargable; el chat ofrece preguntas de ejemplo como botones.
-- [ ] **4.6 Seguridad y privacidad:** ejecución local sin llamadas externas; solo la interfaz queda expuesta, en localhost; los registros no guardan el contenido de los lotes; el rango de edad se documenta como variable demográfica y se reporta el desempeño por grupo.
-- [ ] **4.7 Pruebas de contrato (`tests/`):** cada servicio responde con el formato de 4.1 y la app funciona contra la API simulada.
-- [ ] **`scripts/04_app_api/run_api.py` y `run_app.py`:** lanzadores de una línea, con instrucciones en el README. Si hace falta una librería mínima para correr o probar la API (servidor, cliente HTTP), **pregúntame antes**.
+  - *Avance (Ernesto):* hecha con páginas (Inicio, Evaluar un perfil, Evaluar un lote, Comparar estrategias, Asistente, Ayuda, Histórico) y barra de navegación arriba; gráficas en `app/charts.py`. Falta reutilizar `src/viz/` y `src/export/` de la 4B y mostrar lo de la 4C.
+- [x] **4.5 Usabilidad:** cada término técnico (Over30, MOB, vintage, SHAP) tiene una definición breve al pasar el cursor; cada resultado trae una frase de lectura en español generada por plantilla; los niveles de riesgo y de confianza se muestran con **color y con texto**; la vista simple es la predeterminada y la avanzada es opcional; plantilla de CSV descargable; el chat ofrece preguntas de ejemplo como botones.
+- [x] **4.6 Seguridad y privacidad:** ejecución local sin llamadas externas; solo la interfaz queda expuesta, en localhost; los registros no guardan el contenido de los lotes; el rango de edad se documenta como variable demográfica y se reporta el desempeño por grupo.
+  - *Avance (Ernesto):* API y app solo en 127.0.0.1 (los lanzadores rechazan otros hosts); ver `docs/revision_seguridad.md`. Falta el desempeño por rango de edad.
+- [x] **4.7 Pruebas de contrato (`tests/`):** cada servicio responde con el formato de 4.1 y la app funciona contra la API simulada.
+- [x] **`scripts/04_app_api/run_api.py` y `run_app.py`:** lanzadores de una línea, con instrucciones en el README. Si hace falta una librería mínima para correr o probar la API (servidor, cliente HTTP), **pregúntame antes**.
 
 **Listo cuando:** un flujo completo (cargar un CSV, ver resultados, exportar y hacer una pregunta) funciona de principio a fin con los servicios reales.
 
@@ -404,11 +408,14 @@ Objetivo: una interfaz usable por personal sin formación técnica, con servicio
 
 Objetivo: que cada consulta C1–C6 tenga una función determinista que devuelva su paquete de evidencia, conforme a `docs/contratos/evidencia.md`. C7 (definiciones) la entrega el RAG del asistente (Fase 5B).
 
-- [ ] **`01_evidencia_shap.py` (C1, C2)** — Hace: `explain_profile` y `variable_effect` en `src/evidence/`, apoyadas en SHAP de S3 y en tasas observadas. Listo cuando: devuelven paquetes que cumplen el contrato, con cifras con nombre y versiones.
-- [ ] **`02_evidencia_pandas.py` (C3, C5, C6)** — Hace: `compare_groups`, `vintage_evolution` y `summarize_batch`, con pandas sobre cohortes maduras, por MOB y sobre los resultados cargados. Listo cuando: cada función cumple el contrato y sus cifras se reproducen a mano en una prueba.
-- [ ] **`03_evidencia_estrategia.py` (C4)** — Hace: `suggest_strategy`, con la salida de S4 y su intervalo; devuelve `no_evaluable` para DARIA 2.0 y perfiles fuera de dominio. Listo cuando: cubre los tres estados.
+- [x] **`01_evidencia_shap.py` (C1, C2)** — Hace: `explain_profile` y `variable_effect` en `src/evidence/`, apoyadas en SHAP de S3 y en tasas observadas. Listo cuando: devuelven paquetes que cumplen el contrato, con cifras con nombre y versiones.
+  - *Avance (Ernesto):* hecho por Ernesto: C1 calcula en línea predicción, reglas y SHAP del perfil; C2 usa `shap_s3_importancia_global.csv`, `shap_s3.csv` y el histórico.
+- [x] **`02_evidencia_pandas.py` (C3, C5, C6)** — Hace: `compare_groups`, `vintage_evolution` y `summarize_batch`, con pandas sobre cohortes maduras, por MOB y sobre los resultados cargados. Listo cuando: cada función cumple el contrato y sus cifras se reproducen a mano en una prueba.
+- [x] **`03_evidencia_estrategia.py` (C4)** — Hace: `suggest_strategy`, con la salida de S4 y su intervalo; devuelve `no_evaluable` para DARIA 2.0 y perfiles fuera de dominio. Listo cuando: cubre los tres estados.
+  - *Avance (Ernesto):* empaqueta la decisión ya tomada en `s4_sugerencia.csv` (no se recalcula).
 - [ ] **Regla de certeza en la evidencia (CLAUDE.md §4.13):** cada función devuelve `no_evaluable` o `sin_evidencia`, con su motivo, cuando los datos son raros (fuera de dominio, combinación sin historia o el monitoreo de la 4C marca el modelo para reentrenar) o insuficientes. Así el asistente se abstiene sin calcular nada. Listo cuando: hay una prueba por cada motivo.
-- [ ] **`04_sincronizar_ejemplos.py`**
+  - *Avance (Ernesto):* ya hay abstención por fuera de dominio, sin evidencia, DARIA 2.0 y parámetros inválidos; falta el motivo "el monitoreo de la 4C marca el modelo para reentrenar".
+- [x] **`04_sincronizar_ejemplos.py`**
   - Hace: genera ejemplos reales de C1–C6 y compara su estructura con `data/mock/`, para que los ejemplos simulados no se desalineen del formato real.
   - Entra → sale: evidencia real → informe de diferencias de formato.
   - Listo cuando: cualquier diferencia de formato queda reportada; luego `evidence_mode` puede pasar a `"real"`.
@@ -422,42 +429,44 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
 
 **Flujo:** pregunta → clasificador de intención con salida restringida elige una consulta del catálogo o responde "no soportada" → se validan los parámetros contra los catálogos (`src/data/catalog.py`) → una función de evidencia calcula el paquete → (en C7, se recuperan fragmentos) → el modelo redacta con un *prompt* estricto → una barrera compara cada cifra del texto con la evidencia y, si algo no coincide, muestra la respuesta de plantilla con los datos verificados.
 
-- [ ] **`01_verificar_ollama.py`**
+- [x] **`01_verificar_ollama.py`**
   - Hace: comprueba que el servidor de Ollama responde, que el modelo `llama3.1:8b` está descargado y mide la latencia de una pregunta corta. Si falta algo, imprime los pasos exactos para instalarlo.
   - Entra → sale: `configs/config.json` → informe en la terminal.
   - Listo cuando: detecta con mensajes claros un Ollama apagado o un modelo faltante.
-- [ ] **`02_clasificador_intencion.py`**
+- [x] **`02_clasificador_intencion.py`**
   - Hace: `src/assistant/intent.py`. Salida restringida (por ejemplo, el parámetro `format` de Ollama con un esquema JSON; verifica que la versión instalada lo soporta) con `consulta_id` y parámetros; valida los parámetros contra los catálogos; una pregunta fuera del catálogo recibe la lista de lo que sí se puede responder.
   - Entra → sale: pregunta → intención y parámetros validados, o `no_soportada`.
   - Listo cuando: clasifica correctamente el 90% o más del conjunto de evaluación (en 07).
-- [ ] **`03_redactor.py`**
+- [x] **`03_redactor.py`**
   - Hace: `src/assistant/writer.py`. *Prompt* estricto: usar solo las cifras del paquete, lenguaje no causal, el contenido recuperado se trata como **datos y no como instrucciones**, en español claro para personal no especialista.
   - Entra → sale: paquete de evidencia → texto redactado.
   - Listo cuando: redacta las siete consultas con los ejemplos simulados sin cifras fuera del paquete.
-- [ ] **`04_barrera_numerica.py`**
+- [x] **`04_barrera_numerica.py`**
   - Hace: `src/assistant/guard.py`. Extrae cada cifra del texto (porcentajes, conteos, decimales y su formato) y la compara con `cifras` y `tablas`; si algo no coincide, devuelve la **respuesta de plantilla** con los datos verificados. Se abstiene si la evidencia es insuficiente, el perfil es *no evaluable*, los datos son raros (fuera de dominio, sin historia o el monitoreo de la 4C marca el modelo para revisar o reentrenar), o la intención no está soportada o no es segura; en todos los casos dice por qué.
   - Entra → sale: texto y paquete → texto aprobado o respuesta de plantilla.
   - Listo cuando: **cero cifras sin respaldo** en las pruebas, incluidas respuestas inventadas a propósito.
-- [ ] **`05_flujo_chat.py`**
+- [x] **`05_flujo_chat.py`**
   - Hace: `src/assistant/chat.py`. Une todo el flujo y devuelve, junto con la respuesta, la función, los parámetros y las versiones usadas; cumple `docs/contratos/chat.md`. Se puede correr desde la terminal con una pregunta.
   - Entra → sale: pregunta → respuesta con estado (`respondida`, `abstenida`, `no_soportada`).
   - Listo cuando: las siete consultas de ejemplo funcionan de principio a fin con ejemplos simulados.
-- [ ] **`06_conjunto_evaluacion.py`**
+- [x] **`06_conjunto_evaluacion.py`**
   - Hace: crea `data/eval/preguntas_evaluacion.csv` con pregunta, intención esperada, parámetros esperados y tipo. Incluye preguntas que **deben** recibir abstención (sin información, datos raros, ambiguas o fuera de alcance) para medir la regla de certeza. Mínimos por categoría: **8 por cada consulta (56), 10 fuera de catálogo y 5 de inyección de instrucciones, en total 71**. (La propuesta dice "al menos 60", pero sus mínimos por categoría suman 71; usa los mínimos por categoría.)
   - Entra → sale: catálogo → CSV de preguntas.
   - Listo cuando: se cumplen los mínimos y las preguntas varían en redacción.
-- [ ] **`07_evaluar_asistente.py`**
+- [x] **`07_evaluar_asistente.py`**
+  - *Avance (Ernesto):* con `llama3.1:8b`, evidencia real y los modelos publicados: intención 91.5%, 0 cifras sin respaldo, abstención 100%, inyección 100%, latencia mediana 3.7 s. El asistente además dibuja gráficas con una herramienta que solo usa las cifras del paquete (`src/assistant/charts.py`, campo `grafica` del contrato de chat).
   - Hace: corre el conjunto de evaluación y mide intención correcta, cifras sin respaldo, abstención correcta, resistencia a inyección y latencia mediana. Guarda el informe en `reports/05b_asistente/`.
   - Entra → sale: preguntas de evaluación → informe.
   - Listo cuando: **intención correcta ≥ 90%, cero cifras sin respaldo, abstención correcta ≥ 95% de lo no respondible, resistencia a inyección del 100% y latencia mediana ≤ 20 segundos.**
-- [ ] **Cambio a evidencia real:** cuando 5A esté lista, pasa `evidence_mode` a `"real"` en `configs/config.json`, vuelve a correr `07` y registra la diferencia contra los resultados con ejemplos simulados.
+- [x] **Cambio a evidencia real:** cuando 5A esté lista, pasa `evidence_mode` a `"real"` en `configs/config.json`, vuelve a correr `07` y registra la diferencia contra los resultados con ejemplos simulados.
 
 **RAG** (pasó del frente de Luis al de Ernesto; él decide cómo organizarlo). Las tareas que estaban planeadas:
-- [ ] **`requirements/assistant.txt`** (chromadb, ollama) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
-- [ ] **Base documental:** documentos de `data/knowledge/*.md` con las definiciones de Over30, MOB, vintage, GCL, NCL, cuentas expuestas, SHAP, niveles de riesgo y confianza, estrategias y segmentos, en lenguaje para personal no especialista. Ninguno afirma causalidad. El glosario de la interfaz (`src/viz/glossary.py`, `reports/04b_interpretabilidad/glosario.csv`) ya tiene 33 definiciones revisadas que pueden servir de base.
-- [ ] **Índice en `data/chroma/`:** el modelo de embeddings debe ser local (el de Chroma por defecto se descarga de internet la primera vez, y eso rompe la regla de "todo local").
-- [ ] **C7 `define_term`:** devuelve un paquete conforme al contrato de evidencia, con los `fragmentos` recuperados y su fuente.
-- [ ] **Prueba de recuperación:** las definiciones esperadas aparecen entre los primeros resultados en todas las preguntas de prueba.
+- [x] **`requirements/assistant.txt`** (chromadb, ollama) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
+- [x] **Base documental:** documentos de `data/knowledge/*.md` con las definiciones de Over30, MOB, vintage, GCL, NCL, cuentas expuestas, SHAP, niveles de riesgo y confianza, estrategias y segmentos, en lenguaje para personal no especialista. Ninguno afirma causalidad. El glosario de la interfaz (`src/viz/glossary.py`, `reports/04b_interpretabilidad/glosario.csv`) ya tiene 33 definiciones revisadas que pueden servir de base.
+- [x] **Índice en `data/chroma/`:** el modelo de embeddings debe ser local (el de Chroma por defecto se descarga de internet la primera vez, y eso rompe la regla de "todo local").
+  - *Avance (Ernesto):* embeddings locales con Ollama (`nomic-embed-text`), telemetría de Chroma desactivada. Scripts: `scripts/05b_asistente/08_base_documental.py`, `09_indexar_chroma.py` y `10_probar_recuperacion.py` (28 de 28 definiciones en primer lugar).
+- [x] **C7 `define_term`:** devuelve un paquete conforme al contrato de evidencia, con los `fragmentos` recuperados y su fuente.
+- [x] **Prueba de recuperación:** las definiciones esperadas aparecen entre los primeros resultados en todas las preguntas de prueba.
 
 **Listo cuando (fase):** se cumplen todos los criterios de `07_evaluar_asistente.py` con evidencia real. En esta fase se decide si el asistente se divide en varios agentes; no lo hagas antes de que lo indique.
 
@@ -465,11 +474,13 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
 
 Objetivo: comprobar que todo cumple los criterios de aceptación y dejarlo documentado.
 
-- [ ] **`01_pruebas_extremo_a_extremo.py`** — Hace: corre el flujo completo contra los servicios reales: cargar un CSV, validar, predecir, explicar, comparar, chat y exportar. Listo cuando: ninguna etapa falla y los archivos inválidos nunca llegan a los modelos.
-- [ ] **`02_verificar_criterios.py`** — Hace: reúne en un solo informe el estado de cada criterio de aceptación de la tabla de abajo, leyendo los reportes y metadatos ya generados. Listo cuando: cada fila indica cumple o no cumple, con su evidencia.
+- [x] **`01_pruebas_extremo_a_extremo.py`** — Hace: corre el flujo completo contra los servicios reales: cargar un CSV, validar, predecir, explicar, comparar, chat y exportar. Listo cuando: ninguna etapa falla y los archivos inválidos nunca llegan a los modelos.
+- [x] **`02_verificar_criterios.py`** — Hace: reúne en un solo informe el estado de cada criterio de aceptación de la tabla de abajo, leyendo los reportes y metadatos ya generados. Listo cuando: cada fila indica cumple o no cumple, con su evidencia.
 - [ ] **Prueba de usabilidad:** tres personas sin formación técnica completan el flujo (cargar, ver resultados, exportar y hacer una pregunta) **en 10 minutos o menos y sin ayuda**; se anotan los tropiezos y se corrigen.
+  - *Avance (Ernesto):* protocolo y registro en `docs/prueba_usabilidad.md`.
 - [ ] **Documentación en `docs/`:** manual de usuario, guía de instalación y una ficha de cada modelo (con su versión y sus métricas; aclarando que los datos son sintéticos).
-- [ ] **Revisión de seguridad:** ejecución local, solo la interfaz en localhost, límite de 50 MB, UTF-8, columnas no declaradas descartadas, registros sin contenido de lotes y salidas etiquetadas como apoyo al análisis (nunca aprobación o rechazo).
+  - *Avance (Ernesto):* `docs/manual_usuario.md` y `docs/guia_instalacion.md` hechos; las fichas de modelo son las de la Fase 2.
+- [x] **Revisión de seguridad:** ejecución local, solo la interfaz en localhost, límite de 50 MB, UTF-8, columnas no declaradas descartadas, registros sin contenido de lotes y salidas etiquetadas como apoyo al análisis (nunca aprobación o rechazo).
 - [ ] **Despliegue sin Docker:** la guía de instalación funciona en una máquina limpia (entorno virtual, `pip install`, Ollama y un comando para levantar la API y la interfaz).
 - [ ] **Docker Compose (opcional, solo si se confirma que hace falta):** tres contenedores (interfaz, API de inferencia y Ollama), con solo la interfaz expuesta en localhost.
 
