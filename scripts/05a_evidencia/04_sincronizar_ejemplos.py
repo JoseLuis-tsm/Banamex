@@ -10,15 +10,15 @@ Entradas:
     - data/mock/evidencia_*.json (los ejemplos simulados).
     - Los insumos de cada consulta (ver src/evidence/sync.py, INPUTS_BY_QUERY): histórico
       (Fase 1), modelos (Fase 2), SHAP y S4 (Fase 3); para C7, el índice de Chroma en
-      data/chroma/ (02_indexar_chroma.py) y Ollama con el modelo de embeddings.
+      data/chroma/ (09_indexar_chroma.py) y Ollama con el modelo de embeddings.
 
 Salidas:
-    - reports/05a_evidencia_rag/sincronizacion.csv: consulta, ejemplo, disponible (sí/no),
+    - reports/05a_evidencia/sincronizacion.csv: consulta, ejemplo, disponible (sí/no),
       diferencias (o "ninguna") y motivo (por qué no está disponible).
 
 Cómo correrlo (desde la raíz del repo):
-    python scripts/05a_evidencia_rag/07_sincronizar_ejemplos.py
-    python scripts/05a_evidencia_rag/07_sincronizar_ejemplos.py --sin-graficas
+    python scripts/05a_evidencia/04_sincronizar_ejemplos.py
+    python scripts/05a_evidencia/04_sincronizar_ejemplos.py --sin-graficas
 
 Listo cuando:
     Termina con código 0 y cualquier diferencia de formato queda reportada en el CSV. Una
@@ -49,7 +49,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "07 — Genera la evidencia real de cada ejemplo de data/mock/ (si hay insumos) y compara su "
-            "formato con el ejemplo; escribe reports/05a_evidencia_rag/sincronizacion.csv."
+            "formato con el ejemplo; escribe reports/05a_evidencia/sincronizacion.csv."
         )
     )
     parser.add_argument("--sin-graficas", action="store_true",
@@ -74,7 +74,7 @@ def compare_example(name: str, mock: dict, config: dict) -> dict:
     cid, params = mock["consulta_id"], mock["parametros"]
     row = {"consulta": cid, "ejemplo": name, "disponible": "no", "diferencias": "", "motivo": "", "errores": []}
     if cid == "C7" and not chroma_ready(config):
-        row["motivo"] = "No existe el índice de Chroma (corre scripts/05a_evidencia_rag/02_indexar_chroma.py)."
+        row["motivo"] = "No existe el índice de Chroma (corre scripts/05b_asistente/09_indexar_chroma.py)."
         return row
     faltan = missing_inputs([cid], config)
     if faltan:
@@ -100,7 +100,7 @@ def compute(config: dict) -> list:
 # ===== 3. Guardado =====
 def save_results(rows: list, config: dict) -> list:
     """Escribe sincronizacion.csv (UTF-8) y devuelve la lista de archivos escritos."""
-    out = get_path(config, "reports_dir") / "05a_evidencia_rag" / "sincronizacion.csv"
+    out = get_path(config, "reports_dir") / "05a_evidencia" / "sincronizacion.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=COLUMNAS, extrasaction="ignore")

@@ -114,7 +114,7 @@ def test_define_term_sin_indice_es_sin_evidencia(tmp_path):
     config["paths"]["chroma_dir"] = str(tmp_path / "chroma_vacio")
     paquete = define_term("GCL", config)
     assert paquete["estado"] == "sin_evidencia"
-    assert "02_indexar_chroma.py" in paquete["motivo"]
+    assert "09_indexar_chroma.py" in paquete["motivo"]
     assert validate_evidence(paquete) == []
     assert paquete["versiones"]["modelo_embeddings"] == "nomic-embed-text"
     assert len(paquete["versiones"]["base_documental"]) == 12

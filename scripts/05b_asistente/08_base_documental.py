@@ -12,12 +12,12 @@ Entradas:
     - src/rag/chunking.py: load_fragments, validate_fragments, term_aliases, parse_glossary_terms.
 
 Salidas:
-    - reports/05a_evidencia_rag/fragmentos.csv: un renglón por fragmento (id, fuente,
+    - reports/05b_asistente/rag/fragmentos.csv: un renglón por fragmento (id, fuente,
       título, caracteres, nombres de búsqueda y texto).
 
 Cómo correrlo (desde la raíz del repo):
-    python scripts/05a_evidencia_rag/01_base_documental.py
-    python scripts/05a_evidencia_rag/01_base_documental.py --sin-graficas
+    python scripts/05b_asistente/08_base_documental.py
+    python scripts/05b_asistente/08_base_documental.py --sin-graficas
 
 Listo cuando:
     Termina con código 0: todos los términos del glosario y temas de la fase tienen
@@ -63,7 +63,7 @@ def parse_args() -> argparse.Namespace:
         description=(
             "01 — Valida y divide en fragmentos data/knowledge/*.md; comprueba que cada término "
             "del glosario de CLAUDE.md tenga documento y que no haya lenguaje causal. "
-            "Escribe reports/05a_evidencia_rag/fragmentos.csv."
+            "Escribe reports/05b_asistente/rag/fragmentos.csv."
         )
     )
     parser.add_argument(
@@ -115,7 +115,7 @@ def compute(config: dict) -> dict:
 # ===== 3. Guardado =====
 def save_results(results: dict, config: dict) -> list:
     """Escribe fragmentos.csv (UTF-8) y devuelve la lista de archivos escritos."""
-    out = get_path(config, "reports_dir") / "05a_evidencia_rag" / "fragmentos.csv"
+    out = get_path(config, "reports_dir") / "05b_asistente" / "rag" / "fragmentos.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)

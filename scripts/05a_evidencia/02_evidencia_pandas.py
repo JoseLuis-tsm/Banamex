@@ -13,12 +13,12 @@ Entradas:
     - src/evidence: real_evidence, batches.register_batch y sync (revisión).
 
 Salidas:
-    - reports/05a_evidencia_rag/evidencia_real/<ejemplo>.json, un paquete por caso.
+    - reports/05a_evidencia/evidencia_real/<ejemplo>.json, un paquete por caso.
 
 Cómo correrlo (desde la raíz del repo):
-    python scripts/05a_evidencia_rag/05_evidencia_pandas.py
-    python scripts/05a_evidencia_rag/05_evidencia_pandas.py --lote ruta/resultados.csv
-    python scripts/05a_evidencia_rag/05_evidencia_pandas.py --sin-graficas
+    python scripts/05a_evidencia/02_evidencia_pandas.py
+    python scripts/05a_evidencia/02_evidencia_pandas.py --lote ruta/resultados.csv
+    python scripts/05a_evidencia/02_evidencia_pandas.py --sin-graficas
 
 Listo cuando:
     Termina con código 0: todos los paquetes cumplen el contrato y pasan la barrera (sus cifras
@@ -52,7 +52,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "05 — Genera la evidencia real de C3, C5 y C6 con pandas, la revisa contra el contrato y "
-            "la barrera numérica y la guarda en reports/05a_evidencia_rag/evidencia_real/. Sale con "
+            "la barrera numérica y la guarda en reports/05a_evidencia/evidencia_real/. Sale con "
             "código 1 si falta data/processed/base_estandar.csv."
         )
     )
@@ -96,7 +96,7 @@ def compute(config: dict, lote_csv=None) -> dict:
 # ===== 3. Guardado =====
 def save_results(results: dict, config: dict) -> list:
     """Guarda cada paquete como JSON y devuelve la lista de archivos escritos."""
-    out_dir = get_path(config, "reports_dir") / "05a_evidencia_rag" / "evidencia_real"
+    out_dir = get_path(config, "reports_dir") / "05a_evidencia" / "evidencia_real"
     return [save_example(paquete, nombre, out_dir) for nombre, paquete, _ in results["casos"]]
 
 

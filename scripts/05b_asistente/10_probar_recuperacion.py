@@ -7,18 +7,18 @@ Objetivo:
     el contrato. Muestra en terminal los fragmentos recuperados con su fuente.
 
 Entradas:
-    - Índice de Chroma en data/chroma/ (lo crea 02_indexar_chroma.py).
+    - Índice de Chroma en data/chroma/ (lo crea 09_indexar_chroma.py).
     - Ollama corriendo con el modelo de embeddings de configs/config.json.
     - src/rag/retrieve.py (retrieve) y src/evidence/terms.py (define_term).
 
 Salidas:
-    - reports/05a_evidencia_rag/recuperacion.csv: una fila por pregunta, con el título
+    - reports/05b_asistente/rag/recuperacion.csv: una fila por pregunta, con el título
       esperado, su posición, los 3 primeros fragmentos (título, fuente, puntaje) y el
       estado del paquete C7.
 
 Cómo correrlo (desde la raíz del repo):
-    python scripts/05a_evidencia_rag/03_probar_recuperacion.py
-    python scripts/05a_evidencia_rag/03_probar_recuperacion.py --sin-graficas
+    python scripts/05b_asistente/10_probar_recuperacion.py
+    python scripts/05b_asistente/10_probar_recuperacion.py --sin-graficas
 
 Listo cuando:
     Termina con código 0: en todas las preguntas de definición el título esperado está
@@ -106,7 +106,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "03 — Prueba la recuperación de definiciones (C7): el fragmento esperado debe quedar entre "
-            "los primeros 3. Escribe reports/05a_evidencia_rag/recuperacion.csv."
+            "los primeros 3. Escribe reports/05b_asistente/rag/recuperacion.csv."
         )
     )
     parser.add_argument(
@@ -136,7 +136,7 @@ def check_prerequisites(config: dict) -> Optional[str]:
     current = knowledge_hash(get_path(config, "knowledge_dir"))
     if indexed != current:
         return (f"El índice ({indexed}) no corresponde a la base documental actual ({current}). "
-                "Reconstrúyelo con: python scripts/05a_evidencia_rag/02_indexar_chroma.py")
+                "Reconstrúyelo con: python scripts/05b_asistente/09_indexar_chroma.py")
     return None
 
 
@@ -176,7 +176,7 @@ def compute(config: dict) -> dict:
 # ===== 3. Guardado =====
 def save_results(results: dict, config: dict) -> list:
     """Escribe recuperacion.csv (UTF-8) y devuelve la lista de archivos escritos."""
-    out = get_path(config, "reports_dir") / "05a_evidencia_rag" / "recuperacion.csv"
+    out = get_path(config, "reports_dir") / "05b_asistente" / "rag" / "recuperacion.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     columns = [c for c in results["filas"][0] if not c.startswith("_")]
     with open(out, "w", encoding="utf-8", newline="") as f:

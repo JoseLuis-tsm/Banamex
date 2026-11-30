@@ -23,7 +23,7 @@ from src.utils import get_path, load_config
 # por eso la coincidencia por nombre pesa más que el vector. Revisar si cambia el modelo.
 MIN_SIMILARITY = 0.68
 
-REINDEX_HINT = "python scripts/05a_evidencia_rag/02_indexar_chroma.py"
+REINDEX_HINT = "python scripts/05b_asistente/09_indexar_chroma.py"
 
 
 def _package(termino: Any, estado: str, fragmentos: List[Dict[str, Any]], versiones: Dict[str, str],

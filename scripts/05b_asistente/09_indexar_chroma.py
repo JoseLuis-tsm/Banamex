@@ -17,8 +17,8 @@ Salidas:
       borra y recrea la colección, no la carpeta.
 
 Cómo correrlo (desde la raíz del repo):
-    python scripts/05a_evidencia_rag/02_indexar_chroma.py
-    python scripts/05a_evidencia_rag/02_indexar_chroma.py --sin-graficas
+    python scripts/05b_asistente/09_indexar_chroma.py
+    python scripts/05b_asistente/09_indexar_chroma.py --sin-graficas
 
     Requisitos: Ollama corriendo (ollama serve) y el modelo descargado (ollama pull nomic-embed-text).
     Si falta algo, el script lo dice e imprime los pasos exactos.
@@ -82,7 +82,7 @@ def compute(config: dict) -> dict:
     try:
         results["indice"] = build_index(config)
     except ValueError as exc:
-        results["error"] = f"{exc}\n  Corrige los documentos y revisa con: python scripts/05a_evidencia_rag/01_base_documental.py"
+        results["error"] = f"{exc}\n  Corrige los documentos y revisa con: python scripts/05b_asistente/08_base_documental.py"
     return results
 
 
@@ -117,7 +117,7 @@ def main() -> int:
         print("Pasos para resolverlo:")
         for i, step in enumerate(status["pasos"], start=1):
             print(f"  {i}. {step}")
-        print("Después vuelve a correr: python scripts/05a_evidencia_rag/02_indexar_chroma.py")
+        print("Después vuelve a correr: python scripts/05b_asistente/09_indexar_chroma.py")
         return 1
     if results["error"]:
         print(f"\nFALLA: {results['error']}")

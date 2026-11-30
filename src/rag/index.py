@@ -200,6 +200,6 @@ def open_collection(config: Dict[str, Any]) -> "chromadb.Collection":
     if name not in [c.name for c in client.list_collections()]:
         raise LookupError(
             f"No existe el índice '{name}' en {get_path(config, 'chroma_dir')}; "
-            "créalo con: python scripts/05a_evidencia_rag/02_indexar_chroma.py"
+            "créalo con: python scripts/05b_asistente/09_indexar_chroma.py"
         )
     return client.get_collection(name=name, embedding_function=make_embedding_function(config))

@@ -58,10 +58,12 @@ Para probar con otro modelo local ya descargado, sin cambiar la configuración: 
 ## 4. Base documental del asistente
 
 ```bash
-python scripts/run_fase.py 5a      # valida los documentos, indexa Chroma y prueba la recuperación
+python scripts/05b_asistente/08_base_documental.py   # valida los documentos
+python scripts/05b_asistente/09_indexar_chroma.py    # indexa Chroma con embeddings locales
+python scripts/05b_asistente/10_probar_recuperacion.py
 ```
 
-Los scripts 04–07 de la 5A necesitan los datos y modelos de las Fases 1–3; mientras no existan, avisan qué falta y terminan con error.
+Los scripts de `scripts/05a_evidencia/` (evidencia C1–C6) necesitan los datos y modelos de las Fases 1–3; mientras no existan, avisan qué falta y terminan con error.
 
 ## 5. Levantar la API y la interfaz
 

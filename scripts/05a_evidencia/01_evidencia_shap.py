@@ -16,11 +16,11 @@ Entradas:
     - src/evidence: real_evidence (explain_profile, variable_effect) y sync (revisión).
 
 Salidas:
-    - reports/05a_evidencia_rag/evidencia_real/<ejemplo>.json, un paquete por caso.
+    - reports/05a_evidencia/evidencia_real/<ejemplo>.json, un paquete por caso.
 
 Cómo correrlo (desde la raíz del repo):
-    python scripts/05a_evidencia_rag/04_evidencia_shap.py
-    python scripts/05a_evidencia_rag/04_evidencia_shap.py --sin-graficas
+    python scripts/05a_evidencia/01_evidencia_shap.py
+    python scripts/05a_evidencia/01_evidencia_shap.py --sin-graficas
 
 Listo cuando:
     Termina con código 0: todos los paquetes cumplen el contrato y pasan la barrera. Si falta
@@ -49,7 +49,7 @@ def parse_args() -> argparse.Namespace:
         description=(
             "04 — Genera la evidencia real de C1 (explain_profile) y C2 (variable_effect) con los "
             "casos de data/mock/, la revisa contra el contrato y la barrera numérica y la guarda en "
-            "reports/05a_evidencia_rag/evidencia_real/. Sale con código 1 si falta un insumo."
+            "reports/05a_evidencia/evidencia_real/. Sale con código 1 si falta un insumo."
         )
     )
     parser.add_argument("--sin-graficas", action="store_true",
@@ -79,7 +79,7 @@ def compute(config: dict) -> dict:
 # ===== 3. Guardado =====
 def save_results(results: dict, config: dict) -> list:
     """Guarda cada paquete como JSON y devuelve la lista de archivos escritos."""
-    out_dir = get_path(config, "reports_dir") / "05a_evidencia_rag" / "evidencia_real"
+    out_dir = get_path(config, "reports_dir") / "05a_evidencia" / "evidencia_real"
     return [save_example(paquete, nombre, out_dir) for nombre, paquete, _ in results["casos"]]
 
 
