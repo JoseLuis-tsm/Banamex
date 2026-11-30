@@ -283,6 +283,7 @@ En curso. Las salidas van en `reports/04c_monitoreo_y_planeacion/`. Lo que no se
 |---|---|---|
 | `01_monitoreo_modelo.py` | Semáforo de salud de S3 por vintage (`src/monitoring/health.py`): calibración observado/predicho, cambio en la mezcla (PSI) y perfiles raros; estado Estable, Revisar o Reentrenar con su motivo. Umbrales en `configs/config.json` → `monitoreo` | `salud_modelo.csv`, `calibracion_por_vintage.csv`, `mezcla_psi.csv`, `graficas/salud_modelo.html` |
 | `02_planeador_colocacion.py` | Escenarios de colocación (`src/strategy/portfolio.py`): crédito total, línea y tasa de la mezcla, Over30 de cada 1,000 cuentas expuestas, reparto por nivel y confianza, límite de tasa y perfiles sin tasa con su motivo. Dos escenarios de ejemplo del lote de prueba (`--vintage`, `--limite`); comprueba las cifras contra el lote | `planeador_*.csv`, `graficas/planeador.html` |
+| `03_lectura_temprana.py` | Lectura temprana de las vintages inmaduras (`src/monitoring/early.py`): Over30 observado contra el esperado a su misma edad (producto × score de las vintages maduras de la estrategia), leído contra su rango habitual; sin datos suficientes, "Sin evidencia suficiente" con su motivo | `lectura_temprana.csv`, `graficas/lectura_temprana.html` |
 
 ### Fases 4 a 6 (por hacer)
 

@@ -353,13 +353,27 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
       - La mitad de las cuentas es DARIA 2.0 y no tiene tasa. La frase lo dice: la tasa describe solo el 50% de las cuentas planeadas.
     - 10 comprobaciones contra el lote, todas OK.
     - Gráfica: `graficas/planeador.html`.
-- [ ] **`03_lectura_temprana.py`** — `src/monitoring/early.py`: cómo van las vintages inmaduras.
-  - Qué vintages: 202604 a 202608, que tienen de MOB 1 a MOB 5.
-  - Qué compara: la tasa acumulada de Over30 de la vintage en su último MOB contra la referencia histórica de las vintages maduras **en ese mismo MOB**, con su intervalo bootstrap por vintage (semilla 42).
-  - La referencia es de la misma estrategia, o de la misma familia si la estrategia es nueva.
-  - Lectura: "por encima", "en línea" o "por debajo de lo esperado", sin causalidad.
-  - Sin referencia o con MOB 0 (202609, DARIA 2.0) sale "Sin evidencia suficiente" o "No evaluable en riesgo", con su motivo.
+- [x] **`03_lectura_temprana.py`** — `src/monitoring/early.py`: cómo van las vintages inmaduras.
+  - Qué vintages: 202604 a 202609, que tienen de MOB 0 a MOB 5.
+  - Qué compara: el Over30 de la vintage en su último MOB contra el **esperado** con su propia mezcla. El esperado es la tasa acumulada que tenía, en ese mismo MOB, el mismo grupo producto × score en las vintages maduras de la misma estrategia. La razón se llama O/E.
+  - **Rango habitual:** el mismo O/E de cada vintage madura contra las demás, del percentil 5 al 95. Lectura:
+    - "Por encima de lo habitual" si pasa el 95;
+    - "Por debajo de lo habitual" si queda bajo el 5;
+    - "En línea" en otro caso.
+    - No afirma causas.
+  - Sin datos suficientes sale "Sin evidencia suficiente": MOB 0, menos de 5 vintages maduras de referencia o menos de 1,000 cuentas expuestas. DARIA 2.0 sale "No evaluable en riesgo".
   - Listo cuando: cada vintage inmadura tiene su lectura o su motivo.
+  - **Cambios respecto a lo planeado** (decisiones de la tarea):
+    - Rango habitual en vez de bootstrap: dice si la vintage se aparta más de lo que suele variar una vintage normal, y no depende del azar.
+    - Referencia producto × score en vez del perfil completo. Por perfil completo las cohortes son muy chicas: en r.Reca champ, MOB 5, la mediana es de 10 cuentas expuestas y el 47% de las cohortes no tiene Over30. Con eso, el O/E de las propias vintages maduras salía sesgado hacia arriba (1.05 a 1.11). Con producto × score queda entre 0.97 y 1.05.
+    - Sin respaldo por familia: la única estrategia sin referencia es DARIA 2.0, que es no evaluable en riesgo.
+  - *Resultado:*
+    - En línea: 6 lecturas.
+    - Por debajo de lo habitual: 202604 r.Reca champ (O/E 0.97) y 202607 en las dos estrategias (0.87).
+    - Ninguna va por encima.
+    - 202608 y 202609 de DARIA 2.0 salen no evaluables; 202609 r.Reca champ, sin evidencia (MOB 0).
+    - En todas las lecturas, al menos el 90% de las cuentas expuestas tiene referencia.
+    - Gráfica: `graficas/lectura_temprana.html`.
 - [ ] **`04_rangos_incertidumbre.py`** — `src/models/uncertainty.py`: rango de cada cifra por perfil.
   - S3: bootstrap por vintage (se remuestrean vintages maduras y se reentrena con los hiperparámetros publicados).
   - S1: bootstrap por vintage de la tabla producto × score.

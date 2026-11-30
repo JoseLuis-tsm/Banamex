@@ -29,7 +29,8 @@
     "psi_reentrenar": 0.25,
     "raros_revisar": 0.01,
     "raros_reentrenar": 0.05,
-    "min_expuestas": 1000
+    "min_expuestas": 1000,
+    "min_vintages_referencia": 5
   },
   "evidence_mode": "mock",
   "ollama": {

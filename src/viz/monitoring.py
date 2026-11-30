@@ -3,8 +3,9 @@
 - health_table_chart: una fila por vintage con sus tres medidas y su estado, con color y texto.
 - calibration_chart: razón observado/predicho por vintage, total y por estrategia, contra
   las bandas de Estable y Revisar.
+- early_chart: lectura temprana de las vintages inmaduras contra su rango habitual.
 
-Solo muestran lo calculado en src/monitoring/health.py.
+Solo muestran lo calculado en src/monitoring/health.py y src/monitoring/early.py.
 """
 
 from typing import Dict
@@ -12,6 +13,7 @@ from typing import Dict
 import pandas as pd
 import plotly.graph_objects as go
 
+from src.monitoring.early import ABOVE, BELOW, IN_LINE, NOT_EVALUABLE
 from src.monitoring.health import MEASURES, NO_EVIDENCE, RETRAIN, REVIEW, STABLE
 from src.utils.charts import STRATEGY_COLORS, SURFACE, TEXT_PRIMARY, TEXT_SECONDARY, style
 from src.viz.glossary import define
@@ -22,6 +24,9 @@ HEALTH_COLORS: Dict[str, str] = {STABLE: RISK_COLORS["Bajo"], REVIEW: RISK_COLOR
                                  NO_EVIDENCE: NEUTRAL}
 HEALTH_TEXT_COLORS: Dict[str, str] = {STABLE: "#ffffff", REVIEW: TEXT_PRIMARY, RETRAIN: "#ffffff", NO_EVIDENCE: TEXT_PRIMARY}
 TOTAL = "Total"
+# Lectura temprana: arriba de lo habitual en rojo, en línea en verde, abajo en azul (no es "malo" ni "bueno").
+READING_COLORS: Dict[str, str] = {ABOVE: RISK_COLORS["Crítico"], IN_LINE: RISK_COLORS["Bajo"], BELOW: "#2a78b5",
+                                  NO_EVIDENCE: NEUTRAL, NOT_EVALUABLE: NEUTRAL}
 # Etiqueta corta en las celdas de cada medida, para que quepan en un renglón.
 SHORT = {RETRAIN: "Reentrenar"}
 
@@ -77,3 +82,39 @@ def calibration_chart(by_strategy: pd.DataFrame, total: pd.DataFrame, thresholds
     return footer(fig, [f"Banda verde: Estable ({lo:.2f} a {hi:.2f}). Bandas amarillas: Revisar ({rlo:.2f} a {rhi:.2f}). "
                         "Fuera de ellas: Reentrenar o activar reserva.",
                         "Arriba de 1, se observó más impago del estimado; abajo de 1, menos."], gap=60)
+
+
+def early_chart(table: pd.DataFrame) -> go.Figure:
+    """Puntos: O/E de cada vintage inmadura y estrategia, con su rango habitual como barra gris.
+
+    Las filas sin lectura numérica (sin evidencia o no evaluables) se listan al pie con su motivo.
+    """
+    d = table[table["oe"].notna() & table["rango_bajo"].notna()].copy()
+    d["x"] = d["VINTAGE"].astype(str) + " · MOB " + d["MOB"].astype(str) + "<br>" + d["STRATEGY"]
+    fig = go.Figure()
+    # Rango habitual: un segmento vertical por punto (None separa los segmentos).
+    xs, ys = [], []
+    for r in d.itertuples():
+        xs += [r.x, r.x, None]
+        ys += [r.rango_bajo, r.rango_alto, None]
+    fig.add_scatter(x=xs, y=ys, mode="lines", line={"color": NEUTRAL, "width": 10}, name="Rango habitual (5% a 95%)",
+                    hoverinfo="skip")
+    for state in (ABOVE, IN_LINE, BELOW):
+        s = d[d["lectura"] == state]
+        if s.empty:
+            continue
+        fig.add_scatter(x=s["x"], y=s["oe"], mode="markers", name=state, marker={"color": READING_COLORS[state], "size": 12},
+                        customdata=[wrap(m) for m in s["motivo"]], hovertemplate="%{customdata}<extra></extra>")
+    fig.add_hline(y=1, line_dash="dot", line_color=TEXT_SECONDARY, line_width=1)
+    fig.update_xaxes(type="category")
+    fig.update_layout(height=480)
+    style(fig, "¿Las vintages que aún no cumplen 6 meses van por encima o por debajo de lo habitual?", "",
+          "Over30 observado / esperado a su edad")
+    fig.update_traces(selector={"name": "Rango habitual (5% a 95%)"}, line_width=10)  # style() deja las líneas en 2
+    fig.update_layout(legend={"orientation": "h", "y": 1.0, "yanchor": "bottom", "x": 0})
+    rest = table[~table.index.isin(d.index)]
+    notes = ["Esperado: el Over30 que tenían a la misma edad (MOB) los mismos productos y rangos de score en las vintages maduras de la misma "
+             "estrategia. 1 = igual que antes; arriba de 1, más impago a esta edad; abajo de 1, menos. No indica causas.",
+             "Rango habitual: cuánto se apartó de lo esperado cada vintage madura (del 5% al 95%)."]
+    notes += [f"{r.VINTAGE} {r.STRATEGY}: {r.lectura} ({r.motivo})." for r in rest.itertuples()]
+    return footer(fig, [wrap(n, 170) for n in notes], gap=90)
