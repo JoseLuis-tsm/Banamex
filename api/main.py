@@ -17,6 +17,7 @@ Cómo correrla (desde la raíz del repo):
 """
 
 import logging
+from pathlib import Path
 import math
 import time
 from typing import Any, Dict, List, Optional
@@ -32,7 +33,7 @@ from src.assistant.llm import get_settings, make_ollama_llm, model_is_available,
 from src.data import profiles, upload
 from src.evidence import get_evidence
 from src.evidence.batches import get_batch, register_batch
-from src.utils import load_config
+from src.utils import get_path, load_config
 
 logger = logging.getLogger("banamex.api")
 
@@ -126,6 +127,8 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
         start = time.perf_counter()
         results = predictor.predict(perfiles)
         lote_id = register_batch(results)
+        if getattr(predictor, "last_ruled", None) is not None:
+            ruled_by_batch[lote_id] = predictor.last_ruled
         logger.info("predecir perfiles=%d segundos=%.2f", len(results), time.perf_counter() - start)
         return schemas.PrediccionRespuesta(lote_id=lote_id, resultados=_clean_records(results),
                                            resumen=_summary(results), simulado=predictor.simulado,
@@ -139,6 +142,12 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
         return data
 
     # ===== Servicios =====
+    def _health() -> Dict[str, Any]:
+        try:
+            return predictor.model_health() if hasattr(predictor, "model_health") else {"disponible": False}
+        except ModelsNotPublished:
+            return {"disponible": False}
+
     def _thresholds() -> Dict[str, float]:
         try:
             return predictor.risk_thresholds()
@@ -156,6 +165,7 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
                 "modelos_publicados": published_models(config), "ollama": ollama,
                 "limites": {"max_upload_mb": max_mb, "max_perfiles_por_lote": max_profiles, "codificacion": "UTF-8"},
                 "umbrales_riesgo": _thresholds(),
+                "salud_modelo": _health(),
                 "simulado": predictor.simulado or config["evidence_mode"] == "mock"}
 
     @app.get("/plantilla/perfiles.csv")
@@ -194,6 +204,67 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
     @app.post("/explicar", response_model=schemas.ExplicacionRespuesta)
     def explicar(perfil: schemas.PerfilEntrada):
         return predictor.explain(check_profile(perfil))
+
+    # ===== Fases 4B y 4C: gráficas, exportaciones, planeador y monitoreo (solo modo real) =====
+    ruled_by_batch: Dict[str, pd.DataFrame] = {}
+    SOLO_REAL = {"disponible": False, "motivo": "Disponible solo con los modelos reales (prediction_mode = \"real\")."}
+
+    def figures():
+        return predictor.figures() if hasattr(predictor, "figures") else None
+
+    def ruled_batch(lote_id: str) -> pd.DataFrame:
+        if lote_id not in ruled_by_batch:
+            raise HTTPException(404, detail=f"No hay un lote '{lote_id}' calculado en esta sesión. Carga el CSV otra vez.")
+        return ruled_by_batch[lote_id]
+
+    @app.post("/ficha")
+    def ficha(perfil: schemas.PerfilEntrada):
+        f = figures()
+        if f is None:
+            return SOLO_REAL
+        predictor.predict(pd.DataFrame([check_profile(perfil)]))
+        return {"disponible": True, **f.profile(predictor.last_ruled)}
+
+    @app.get("/lote/{lote_id}/graficas")
+    def lote_graficas(lote_id: str):
+        f = figures()
+        return SOLO_REAL if f is None else {"disponible": True, "figuras": f.batch(ruled_batch(lote_id))}
+
+    @app.get("/lote/{lote_id}/exportar/{tipo}")
+    def lote_exportar(lote_id: str, tipo: str):
+        f = figures()
+        if f is None:
+            raise HTTPException(503, detail=SOLO_REAL["motivo"])
+        try:
+            table = f.batch_export(ruled_batch(lote_id), tipo)
+        except ValueError as exc:
+            raise HTTPException(404, detail=str(exc))
+        return Response(table.to_csv(index=False).encode("utf-8"), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f"attachment; filename={tipo}_{lote_id}.csv"})
+
+    @app.get("/lote/{lote_id}/planeador")
+    def lote_planeador(lote_id: str):
+        f = figures()
+        return SOLO_REAL if f is None else {"disponible": True, **f.planner(ruled_batch(lote_id))}
+
+    @app.get("/contexto")
+    def contexto():
+        f = figures()
+        return SOLO_REAL if f is None else {"disponible": True, "figuras": f.context()}
+
+    @app.get("/monitoreo")
+    def monitoreo():
+        f = figures()
+        if f is None:
+            return SOLO_REAL
+        return {"disponible": True, "salud_modelo": predictor.model_health(), **f.monitoring()}
+
+    @app.get("/monitoreo/reporte")
+    def monitoreo_reporte():
+        path = Path(get_path(config, "reports_dir")) / "04c_monitoreo_y_planeacion" / "reporte_ejecutivo.html"
+        if not path.exists():
+            raise HTTPException(404, detail="Falta el reporte ejecutivo: lo genera scripts/04c_monitoreo_y_planeacion/05_reporte_ejecutivo.py.")
+        return Response(path.read_bytes(), media_type="text/html; charset=utf-8")
 
     @app.get("/dominio", response_model=schemas.DominioRespuesta)
     def dominio():

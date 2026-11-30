@@ -80,6 +80,32 @@ class ApiClient:
     def explicar(self, perfil: Dict[str, Any]) -> Dict[str, Any]:
         return self._ok("POST", "/explicar", json=perfil)
 
+    # ===== Fases 4B y 4C =====
+    def ficha(self, perfil: Dict[str, Any]) -> Dict[str, Any]:
+        return self._ok("POST", "/ficha", json=perfil)
+
+    def lote_graficas(self, lote_id: str) -> Dict[str, Any]:
+        return self._ok("GET", f"/lote/{lote_id}/graficas")
+
+    def lote_exportar(self, lote_id: str, tipo: str) -> bytes:
+        status, body = self._request("GET", f"/lote/{lote_id}/exportar/{tipo}")
+        if status != 200:
+            raise ApiError(f"No se pudo exportar ({status}).")
+        return body if isinstance(body, bytes) else str(body).encode("utf-8")
+
+    def planeador(self, lote_id: str) -> Dict[str, Any]:
+        return self._ok("GET", f"/lote/{lote_id}/planeador")
+
+    def contexto(self) -> Dict[str, Any]:
+        return self._ok("GET", "/contexto")
+
+    def monitoreo(self) -> Dict[str, Any]:
+        return self._ok("GET", "/monitoreo")
+
+    def reporte(self) -> Optional[bytes]:
+        status, body = self._request("GET", "/monitoreo/reporte")
+        return (body if isinstance(body, bytes) else str(body).encode("utf-8")) if status == 200 else None
+
     def dominio(self) -> Dict[str, Any]:
         return self._ok("GET", "/dominio")
 

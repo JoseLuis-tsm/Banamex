@@ -223,7 +223,10 @@ class RealPredictor:
         return get_engine(self.config)
 
     def predict(self, perfiles: pd.DataFrame) -> pd.DataFrame:
-        out = self._engine().predict(perfiles)
+        engine = self._engine()
+        out = engine.predict(perfiles)
+        # Lote en formato de apply_rules: lo usan las gráficas y exportaciones de la 4B/4C.
+        self.last_ruled = engine.last_ruled
         phrases = []
         for row in out.to_dict("records"):
             text = reading_phrase(row)
@@ -249,6 +252,14 @@ class RealPredictor:
         return {"perfil": perfil, "estado": "ok", "tasa_impago": pred["tasa_impago"], "nivel_riesgo": pred["nivel_riesgo"],
                 "contribuciones": contributions, "frases": frases, "nota": result["frases"]["nota"],
                 "versiones": versiones, "simulado": False}
+
+    def figures(self):
+        """Gráficas y exportaciones de la 4B/4C (src/serving/figures.py)."""
+        from src.serving.figures import Figures
+        return Figures(self._engine())
+
+    def model_health(self) -> Dict[str, Any]:
+        return self._engine().model_health()
 
     def risk_thresholds(self) -> Dict[str, float]:
         """Umbrales del metadata.json de S3 publicado (Fase 2)."""

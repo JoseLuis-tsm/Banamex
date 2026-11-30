@@ -77,10 +77,16 @@ def real_config(tmp_path_factory):
     vintages = sorted(df["VINTAGE"].unique().tolist())
     line = df["CREDITLINESAMTS"] / df["ACCOUNTS"]
     rate = df["OVER30ACCTS"] / df["ENRACCTS"]
-    s1 = _train(feats, np.log(line), df["ACCOUNTS"], "reg:squarederror")
     s3 = _train(feats, rate, df["ENRACCTS"], "reg:logistic")
+    # S1 como lo publicó Luis: línea base simple (producto × score, con respaldo a producto y global).
+    from src.models.baselines import RatioBaseline
+    from src.models.registry import write_json
+    baseline = RatioBaseline([["PRODUCT", "SCORE_TAG"], ["PRODUCT"], []], "CREDITLINESAMTS", "ACCOUNTS").fit(df)
+    save_metadata(models, "s1", "s1-prueba", {"tipo_modelo": "base_simple", "vintages": {"modelo_final": vintages},
+                                              "datos_sha256": "hash_de_prueba"})
+    write_json(models / "s1" / "s1-prueba" / "modelo.json", baseline.to_dict())
+    publish(models, "s1", "s1-prueba")
     for name, booster, extra in [
-        ("s1", s1, {"tipo_modelo": "xgboost", "retransformacion": {"factor": 1.0}}),
         ("s3", s3, {"tipo_modelo": "xgboost", "calibracion": {"metodo": "platt", "a": 1.0, "b": 0.0},
                     "umbrales_riesgo": {"p50": 0.06, "p80": 0.09, "p95": 0.11}}),
     ]:
@@ -202,3 +208,55 @@ def test_dominio_solo_combinaciones_de_entrenamiento(real_config):
     assert ("Recalibration", "Costco", "Costco", "Costco") in keys
     assert ("Recalibration", "Costco", "Joy", "TMK") not in keys  # no aparece al entrenar
     assert all(c["linea"] or c["riesgo"] for c in combos)
+
+
+# ===== Fases 4B y 4C por la API =====
+def _real_client(real_config):
+    return TestClient(create_app(config=real_config, predictor=RealPredictor(real_config),
+                                 llm=lambda m, s=None: (_ for _ in ()).throw(RuntimeError())))
+
+
+def test_api_4b_ficha_lote_exportaciones_y_planeador(real_config):
+    c = _real_client(real_config)
+    ficha = c.post("/ficha", json={**PERFIL, "vintage": 202512, "cuentas_planeadas": 50}).json()
+    assert ficha["disponible"] and len(ficha["figuras"]) == 5 and ficha["frase"]
+    lote = c.post("/predecir", json={"perfiles": [{**PERFIL, "cuentas_planeadas": 10},
+                                                 {**PERFIL, "rango_score": "<130", "cuentas_planeadas": 10}, PERFIL_D2]}).json()
+    lote_id = lote["lote_id"]
+    g = c.get(f"/lote/{lote_id}/graficas").json()
+    assert g["disponible"] and len(g["figuras"]) == 6
+    for tipo in ("resultados", "supervision", "explicaciones"):
+        r = c.get(f"/lote/{lote_id}/exportar/{tipo}")
+        assert r.status_code == 200 and "text/csv" in r.headers["content-type"] and len(r.content) > 50
+    assert c.get(f"/lote/{lote_id}/exportar/otro").status_code == 404
+    plan = c.get(f"/lote/{lote_id}/planeador").json()
+    assert plan["disponible"] and len(plan["figuras"]) == 2 and len(plan["frases"]) == 2
+    assert c.get("/lote/no_existe/graficas").status_code == 404
+
+
+def test_api_4c_monitoreo_sin_salud_dice_que_falta(real_config):
+    c = _real_client(real_config)
+    m = c.get("/monitoreo").json()
+    assert m["disponible"] and "modelo_evaluacion.json" in m["salud_motivo"]
+    assert m["salud_modelo"]["reentrenar"] is False
+    assert c.get("/contexto").json()["disponible"]
+
+
+def test_regla_de_certeza_por_monitoreo(real_config):
+    from src.serving.engine import _ENGINES
+    folder = get_path(real_config, "reports_dir") / "04c_monitoreo_y_planeacion"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "salud_modelo.csv"
+    pd.DataFrame([{"VINTAGE": 202601, "estado": "Estable", "motivo": "todo en rango"},
+                  {"VINTAGE": 202602, "estado": "Reentrenar o activar reserva", "motivo": "calibración fuera de rango"},
+                  {"VINTAGE": 202603, "estado": "Sin evidencia suficiente", "motivo": "pocas cuentas"}]).to_csv(path, index=False)
+    _ENGINES.clear()
+    try:
+        c1 = _get_evidence("C1", {"perfil": PERFIL}, real_config)
+        assert c1["estado"] == "no_evaluable" and "reentrenar" in c1["motivo"] and validate_evidence(c1) == []
+        c3 = _get_evidence("C3", {"dimension": "producto", "valor_a": "Costco", "valor_b": "Platinum"}, real_config)
+        assert c3["estado"] != "no_evaluable" or "reentrenar" not in (c3["motivo"] or "")  # C3 no usa S3
+        assert _real_client(real_config).get("/estado").json()["salud_modelo"]["reentrenar"] is True
+    finally:
+        path.unlink()
+        _ENGINES.clear()

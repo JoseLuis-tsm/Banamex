@@ -64,9 +64,10 @@ with st.container(border=True):
     cuentas = c7.number_input("Cuentas planeadas (opcional)", min_value=0, value=0, step=50,
                               help="Si indicas cuántas cuentas se piensan colocar, se calcula el crédito total.")
     vintages = ["Sin indicar"] + [v for v in profiles.vintages() if estrategia in profiles.strategies_for_vintage(v)]
-    vintage = c8.selectbox("Mes de apertura (opcional)", vintages, format_func=lambda v: v if v == "Sin indicar"
+    vintage = c8.selectbox("Mes de apertura", vintages, index=len(vintages) - 1,
+                           format_func=lambda v: v if v == "Sin indicar"
                            else f"{v % 100:02d}/{v // 100}",
-                           help="Solo se usa para la estacionalidad. Sin indicar, se promedia sobre los 12 meses.")
+                           help="Mes y año de apertura de las cuentas. Se usa para la estacionalidad; «Sin indicar» promedia los 12 meses.")
     calcular = st.button("Calcular", type="primary")
 
 perfil = {"estrategia": estrategia, "segmento_estrategia": segmento, "producto": producto, "canal": canal,

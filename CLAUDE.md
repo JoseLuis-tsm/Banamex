@@ -64,8 +64,8 @@ Reglas del reparto:
   - Fase 2B (reservas interpretables de S3) por hacer.
 - **Ernesto:**
   - Fase 5B (agente y RAG) terminada con evidencia real: el asistente cumple los criterios con `llama3.1:8b` y los modelos publicados, y dibuja gráficas con las cifras del paquete.
-  - Fase 4 (API y app) funcionando en modo real; falta reutilizar `src/viz/` y `src/export/` (4B) y mostrar la 4C.
-  - Fase 5A (evidencia C1–C6) hecha sobre las salidas de las Fases 2–3 (`src/serving/engine.py`); falta el motivo de abstención por monitoreo de la 4C.
+  - Fase 4 (API y app) en modo real, con las gráficas, exportaciones, planeador y monitoreo de la 4B y la 4C integrados (`src/serving/figures.py`).
+  - Fase 5A (evidencia C1–C6) hecha sobre las salidas de las Fases 2–3 (`src/serving/engine.py`), con la regla de certeza por monitoreo de la 4C.
   - Fase 6 (cierre): scripts y documentos listos; faltan la prueba con personas y una máquina limpia.
 - El estado detallado está en `PLAN.md` §1.
 

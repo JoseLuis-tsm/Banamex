@@ -72,6 +72,19 @@ def to_real(perfiles: pd.DataFrame) -> pd.DataFrame:
     return out.reset_index(drop=True)
 
 
+def representative_vintages(real: pd.DataFrame) -> pd.Series:
+    """VINTAGE de cada perfil; si no viene, la más reciente en que existía su estrategia.
+
+    Solo se usa para guardar el perfil en el formato de apply_rules (las gráficas de la 4B piden
+    VINTAGE); la predicción de un perfil sin vintage promedia los 12 meses (ver expand_months).
+    """
+    def latest(strategy: str) -> int:
+        allowed = [v for v in profiles.vintages() if strategy in profiles.strategies_for_vintage(v)]
+        return max(allowed) if allowed else profiles.VINTAGE_MAX
+    return pd.Series([int(v) if pd.notna(v) else latest(s) for v, s in zip(real["VINTAGE"], real["STRATEGY"])],
+                     index=real.index)
+
+
 def expand_months(real: pd.DataFrame) -> pd.DataFrame:
     """Una fila por perfil si trae vintage; 12 filas (una por mes de booking) si no.
 
@@ -157,7 +170,7 @@ class RealEngine:
         rate = self._averaged(self.s3.predict_rate(dims), expanded["ORIGEN"], len(real))
         ctx = self.context
         planned = pd.to_numeric(perfiles.get("cuentas_planeadas", pd.Series([None] * len(real))), errors="coerce")
-        ruled = apply_rules(real.assign(VINTAGE=real["VINTAGE"].fillna(0)), line, rate, ctx["thresholds"],
+        ruled = apply_rules(real.assign(VINTAGE=representative_vintages(real)), line, rate, ctx["thresholds"],
                             ctx["domain_s1"], ctx["domain_s3"], ctx["similar"], self.versions())
         # Línea a centavos antes de S2, para que S2 = cuentas × línea mostrada sea exacto.
         ruled["linea_promedio"] = ruled["linea_promedio"].round(2)
@@ -169,6 +182,10 @@ class RealEngine:
             total[has] = expected_total_amount(planned.to_numpy()[has].astype(int),
                                                ruled.loc[has, "linea_promedio"].to_numpy())
         ruled["monto_total"] = total
+        ruled["cuentas_planeadas"] = planned.to_numpy(dtype=float)
+        ruled["sin_vintage"] = real["VINTAGE"].isna().to_numpy()
+        # Lote en el formato de apply_rules (nombres reales): lo usan las gráficas y exportaciones de la 4B/4C.
+        self.last_ruled = ruled
         out = perfiles.reset_index(drop=True).copy()
         out["linea_promedio"] = ruled["linea_promedio"]
         out["monto_total"] = pd.Series(ruled["monto_total"]).round(2)
@@ -243,6 +260,30 @@ class RealEngine:
         num = (table["SHAP_" + variable] * w).groupby(value).sum()
         den = w.groupby(value).sum()
         return pd.DataFrame({"valor": num.index.astype(str), "shap_medio": (num / den).round(3).to_numpy()})
+
+    # ===== Salud del modelo (Fase 4C) =====
+    def model_health(self, recent: int = 3) -> Dict[str, Any]:
+        """Estado del monitoreo de S3 (reports/04c_monitoreo_y_planeacion/salud_modelo.csv).
+
+        Regla de certeza (CLAUDE.md §4.13): si alguna de las `recent` vintages más recientes con
+        evidencia sale "Reentrenar o activar reserva", el modelo de riesgo queda marcado y el asistente
+        se abstiene en las consultas que dependen de S3. Sin el archivo no se marca nada: no hay
+        evidencia de que el modelo esté mal, y la app avisa que el monitoreo no está disponible.
+        """
+        from src.monitoring.health import NO_EVIDENCE, RETRAIN
+        path = get_path(self.config, "reports_dir") / "04c_monitoreo_y_planeacion" / "salud_modelo.csv"
+        if not path.exists():
+            return {"disponible": False, "reentrenar": False,
+                    "motivo": "El monitoreo del modelo no está disponible en esta máquina (falta salud_modelo.csv)."}
+        table = pd.read_csv(path, encoding="utf-8").sort_values("VINTAGE")
+        with_evidence = table[table["estado"] != NO_EVIDENCE].tail(recent)
+        flagged = with_evidence[with_evidence["estado"] == RETRAIN]
+        if len(flagged):
+            row = flagged.iloc[-1]
+            return {"disponible": True, "reentrenar": True, "vintage": int(row["VINTAGE"]),
+                    "motivo": f"El monitoreo marca el modelo de riesgo para reentrenar (vintage {int(row['VINTAGE'])}: "
+                              f"{row['motivo']}). Mientras se revisa, no doy estimaciones de riesgo."}
+        return {"disponible": True, "reentrenar": False, "motivo": None}
 
     # ===== Estrategia (S4) =====
     def strategy(self, perfil: Dict[str, Any]) -> Optional[Dict[str, Any]]:

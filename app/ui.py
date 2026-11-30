@@ -86,6 +86,9 @@ def page_header(title: str, purpose: str, steps: Optional[List[str]] = None) -> 
         st.warning("Datos simulados: las cifras son de ejemplo y no describen resultados reales.", icon=":material/science:")
     if "error" in status:
         st.error(status["error"], icon=":material/cloud_off:")
+    health = status.get("salud_modelo") or {}
+    if health.get("reentrenar"):
+        st.error(health["motivo"], icon=":material/monitor_heart:")
 
 
 def profile_title(p: Dict[str, Any]) -> str:
@@ -125,10 +128,6 @@ def profile_result(row: Dict[str, Any], show_factors: bool = True, key: str = ""
         if _is_set(row.get("linea_promedio")):
             st.metric("Línea esperada por cuenta", f"${row['linea_promedio']:,.0f}")
         return
-    thr = thresholds()
-    if thr:
-        st.plotly_chart(charts.risk_thermometer(row["tasa_impago"], row["nivel_riesgo"], thr),
-                        use_container_width=True, config={"displayModeBar": False}, key=f"termo{key}")
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         level_badge("Nivel de riesgo", row["nivel_riesgo"], RIESGO_COLOR)
@@ -146,6 +145,13 @@ def profile_result(row: Dict[str, Any], show_factors: bool = True, key: str = ""
                 "Ve a «Comparar estrategias» para ver el detalle.", icon=":material/lightbulb:")
     if not show_factors:
         return
+    # Ficha de la 4B (src/viz/profile.py). En modo simulado, las gráficas propias de la app.
+    if luis_profile_sheet(row, key):
+        return
+    thr = thresholds()
+    if thr:
+        st.plotly_chart(charts.risk_thermometer(row["tasa_impago"], row["nivel_riesgo"], thr),
+                        use_container_width=True, config={"displayModeBar": False}, key=f"termo{key}")
     try:
         explanation = client.explicar({k: row[k] for k in profiles.PERFIL_CLAVES})
     except ApiError as exc:
@@ -191,6 +197,37 @@ def strategy_result(result: Dict[str, Any], key: str = "") -> None:
             "para las mismas cuentas; sirve de segunda opinión.\n"
             "- Se sugiere una estrategia **solo si** el rango probable de la diferencia (95%) no cruza el cero **y** "
             "los dos métodos apuntan al mismo lado.")
+
+
+# ===== Figuras de la 4B/4C (armadas en la API con src/viz de Luis) =====
+def plotly_figures(figs: List[Dict[str, Any]], key: str) -> None:
+    """Dibuja figuras de Plotly recibidas como JSON desde la API."""
+    import json
+
+    import plotly.io as pio
+    for i, fig in enumerate(figs):
+        st.plotly_chart(pio.from_json(json.dumps(fig)), use_container_width=True, config={"displayModeBar": False},
+                        key=f"{key}_{i}")
+
+
+def luis_profile_sheet(row: Dict[str, Any], key: str) -> bool:
+    """Ficha del perfil de la Fase 4B (semáforo, línea comparada, factores y tabla). False si no hay modo real."""
+    perfil = {k: row[k] for k in profiles.PERFIL_CLAVES}
+    if _is_set(row.get("vintage")):
+        perfil["vintage"] = int(row["vintage"])
+    if _is_set(row.get("cuentas_planeadas")):
+        perfil["cuentas_planeadas"] = int(row["cuentas_planeadas"])
+    try:
+        sheet = get_client().ficha(perfil)
+    except ApiError:
+        return False
+    if not sheet.get("disponible"):
+        return False
+    st.info(sheet["frase"], icon=":material/description:")
+    plotly_figures(sheet["figuras"], key=f"ficha{key}")
+    if sheet.get("nota_mes"):
+        st.caption(sheet["nota_mes"])
+    return True
 
 
 # ===== Gráficas del asistente =====

@@ -143,6 +143,12 @@ def real_evidence(consulta_id: str, params: Dict[str, Any], config: Dict[str, An
         raise FileNotFoundError("Faltan artefactos de las Fases 1–3: " + "; ".join(missing))
     engine = get_engine(config)
     versiones = engine.versions()
+    # Regla de certeza (CLAUDE.md §4.13): si el monitoreo de la 4C marca el modelo de riesgo para
+    # reentrenar, las consultas que dependen de S3 se abstienen con ese motivo.
+    health = engine.model_health()
+    if health["reentrenar"] and consulta_id in ("C1", "C2", "C4"):
+        from src.evidence.packaging import build_package
+        return build_package(consulta_id, "no_evaluable", dict(params), versiones=versiones, motivo=health["motivo"])
     if consulta_id == "C1":
         perfil = _profile_param(params)
         if profiles.validate_profile(perfil):
