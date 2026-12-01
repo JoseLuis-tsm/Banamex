@@ -4,7 +4,7 @@ Referencia técnica de cómo se construye cada resultado: qué script corre, qu�
 
 Todos los scripts se corren **desde la raíz del repositorio** con el entorno activado, por ejemplo `python scripts/01_datos/01_carga_y_diccionario.py`. Cada uno:
 - acepta `--help` y `--sin-graficas`;
-- da el mismo resultado si se repite (semilla 42);
+- da el mismo resultado si se repite en la misma máquina (semilla 42); en otra, volver a entrenar S3 puede dar un modelo distinto (ver el [README](../README.md#reproducir-los-resultados));
 - imprime al final un resumen y los archivos que escribió;
 - sale con código distinto de 0 si algo bloqueante falla.
 
@@ -35,7 +35,7 @@ data/raw/base_cards_sintetica.csv
         ▼
  Fase 4C · scripts/04c_monitoreo_y_planeacion/ ─► salud del modelo, escenarios, lectura temprana, rangos y reporte
         ▼
- Fases 4 y 5 · API, app, evidencia (C1–C6), asistente y RAG (funcionando en modo real)
+ Fases 4, 5 y 6 · API, app, evidencia (C1–C7), asistente, RAG y cierre
 ```
 
 - Los **scripts** (`scripts/`) son los pasos del pipeline: cargan, calculan, guardan y explican.
@@ -52,10 +52,11 @@ data/raw/base_cards_sintetica.csv
 | `consistency/` | Reglas que corren después de los modelos: dominio, confianza, niveles y alertas | Fase 3 y la API |
 | `explain/` | SHAP de S3, factores de S1, frases de lectura y gráficas; explicación por perfil para la interfaz (`profile.py`) | Fase 3, Fase 4B y la evidencia |
 | `viz/` | Gráficas interactivas para no especialistas, glosario de términos y reporte ejecutivo | Fases 4B y 4C, y la app |
-| `export/` | Exportaciones CSV: resultados de un lote, resumen de supervisión y explicaciones | Fase 4B y la app |
+| `export/` | Exportaciones CSV (resultados de un lote, resumen de supervisión y explicaciones) y fuentes del reporte ejecutivo | Fases 4B y 4C, la API y la app |
 | `monitoring/` | Salud del modelo (calibración por vintage, cambio de mezcla y perfiles raros) y lectura temprana de vintages inmaduras | Fase 4C, la app y la evidencia |
-| `evidence/` | `get_evidence()`; hoy sirve los ejemplos simulados | Agente |
-| `rag/`, `assistant/` | El RAG y el asistente (Fase 5B) | — |
+| `serving/` | Inferencia por perfil y por lote con los modelos publicados, y las gráficas para la API | API, app y evidencia |
+| `evidence/` | `get_evidence()`: paquetes de evidencia C1–C7 | Asistente |
+| `rag/`, `assistant/` | Base documental e índice, y el asistente | API y app |
 
 ---
 
@@ -75,7 +76,7 @@ data/raw/base_cards_sintetica.csv
 | La propuesta original | `docs/Propuesta_Tecnica.pdf` |
 | Resultados de la Fase 4C (salud del modelo, escenarios, lectura temprana, rangos, reporte) | `reports/04c_monitoreo_y_planeacion/` |
 
-Los modelos binarios, `reports/` y `data/processed/` **no están en el repositorio**: se regeneran con los scripts. Sí se versionan `metadata.json` (la ficha técnica de cada versión) y `actual.json` (qué versión está publicada).
+`reports/` y `data/processed/` **no están en el repositorio**: se regeneran con los scripts. Los modelos binarios tampoco: se restauran con `scripts/04_app_api/01_restaurar_modelos_publicados.py`, sin volver a entrenar. Sí se versionan `metadata.json` (la ficha técnica de cada versión) y `actual.json` (qué versión está publicada).
 
 ---
 
@@ -139,12 +140,19 @@ Las salidas van en `reports/04c_monitoreo_y_planeacion/`. `python scripts/run_fa
 
 | Script | Qué hace | Escribe |
 |---|---|---|
-| `01_monitoreo_modelo.py` | Semáforo de salud de S3 por vintage (`src/monitoring/health.py`): calibración observado/predicho, cambio en la mezcla (PSI) y perfiles raros; estado Estable, Revisar o Reentrenar con su motivo. Umbrales en `configs/config.json` → `monitoreo` | `salud_modelo.csv`, `calibracion_por_vintage.csv`, `mezcla_psi.csv`, `graficas/salud_modelo.html` |
+| `01_monitoreo_modelo.py` | Semáforo de salud de S3 por vintage (`src/monitoring/health.py`): calibración observado/predicho, cambio en la mezcla (PSI) y perfiles raros; estado Estable, Revisar o Reentrenar con su motivo. Umbrales en `configs/config.json` → `monitoreo` | `salud_modelo.csv`, `calibracion_por_vintage.csv` y `mezcla_psi.csv` (modelo publicado); `salud_modelo_evaluacion.csv` y `calibracion_evaluacion.csv` (demostración, si está `modelo_evaluacion.json`); `graficas/salud_modelo.html` |
 | `02_planeador_colocacion.py` | Escenarios de colocación (`src/strategy/portfolio.py`): crédito total, línea y tasa de la mezcla, Over30 de cada 1,000 cuentas expuestas, reparto por nivel y confianza, límite de tasa y perfiles sin tasa con su motivo. Dos escenarios de ejemplo del lote de prueba (`--vintage`, `--limite`); comprueba las cifras contra el lote | `planeador_*.csv`, `graficas/planeador.html` |
 | `03_lectura_temprana.py` | Lectura temprana de las vintages inmaduras (`src/monitoring/early.py`): Over30 observado contra el esperado a su misma edad (producto × score de las vintages maduras de la estrategia), leído contra su rango habitual; sin datos suficientes, "Sin evidencia suficiente" con su motivo | `lectura_temprana.csv`, `graficas/lectura_temprana.html` |
 | `04_rangos_incertidumbre.py` | Rangos de incertidumbre de la línea (S1) y la tasa (S3) por perfil (`src/models/uncertainty.py`): percentiles 5 y 95 de un bootstrap por vintage de los modelos publicados (`--replicas`, por omisión 200 en `configs/config.json` → `rangos`). Mide la variabilidad del modelo entre vintages; agrega los rangos a la exportación de resultados | `rangos_lote.csv`, `resultados_lote_con_rangos.csv`, `graficas/rangos.html` |
-| `05_reporte_ejecutivo.py` | Reporte de una página para la gerencia (`src/viz/report.py`): tarjetas con las cifras clave y las gráficas del lote, de S4, de la salud del modelo y de la lectura temprana. Necesita las salidas de 01 y 03; comprueba cada cifra contra su fuente | `reporte_ejecutivo.html`, `reporte_cifras.csv` |
+| `05_reporte_ejecutivo.py` | Reporte de una página para la gerencia (`src/viz/report_page.py`): cifras clave, lo que hay que saber, crédito, riesgo, perfiles por revisar, S4, salud del modelo, lectura temprana y alcance. La interfaz genera el mismo con el lote del usuario. Usa las salidas de 01 y 03 (si falta alguna, sale sin esa parte y dice por qué); comprueba cada cifra contra su fuente | `reporte_ejecutivo.html`, `reporte_cifras.csv` |
 
-### Fases por hacer
+### Fases 4, 5A, 5B y 6
 
-La API y la app (`scripts/04_app_api/`), la evidencia para el asistente (`scripts/05a_evidencia/`), el asistente y el RAG (`scripts/05b_asistente/`) y el cierre (`scripts/06_cierre/`) se describen en [PLAN.md](../PLAN.md).
+| Carpeta | Qué contiene |
+|---|---|
+| `scripts/04_app_api/` | `01_restaurar_modelos_publicados.py` reconstruye y verifica los modelos publicados; `run_api.py` y `run_app.py` levantan la API y la interfaz |
+| `scripts/05a_evidencia/` | Evidencia C1–C6 (`01` a `03`) y comparación con los ejemplos simulados (`04`) |
+| `scripts/05b_asistente/` | Asistente (`01` a `07`: Ollama, intención, redacción, barrera numérica, chat y evaluación) y RAG (`08` a `10`: base documental, índice y recuperación) |
+| `scripts/06_cierre/` | Pruebas de extremo a extremo (`01`) y verificación de criterios (`02`) |
+
+El detalle de cada tarea, y lo que falta (Fase 2B y parte de la 6), está en [PLAN.md](../PLAN.md). Cómo levantar la interfaz: [guia_instalacion.md](guia_instalacion.md).

@@ -126,6 +126,8 @@ with tab_tabla:
     e4.download_button("Datos completos (técnico)", df[RESULT_COLUMNS].to_csv(index=False).encode("utf-8"),
                        use_container_width=True, file_name=f"datos_{lote_id}.csv", mime="text/csv",
                        help="Todas las columnas de salida, con las versiones de modelo y de datos.")
+    if views:
+        st.page_link("views/reporte.py", label="Generar el reporte ejecutivo de este lote", icon=":material/summarize:")
 
 with tab_plan:
     st.markdown("¿Qué pasa con el lote si dejo fuera los perfiles con el score más bajo de cada familia? Compara las "

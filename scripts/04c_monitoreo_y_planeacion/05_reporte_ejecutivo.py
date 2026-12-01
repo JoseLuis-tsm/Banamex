@@ -1,15 +1,16 @@
 """05 — Reporte ejecutivo de un lote: una página HTML para la gerencia.
 
 Objetivo:
-    Juntar en una sola página lo que ya calculan la 4B y la 4C para el lote de prueba
-    (src/viz/report.py): cifras clave en tarjetas (perfiles, crédito total, tasa del lote,
-    alertas, sugerencias de S4, salud del modelo y lectura temprana) y las gráficas del lote,
-    de S4, del monitoreo y de la lectura temprana. No calcula nada nuevo; al final comprueba
-    cada cifra de las tarjetas contra su tabla de origen.
+    Juntar en una sola página lo que ya calculan la 4B y la 4C para el lote de prueba: cifras
+    clave, lo que hay que saber, crédito, riesgo, perfiles por revisar, estrategias, salud del
+    modelo y alcance (src/viz/report_page.py). No estima nada nuevo; al final comprueba cada
+    cifra de las tarjetas contra su tabla de origen. La interfaz genera el mismo reporte con el
+    lote que cargue el usuario.
 
 Entradas:
     - reports/03_estrategia_y_explicabilidad/consistencia_prueba.csv y s4_sugerencia.csv.
-    - reports/04c_monitoreo_y_planeacion/salud_modelo.csv (de 01) y lectura_temprana.csv (de 03).
+    - reports/04c_monitoreo_y_planeacion/salud_modelo.csv (de 01) y lectura_temprana.csv (de 03). Si
+      falta alguna, el reporte sale sin esa parte y dice por qué.
 
 Salidas (reports/04c_monitoreo_y_planeacion/):
     - reporte_ejecutivo.html
@@ -34,18 +35,12 @@ import argparse  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from src.export.files import read_batch_results  # noqa: E402
-from src.export.tables import supervision_summary  # noqa: E402
+from src.export.report import executive_report, report_sources, test_batch  # noqa: E402
 from src.strategy.s4 import CHALLENGER, CHAMPION, NO_CONCLUSIVE  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
-from src.utils.charts import save_html_page  # noqa: E402
-from src.viz.batch import alerts_table, counts_chart, rate_heatmap  # noqa: E402
-from src.viz.context import s4_overview  # noqa: E402
-from src.viz.monitoring import early_chart, health_table_chart  # noqa: E402
-from src.viz.report import intro_html, key_numbers, tiles  # noqa: E402
+from src.viz.report import decision_for, key_numbers, tiles  # noqa: E402
 
 OUT_DIR = "04c_monitoreo_y_planeacion"
-MAX_ALERTS = 10
 
 
 # ===== 1. Argumentos =====
@@ -63,17 +58,10 @@ def parse_args() -> argparse.Namespace:
 # ===== 2. Cálculo =====
 def compute(config: dict) -> dict:
     """Lee las fuentes y arma las cifras clave."""
-    reports = get_path(config, "reports_dir")
-    batch = read_batch_results(reports / "03_estrategia_y_explicabilidad" / "consistencia_prueba.csv")
-    decision = pd.read_csv(reports / "03_estrategia_y_explicabilidad" / "s4_sugerencia.csv", encoding="utf-8")
-    monitoring = reports / OUT_DIR
-    missing = [n for n in ("salud_modelo.csv", "lectura_temprana.csv") if not (monitoring / n).exists()]
-    if missing:
-        raise FileNotFoundError(f"Faltan {missing} en {monitoring}: corre antes los scripts 01 y 03 de esta fase.")
-    health = pd.read_csv(monitoring / "salud_modelo.csv", encoding="utf-8")
-    early = pd.read_csv(monitoring / "lectura_temprana.csv", encoding="utf-8")
-    numbers = key_numbers(batch, decision, health, early)
-    return {"batch": batch, "decision": decision, "health": health, "early": early, "numbers": numbers}
+    batch, sources = test_batch(config), report_sources(config)
+    decision = decision_for(batch, sources["decision"])
+    numbers = key_numbers(batch, decision, sources["health"], sources["early"])
+    return {**sources, "batch": batch, "decision": decision, "numbers": numbers}
 
 
 # ===== 3. Comprobación contra las fuentes =====
@@ -83,18 +71,21 @@ def verify(results: dict) -> dict:
     s4 = results["decision"]["sugerencia"].value_counts()
     rated = b[b["tasa_impago"].notna()]
     lined = b[b["linea_promedio"].notna()]
-    return {
+    checks = {
         "perfiles = filas del lote": n["perfiles"] == len(b),
         "crédito total = Σ cuentas planeadas × línea": bool(np.isclose(n["credito_total"], (lined["cuentas_planeadas"] * lined["linea_promedio"]).sum(), rtol=1e-9)),
         "tasa del lote = promedio de la tasa ponderado por cuentas": bool(np.isclose(n["tasa_mezcla"], np.average(rated["tasa_impago"], weights=rated["cuentas_planeadas"]), rtol=1e-12)),
         "alertas = perfiles con riesgo Crítico": n["alertas"] == int((b["nivel_riesgo"] == "Crítico").sum()),
         "sugerencias de S4 = conteos de la decisión": (n["s4_champ"], n["s4_daria"], n["s4_sin_diferencia"]) == tuple(
             float(s4.get(k, 0)) for k in (CHAMPION, CHALLENGER, NO_CONCLUSIVE)),
-        "salud: Estable + Revisar + Reentrenar = vintages monitoreadas":
-            n["salud_estable"] + n["salud_revisar"] + n["salud_reentrenar"] == len(results["health"]),
-        "lectura temprana: lecturas = filas con rango habitual":
-            n["temprana_encima"] + n["temprana_linea"] + n["temprana_debajo"] == int(results["early"]["rango_bajo"].notna().sum()),
     }
+    if results["health"] is not None:
+        checks["salud: Estable + Revisar + Reentrenar = vintages monitoreadas"] = (
+            n["salud_estable"] + n["salud_revisar"] + n["salud_reentrenar"] == len(results["health"]))
+    if results["early"] is not None:
+        checks["lectura temprana: lecturas = filas con rango habitual"] = (
+            n["temprana_encima"] + n["temprana_linea"] + n["temprana_debajo"] == int(results["early"]["rango_bajo"].notna().sum()))
+    return checks
 
 
 # ===== 4. Guardado =====
@@ -109,21 +100,10 @@ def save_results(results: dict, config: dict) -> list:
 
 # ===== 5. Gráficas =====
 def make_charts(results: dict, config: dict) -> list:
-    """La página del reporte: encabezado con tarjetas y las gráficas de la 4B y la 4C."""
-    b = results["batch"]
-    figs = [
-        counts_chart(supervision_summary(b), "Nivel de riesgo"),
-        alerts_table(b, max_rows=MAX_ALERTS),
-        rate_heatmap(b),
-        s4_overview(results["decision"]),
-        health_table_chart(results["health"]),
-        early_chart(results["early"]),
-    ]
-    lines = ["Resumen del lote de prueba. Todas las cifras salen de los modelos publicados y de las reglas de consistencia; "
-             "son estimaciones y comparaciones de escenarios, no decisiones de crédito ni causas.",
-             "Lo que no se puede estimar se muestra con su motivo, nunca con un valor de relleno."]
+    """La página del reporte."""
     path = get_path(config, "reports_dir") / OUT_DIR / "reporte_ejecutivo.html"
-    return [save_html_page(figs, path, "Reporte ejecutivo del lote", intro_html(lines, tiles(results["numbers"])))]
+    path.write_text(executive_report(config, results["batch"], "Lote de prueba del proyecto."), encoding="utf-8")
+    return [path]
 
 
 # ===== 6. Programa principal =====

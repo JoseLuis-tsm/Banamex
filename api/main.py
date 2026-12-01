@@ -17,7 +17,6 @@ Cómo correrla (desde la raíz del repo):
 """
 
 import logging
-from pathlib import Path
 import math
 import time
 from typing import Any, Dict, List, Optional
@@ -33,7 +32,8 @@ from src.assistant.llm import get_settings, make_ollama_llm, model_is_available,
 from src.data import profiles, upload
 from src.evidence import get_evidence
 from src.evidence.batches import get_batch, register_batch
-from src.utils import get_path, load_config
+from src.export.report import TITLE, executive_report, test_batch
+from src.utils import load_config
 
 logger = logging.getLogger("banamex.api")
 
@@ -261,10 +261,26 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
 
     @app.get("/monitoreo/reporte")
     def monitoreo_reporte():
-        path = Path(get_path(config, "reports_dir")) / "04c_monitoreo_y_planeacion" / "reporte_ejecutivo.html"
-        if not path.exists():
-            raise HTTPException(404, detail="Falta el reporte ejecutivo: lo genera scripts/04c_monitoreo_y_planeacion/05_reporte_ejecutivo.py.")
-        return Response(path.read_bytes(), media_type="text/html; charset=utf-8")
+        """Reporte ejecutivo del lote de prueba, generado al momento."""
+        try:
+            return report_response(test_batch(config), "Lote de prueba del proyecto.")
+        except FileNotFoundError:
+            raise HTTPException(404, detail="Falta el lote de prueba evaluado: lo genera la Fase 3 "
+                                            "(scripts/03_estrategia_y_explicabilidad/05_reglas_consistencia.py).")
+
+    def report_response(batch: pd.DataFrame, name: str, titulo: str = TITLE) -> Response:
+        if figures() is None:
+            raise HTTPException(503, detail=SOLO_REAL["motivo"])
+        html = executive_report(config, batch, name, titulo.strip() or TITLE)
+        return Response(html.encode("utf-8"), media_type="text/html; charset=utf-8")
+
+    @app.get("/lote/{lote_id}/reporte")
+    def lote_reporte(lote_id: str, titulo: str = Query(TITLE, max_length=120)):
+        """Reporte ejecutivo de un lote de la sesión, generado al momento."""
+        if figures() is None:
+            raise HTTPException(503, detail=SOLO_REAL["motivo"])
+        batch = ruled_batch(lote_id)
+        return report_response(batch, f"Lote cargado en la interfaz ({len(batch):,} {'perfil' if len(batch) == 1 else 'perfiles'}).", titulo)
 
     @app.get("/dominio", response_model=schemas.DominioRespuesta)
     def dominio():

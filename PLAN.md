@@ -19,9 +19,9 @@
 | 4. App y API | FastAPI + Streamlit | L+E | ✅ en modo real, con la 4B y la 4C integradas |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
 | 4C. Monitoreo y planeación | Salud del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | L | ✅ |
-| 5A. Evidencia | Funciones deterministas C1–C6 para el asistente | L | ✅ C1–C6 reales con la regla de certeza por monitoreo (hechas por Ernesto) |
+| 5A. Evidencia | Funciones deterministas C1–C6 para el asistente | E | ✅ C1–C6 reales con la regla de certeza por monitoreo |
 | 5B. Agente y RAG | Intención, redacción, barrera numérica, chat, evaluación y RAG (base documental, índice y C7) | E | ✅ con evidencia real y llama3.1:8b |
-| 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | L+E | 🟡 scripts y documentos listos; faltan la prueba con personas y una máquina limpia |
+| 6. Cierre | Pruebas de extremo a extremo, documentación y criterios | E | 🟡 scripts y documentos listos; faltan la prueba con personas y una máquina limpia |
 
 **Qué depende de qué**
 
@@ -36,7 +36,7 @@
 
 - La 4B y la 4C se hacen **antes** que la 4: dejan en `src/` las gráficas, exportaciones y cálculos que la app y la API van a importar.
 
-- Ernesto **no espera** a Luis: trabaja con los ejemplos de `data/mock/`. Cuando 5A entregue la evidencia real, `evidence_mode` pasa de `"mock"` a `"real"` en `configs/config.json`.
+- **Reparto:** Luis, Fases 0 a 4C; Ernesto, de la Fase 5 en adelante; la Fase 4 es de ambos (la hizo Ernesto). La evidencia ya es real (`evidence_mode = "real"`); los ejemplos de `data/mock/` siguen disponibles con `"mock"`.
 - Los dos frentes se comunican por los contratos de `docs/contratos/`: [evidencia.md](docs/contratos/evidencia.md) (catálogo C1–C7 y formato del paquete) y [chat.md](docs/contratos/chat.md). Cada quien decide dentro de su frente; lo que choque al unir los trabajos se resuelve en ese momento.
 
 ---
@@ -237,14 +237,14 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
 - **Solo cifras calculadas y sin causalidad**, como en la 4B. Nada aprueba ni rechaza créditos, y los escenarios se llaman *escenarios*, no recomendaciones.
 - **Regla de certeza (CLAUDE.md §4.13):**
   - Si un indicador no tiene datos suficientes, sale como "Sin evidencia suficiente", con su motivo, en vez de un valor de relleno.
-  - Lo que esta fase marque como raro (por ejemplo, el modelo en "Revisar" o "Reentrenar") es motivo para que el asistente se abstenga.
-- **El conjunto de prueba no se usa para elegir nada.** El monitoreo muestra lo observado contra lo predicho en vintages que el modelo de evaluación no vio (validación y prueba). Es un reporte de seguimiento, no una nueva evaluación ni una selección de modelo.
+  - Si el monitoreo marca el modelo publicado para "Reentrenar", el asistente se abstiene en lo que depende de S3. Con "Revisar" responde con un aviso (decisión de Luis).
+- **El conjunto de prueba no se usa para elegir nada.** La demostración del monitoreo muestra lo observado contra lo predicho en vintages que el modelo de evaluación no vio (validación y prueba). Es un reporte de seguimiento, no una nueva evaluación ni una selección de modelo.
 - **Umbrales propuestos.** Cada uno queda en `configs/config.json` y en la salida de su script, y se puede cambiar.
 
 **Tareas**
 
 - [x] **`01_monitoreo_modelo.py`** — `src/monitoring/health.py`: el semáforo de salud de S3. Mide tres cosas.
-  - **Calibración por vintage:** tasa observada / predicha (modelo de evaluación, calibrado) en cada vintage madura fuera del entrenamiento, total y por estrategia.
+  - **Calibración por vintage:** tasa observada / predicha (calibrada) en cada vintage madura posterior al entrenamiento del modelo que se monitorea, total y por estrategia.
   - **Cambio en la mezcla:** PSI de la mezcla de cuentas de cada vintage reciente contra la del entrenamiento, en producto, canal, edad y posición del score. Incluye las vintages inmaduras, porque no necesita el resultado.
   - **Perfiles raros:** % de cuentas de cada vintage en combinaciones (familia, segmento, producto, canal) que el entrenamiento no tiene, es decir, fuera de dominio.
   - Semáforo propuesto (lo peor de las tres medidas manda):
@@ -257,13 +257,14 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
 
     - El rango Estable de la calibración es el criterio de S3. Los cortes del PSI son la convención habitual en riesgo de crédito.
     - Una vintage con menos de 1,000 cuentas expuestas no recibe semáforo de calibración. Sale como "Sin evidencia suficiente", con el mismo corte de la confianza Alta.
-  - Listo cuando: cada vintage de 202509 a 202609 tiene su estado y su motivo, y sale una gráfica para no especialistas.
-  - *Resultado* (modelo de evaluación, entrenado con 202401–202508):
+  - Listo cuando: cada vintage posterior al entrenamiento tiene su estado y su motivo, y sale una gráfica para no especialistas.
+  - *Resultado* (modelo publicado, entrenado con 202401–202603): 202604 a 202607, Estable; 202608 y 202609, Revisar, por el score (PSI de 0.169 y 0.140). Los perfiles raros no llegan a 1%. La calibración sale "Sin evidencia suficiente": ninguna de esas vintages cumple 6 meses.
+  - *Demostración* (modelo de evaluación, entrenado con 202401–202508; salidas aparte, `salud_modelo_evaluacion.csv` y `calibracion_evaluacion.csv`):
     - 202509 y 202510: Estable.
-    - 202511 a 202609: Reentrenar o activar reserva. Entre 27.8% y 31.8% de las cuentas (50.2% y 50.3% en 202608 y 202609) caen en combinaciones sin historia, sobre todo de DARIA 1.6 y DARIA 2.0, que el modelo de evaluación no vio.
-    - La calibración se mantiene Estable en todas las vintages maduras (0.986 a 1.022). La mezcla pasa a Revisar en 202602, 202608 y 202609, por el score.
-    - Es la misma razón por la que en la Fase 2 el modelo publicado se reentrenó con todas las vintages maduras, incluida DARIA.
-    - Gráfica: `graficas/salud_modelo.html` (semáforo por vintage y calibración por estrategia). Umbrales en `configs/config.json` → `monitoreo`. El glosario suma la categoría Monitoreo, con 4 términos.
+    - 202511 a 202609: Reentrenar o activar reserva. Entre 27.8% y 31.8% de las cuentas (50.2% y 50.3% en 202608 y 202609) caen en combinaciones sin historia, sobre todo de DARIA 1.6 y DARIA 2.0, que el modelo de evaluación no vio. Es la razón por la que el modelo publicado se entrenó con todas las vintages maduras, incluida DARIA.
+    - La calibración se mantiene Estable en todas las vintages maduras (0.986 a 1.022).
+  - **Corrección:** al principio `salud_modelo.csv` medía el modelo de evaluación, y la regla de certeza del asistente lo leía como si fuera el publicado: se abstenía siempre. Ahora mide el publicado y no necesita `modelo_evaluacion.json`.
+  - Gráfica: `graficas/salud_modelo.html`. Umbrales en `configs/config.json` → `monitoreo`. El glosario suma la categoría Monitoreo.
 - [x] **`02_planeador_colocacion.py`** — `src/strategy/portfolio.py`: escenarios de cartera.
   - Entrada: una mezcla de perfiles con sus cuentas planeadas.
   - Salidas:
@@ -319,21 +320,22 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
     - El glosario suma «Rango de la estimación».
     - Gráfica: `graficas/rangos.html`.
     - La corrida completa tarda varios minutos: un ajuste de S3 por réplica.
-- [x] **`05_reporte_ejecutivo.py`** — `src/viz/report.py`: un HTML de una página para la gerencia.
-  - Contenido: conteos por nivel de riesgo, alertas, mapa de calor, comparación de estrategias, semáforo de salud y lectura temprana.
+- [x] **`05_reporte_ejecutivo.py`** — `src/viz/report.py` (cifras y frases), `report_charts.py` (gráficas), `report_page.py` (página) y `src/export/report.py` (fuentes): un HTML de una página para la gerencia.
+  - Contenido: portada, cifras clave, lo que hay que saber, crédito (mapa y desgloses), riesgo, perfiles por revisar, comparación de estrategias, salud del modelo, lectura temprana y alcance.
   - Reusa las funciones de la 4B y de esta fase; no calcula nada nuevo.
   - Listo cuando: el lote de prueba produce el reporte y todas sus cifras coinciden con las de sus fuentes.
-  - *Resultado:* `reporte_ejecutivo.html`, con 7 tarjetas y 6 gráficas.
-    - Tarjetas: 19,235 perfiles; crédito total esperado de 18,905,944,706; tasa del lote de 8.7%, que describe el 89% de las cuentas; 1,893 alertas; 92 de 223 perfiles con estrategia sugerida; salud del modelo; lectura temprana.
+  - *Resultado:* `reporte_ejecutivo.html`, con 7 tarjetas y 7 secciones. La interfaz genera el mismo reporte con el lote que cargue el usuario (página Reporte, `GET /lote/{id}/reporte`).
+    - Tarjetas: 19,235 perfiles; crédito total esperado de 18,905,944,706; tasa del lote de 8.7%, que describe el 89% de las cuentas; 1,893 alertas; 92 de 222 perfiles de comparación del lote con estrategia sugerida; salud del modelo; lectura temprana.
     - Las 7 comprobaciones contra las fuentes pasan.
-    - La tarjeta de salud dice qué modelo se monitoreó: el de evaluación, entrenado hasta 202508. Así la gerencia no lee "Reentrenar" como si fuera del publicado, que ya incluye DARIA. Por eso `salud_modelo.csv` guarda el modelo monitoreado y hasta qué vintage se entrenó.
-    - `save_html_page` acepta un encabezado opcional (`intro_html`).
+    - La tarjeta de salud dice qué modelo se monitoreó (el publicado) y hasta qué vintage se entrenó; lo toma de `salud_modelo.csv`.
+    - Si falta el monitoreo o la lectura temprana, el reporte sale sin esa parte y dice por qué.
+    - Sin cuentas planeadas, las cifras que dependen de ellas salen «Sin dato», nunca en cero. Con el modelo en «Revisar» o «Reentrenar», el reporte abre con un aviso.
 
 **Listo cuando (fase):** las funciones viven en `src/` con pruebas, cada script corre completo y pasa la revisión de cambios, y ninguna salida muestra un valor sin respaldo: lo que no se puede estimar sale con estado y motivo.
 
 ---
 
-## 4. Fases por hacer
+## 4. Fases por hacer y en cierre
 
 ### Fase 2B — Reservas interpretables de S3 `[L]` (`scripts/02_modelos_prediccion/`)
 
@@ -386,7 +388,7 @@ Objetivo: tener dos respaldos de S3 más explicables que el XGBoost publicado, p
 
 ### Fase 4 — App y API `[L+E]` (`api/`, `app/`, `scripts/04_app_api/`)
 
-Objetivo: una interfaz usable por personal sin formación técnica, con servicios locales. **Antes de empezar, decidamos entre Luis y Ernesto quién hace qué** (propuesta: Luis, servicios de validar, predecir, explicar y comparar; Ernesto, el servicio de chat y su pantalla).
+Objetivo: una interfaz usable por personal sin formación técnica, con servicios locales. La hizo Ernesto.
 
 - [x] **4.0 `requirements/app.txt`** (streamlit, fastapi, pydantic) y sus versiones en `lock.txt`, comprobadas en Python 3.10.
   - *Hecho (Ernesto):* streamlit, fastapi, pydantic, uvicorn y httpx (servidor y cliente local, aprobados por Ernesto); versiones en `lock.txt`.
@@ -404,7 +406,7 @@ Objetivo: una interfaz usable por personal sin formación técnica, con servicio
 
 **Listo cuando:** un flujo completo (cargar un CSV, ver resultados, exportar y hacer una pregunta) funciona de principio a fin con los servicios reales.
 
-### Fase 5A — Evidencia `[L]` (`scripts/05a_evidencia/`, `src/evidence/`)
+### Fase 5A — Evidencia `[E]` (`scripts/05a_evidencia/`, `src/evidence/`)
 
 Objetivo: que cada consulta C1–C6 tenga una función determinista que devuelva su paquete de evidencia, conforme a `docs/contratos/evidencia.md`. C7 (definiciones) la entrega el RAG del asistente (Fase 5B).
 
@@ -415,6 +417,8 @@ Objetivo: que cada consulta C1–C6 tenga una función determinista que devuelva
   - *Avance (Ernesto):* empaqueta la decisión ya tomada en `s4_sugerencia.csv` (no se recalcula).
 - [x] **Regla de certeza en la evidencia (CLAUDE.md §4.13):** cada función devuelve `no_evaluable` o `sin_evidencia`, con su motivo, cuando los datos son raros (fuera de dominio, combinación sin historia o el monitoreo de la 4C marca el modelo para reentrenar) o insuficientes. Así el asistente se abstiene sin calcular nada. Listo cuando: hay una prueba por cada motivo.
   - *Avance (Ernesto):* abstención por fuera de dominio, sin evidencia, DARIA 2.0, parámetros inválidos y, si `salud_modelo.csv` marca «Reentrenar o activar reserva» en alguna de las 3 vintages más recientes con evidencia, en C1, C2 y C4 (las que dependen de S3); la app lo avisa en todas las páginas. Pendiente: `salud_modelo.csv` necesita el `modelo_evaluacion.json` de S3 de Luis.
+  - *Cambio (Luis):* `salud_modelo.csv` mide el modelo publicado y ya no necesita `modelo_evaluacion.json` (Fase 4C, `01_monitoreo_modelo.py`).
+  - [ ] *Por hacer (Ernesto):* con "Revisar", responder con un aviso en vez de no decir nada.
 - [x] **`04_sincronizar_ejemplos.py`**
   - Hace: genera ejemplos reales de C1–C6 y compara su estructura con `data/mock/`, para que los ejemplos simulados no se desalineen del formato real.
   - Entra → sale: evidencia real → informe de diferencias de formato.
@@ -442,7 +446,7 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
   - Entra → sale: paquete de evidencia → texto redactado.
   - Listo cuando: redacta las siete consultas con los ejemplos simulados sin cifras fuera del paquete.
 - [x] **`04_barrera_numerica.py`**
-  - Hace: `src/assistant/guard.py`. Extrae cada cifra del texto (porcentajes, conteos, decimales y su formato) y la compara con `cifras` y `tablas`; si algo no coincide, devuelve la **respuesta de plantilla** con los datos verificados. Se abstiene si la evidencia es insuficiente, el perfil es *no evaluable*, los datos son raros (fuera de dominio, sin historia o el monitoreo de la 4C marca el modelo para revisar o reentrenar), o la intención no está soportada o no es segura; en todos los casos dice por qué.
+  - Hace: `src/assistant/guard.py`. Extrae cada cifra del texto (porcentajes, conteos, decimales y su formato) y la compara con `cifras` y `tablas`; si algo no coincide, devuelve la **respuesta de plantilla** con los datos verificados. Se abstiene si la evidencia es insuficiente, el perfil es *no evaluable*, los datos son raros (fuera de dominio, sin historia o el monitoreo de la 4C marca el modelo publicado para reentrenar; con "Revisar" responde con un aviso), o la intención no está soportada o no es segura; en todos los casos dice por qué.
   - Entra → sale: texto y paquete → texto aprobado o respuesta de plantilla.
   - Listo cuando: **cero cifras sin respaldo** en las pruebas, incluidas respuestas inventadas a propósito.
 - [x] **`05_flujo_chat.py`**
@@ -470,7 +474,7 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
 
 **Listo cuando (fase):** se cumplen todos los criterios de `07_evaluar_asistente.py` con evidencia real. En esta fase se decide si el asistente se divide en varios agentes; no lo hagas antes de que lo indique.
 
-### Fase 6 — Cierre `[L+E]` (`scripts/06_cierre/`)
+### Fase 6 — Cierre `[E]` (`scripts/06_cierre/`)
 
 Objetivo: comprobar que todo cumple los criterios de aceptación y dejarlo documentado.
 

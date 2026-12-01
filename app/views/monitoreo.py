@@ -1,4 +1,4 @@
-"""Monitoreo y contexto (Fase 4C): salud del modelo, lectura temprana, rangos y reporte ejecutivo."""
+"""Monitoreo y contexto (Fase 4C): salud del modelo, lectura temprana, rangos y contexto."""
 
 import streamlit as st
 
@@ -13,12 +13,12 @@ client = get_client()
 
 @st.cache_data(ttl=600, show_spinner=False)
 def load(_client):
-    return _client.monitoreo(), _client.contexto(), _client.reporte()
+    return _client.monitoreo(), _client.contexto()
 
 
 try:
     with st.spinner("Cargando el monitoreo…"):
-        mon, ctx, report = load(client)
+        mon, ctx = load(client)
 except ApiError as exc:
     st.error(str(exc), icon=":material/cloud_off:")
     st.stop()
@@ -68,9 +68,4 @@ with t_contexto:
         plotly_figures(ctx["figuras"], key="contexto")
 
 st.markdown("#### Reporte ejecutivo")
-if report:
-    st.download_button("Descargar reporte ejecutivo (HTML)", report, file_name="reporte_ejecutivo.html",
-                       mime="text/html", icon=":material/download:")
-else:
-    st.caption("El reporte ejecutivo se genera con scripts/04c_monitoreo_y_planeacion/05_reporte_ejecutivo.py "
-               "cuando está la salud del modelo.")
+st.page_link("views/reporte.py", label="Generar un reporte ejecutivo", icon=":material/summarize:")

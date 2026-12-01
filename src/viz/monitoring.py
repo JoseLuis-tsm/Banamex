@@ -17,7 +17,7 @@ from src.monitoring.early import ABOVE, BELOW, IN_LINE, NOT_EVALUABLE
 from src.monitoring.health import MEASURES, NO_EVIDENCE, RETRAIN, REVIEW, STABLE
 from src.utils.charts import STRATEGY_COLORS, SURFACE, TEXT_PRIMARY, TEXT_SECONDARY, style
 from src.viz.glossary import define
-from src.viz.profile import NEUTRAL, RISK_COLORS, footer, wrap
+from src.viz.profile import NEUTRAL, RISK_COLORS, footer, message_figure, wrap
 
 # Mismos colores de estado que los niveles de riesgo (verde, amarillo, rojo) y gris sin evidencia.
 HEALTH_COLORS: Dict[str, str] = {STABLE: RISK_COLORS["Bajo"], REVIEW: RISK_COLORS["Medio"], RETRAIN: RISK_COLORS["Crítico"],
@@ -29,9 +29,11 @@ READING_COLORS: Dict[str, str] = {ABOVE: RISK_COLORS["Crítico"], IN_LINE: RISK_
                                   NO_EVIDENCE: NEUTRAL, NOT_EVALUABLE: NEUTRAL}
 # Etiqueta corta en las celdas de cada medida, para que quepan en un renglón.
 SHORT = {RETRAIN: "Reentrenar"}
+HEALTH_TITLE = "¿El modelo de impago sigue funcionando con las vintages nuevas?"
+CALIBRATION_TITLE = "¿La tasa de impago observada se parece a la estimada? (vintages ya maduras)"
 
 
-def health_table_chart(health: pd.DataFrame) -> go.Figure:
+def health_table_chart(health: pd.DataFrame, title: str = HEALTH_TITLE) -> go.Figure:
     """Tabla con color: por vintage, calibración, mezcla, perfiles raros y estado global."""
     cal = [f"{v:.3f} · {SHORT.get(s, s)}" if s != NO_EVIDENCE else s for v, s in zip(health["obs_pred"], health["estado_calibracion"])]
     mix = [f"{v:.3f} ({var}) · {SHORT.get(s, s)}" for v, var, s in zip(health["psi_max"], health["psi_variable"], health["estado_mezcla"])]
@@ -48,7 +50,7 @@ def health_table_chart(health: pd.DataFrame) -> go.Figure:
                 "fill_color": "#efeee9", "align": "left", "font": {"color": TEXT_PRIMARY, "size": 13}, "height": 34},
         cells={"values": columns, "fill_color": fill, "font": {"color": font, "size": 13}, "align": "left", "height": 30},
     ))
-    style(fig, "¿El modelo de impago sigue funcionando con las vintages nuevas?")
+    style(fig, title)
     fig.update_layout(height=240 + 32 * len(health), margin={"l": 10, "r": 10, "t": 70, "b": 150})
     return footer(fig, [wrap(define("salud_modelo"), 170), wrap(define("calibracion"), 170), wrap(define("cambio_mezcla"), 170),
                         wrap(define("perfiles_raros"), 170),
@@ -56,13 +58,17 @@ def health_table_chart(health: pd.DataFrame) -> go.Figure:
                         "solo se miden por mezcla y perfiles raros."], gap=20)
 
 
-def calibration_chart(by_strategy: pd.DataFrame, total: pd.DataFrame, thresholds: Dict) -> go.Figure:
+def calibration_chart(by_strategy: pd.DataFrame, total: pd.DataFrame, thresholds: Dict,
+                      title: str = CALIBRATION_TITLE) -> go.Figure:
     """Líneas: observado/predicho por vintage madura, total y por estrategia, con las bandas del semáforo.
 
     Parámetros:
         by_strategy: calibration_by_vintage(..., by="STRATEGY"); total: sin desglose.
         thresholds: bloque "monitoreo" de configs/config.json.
+    Sin vintages maduras que medir, devuelve una figura con el motivo.
     """
+    if total.empty:
+        return message_figure(title, "Sin evidencia suficiente: ninguna vintage posterior al entrenamiento llega a 6 meses.")
     fig = go.Figure()
     x_all = sorted(total["VINTAGE"].astype(str))
     (lo, hi), (rlo, rhi) = thresholds["obs_pred_estable"], thresholds["obs_pred_revisar"]
@@ -77,7 +83,7 @@ def calibration_chart(by_strategy: pd.DataFrame, total: pd.DataFrame, thresholds
                         hovertemplate=name + "<br>Vintage %{x}: observado/predicho %{y:.3f}<br>%{customdata[0]:,.0f} cuentas expuestas<extra></extra>")
     fig.update_xaxes(type="category", categoryorder="array", categoryarray=x_all)
     fig.update_layout(height=460)
-    style(fig, "¿La tasa de impago observada se parece a la estimada? (vintages ya maduras)", "Vintage", "Observado / predicho")
+    style(fig, title, "Vintage", "Observado / predicho")
     fig.update_layout(legend={"orientation": "h", "y": 1.0, "yanchor": "bottom", "x": 0})
     return footer(fig, [f"Banda verde: Estable ({lo:.2f} a {hi:.2f}). Bandas amarillas: Revisar ({rlo:.2f} a {rhi:.2f}). "
                         "Fuera de ellas: Reentrenar o activar reserva.",

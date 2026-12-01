@@ -28,7 +28,7 @@ def _button(at, label):
     return next(b for b in at.button if b.label == label)
 
 
-@pytest.mark.parametrize("page", [None, "views/perfil.py", "views/lote.py", "views/estrategias.py",
+@pytest.mark.parametrize("page", [None, "views/perfil.py", "views/lote.py", "views/reporte.py", "views/estrategias.py",
                                   "views/asistente.py", "views/monitoreo.py", "views/ayuda.py", "views/historico.py"])
 def test_cada_pagina_carga(page):
     _app(page)
@@ -57,3 +57,14 @@ def test_comparar_estrategias():
     at = _app("views/estrategias.py")
     _button(at, "Comparar").click().run()
     assert not at.exception and at.session_state["comparacion"]["estado"] == "ok"
+
+
+def test_reporte_del_lote_de_la_sesion():
+    at = _app("views/lote.py")
+    _button(at, "Probar con un ejemplo").click().run()
+    at.switch_page("views/reporte.py").run()
+    _button(at, "Generar reporte").click().run()
+    assert not at.exception
+    report = at.session_state["reporte"]
+    # Con los modelos reales hay reporte; en modo simulado, un error claro.
+    assert (report and report["html"].startswith(b"<!DOCTYPE html>")) or at.error[0].value.startswith("No se pudo generar el reporte")
