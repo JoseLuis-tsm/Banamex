@@ -6,7 +6,7 @@ Reglas para quien modifique el repositorio. Para instalar y usar el proyecto bas
 
 ## 1. Quién mantiene qué
 
-El proyecto tiene dos frentes que avanzan en paralelo y se comunican **solo por contratos** ([docs/contratos/](contratos/)). Cada frente decide dentro de lo suyo; lo que choque al unir los trabajos se resuelve en ese momento. Cada fase tiene un solo dueño (la 4 es la única compartida), y usar las salidas de una fase no da parte en ella.
+El proyecto tiene dos frentes que avanzan en paralelo y se comunican **solo por contratos** ([docs/contratos/](contratos/)). Cada frente decide dentro de lo suyo; lo que choque al unir los trabajos se resuelve en ese momento. El reparto es para no tropezarse, no una prohibición: cualquiera puede trabajar en lo de la otra persona si avisa y lo anota en la [bitácora](bitacora.md). Cada fase tiene un responsable, que decide sobre ella (la 4 es compartida).
 
 | Frente | Responsable | Carpetas |
 |---|---|---|
@@ -20,7 +20,7 @@ La evidencia es real (`evidence_mode = "real"` en `configs/config.json`). Los ej
 
 ## 2. Flujo de trabajo en git
 
-1. Antes de empezar: `git switch main` y `git pull`.
+1. Antes de empezar: `git switch main`, `git pull` y anotar la tarea en la [bitácora](bitacora.md).
 2. Una rama por tarea o fase, con el nombre de quien la hace: `git switch -c luis/fase-1-datos`.
 3. Un commit por tarea terminada, en español e imperativo (`Agrega validación del contrato de datos`). Antes de cada commit:
    - el cambio pasa la **revisión de cambios** ([PLAN.md](../PLAN.md) §2): claro, documentado, sencillo, ordenado, probado y consistente;

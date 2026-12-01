@@ -37,7 +37,7 @@
 - La 4B y la 4C se hacen **antes** que la 4: dejan en `src/` las gráficas, exportaciones y cálculos que la app y la API van a importar.
 
 - **Reparto:** Luis, Fases 0 a 4C; Ernesto, de la Fase 5 en adelante; la Fase 4 es de ambos (la hizo Ernesto). La evidencia ya es real (`evidence_mode = "real"`); los ejemplos de `data/mock/` siguen disponibles con `"mock"`.
-- Los dos frentes se comunican por los contratos de `docs/contratos/`: [evidencia.md](docs/contratos/evidencia.md) (catálogo C1–C7 y formato del paquete) y [chat.md](docs/contratos/chat.md). Cada quien decide dentro de su frente; lo que choque al unir los trabajos se resuelve en ese momento.
+- Los dos frentes se comunican por los contratos de `docs/contratos/`: [evidencia.md](docs/contratos/evidencia.md) (catálogo C1–C7 y formato del paquete) y [chat.md](docs/contratos/chat.md). Cada quien decide dentro de su frente, cualquiera puede ayudar en el otro y lo que se trabaja se anota en la [bitácora](docs/bitacora.md); lo que choque al unir los trabajos se resuelve en ese momento.
 
 ---
 
@@ -509,7 +509,7 @@ Objetivo: comprobar que todo cumple los criterios de aceptación y dejarlo docum
 |---|---|---|
 | Datos | El CSV se valida con errores legibles y ningún archivo inválido llega a los modelos | ✅ validador con pruebas (Fase 1); falta probarlo desde la app (Fase 6) |
 | S1 y S2 | El MAE ponderado de S1 es al menos 10% menor que el de la línea base en prueba; S2 es exactamente cuentas planeadas × S1 | ❌ en S1: el XGBoost no lo cumplió y se publicó la línea base simple (decisión de Luis) · ✅ en S2 |
-| S3 | No peor que el GLM (log loss y AUC); razón observado/predicho entre 0.95 y 1.05; tasa observada creciente por nivel de riesgo | ✅ AUC 0.6462 vs. 0.6454; obs/pred 1.012. La propuesta pedía superar a la línea base en AUC, KS y Gini: supera a la base simple en las tres y al GLM en AUC y Gini, no en KS (0.2117 vs. 0.2146) |
+| S3 | No peor que el GLM (log loss y AUC); razón observado/predicho entre 0.95 y 1.05; tasa observada creciente por nivel de riesgo | ✅ AUC 0.6462 vs. 0.6454; obs/pred 1.012. La propuesta pedía superar a la línea base en AUC, KS y Gini: supera a la base simple en las tres y al GLM en AUC y Gini, no en KS (0.2117 vs. 0.2146; desviación aceptada por Luis) |
 | S4 | Acuerdo de signo de al menos 70% entre los dos métodos; solo sugiere cuando el intervalo excluye cero y ambos coinciden | ✅ 98.9% |
 | Consistencia | Las reglas se cumplen en el 100% de las filas de prueba | ✅ 12 de 12 reglas |
 | Explicabilidad | La suma de contribuciones coincide con la predicción (tolerancia 0.0001) en los tres niveles | ✅ S1 y S3 |

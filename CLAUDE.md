@@ -7,6 +7,7 @@
 > - Propuesta original: `docs/Propuesta_Tecnica.pdf`
 > - Diccionario de variables: `data/contracts/diccionario_variables.csv`
 > - Contratos entre frentes: `docs/contratos/`
+> - Qué está trabajando cada quién: `docs/bitacora.md`
 > - Decisiones por fase, con su evidencia: `docs/datos_fase1.md`, `docs/fichas/`, `docs/consistencia_fase3.md`
 >
 > Si algo de este archivo contradice la propuesta, avísame antes de decidir por tu cuenta.
@@ -38,20 +39,20 @@ Los modelos se entrenan **una sola vez, fuera de línea**, con las vintages 2024
 
 Dos personas trabajan **en paralelo** en el mismo repo:
 
-| Persona | Frente | Carpetas propias |
+| Persona | Frente | Carpetas que atiende |
 |---|---|---|
 | **Luis** | Fases 0 a 4C: datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, monitoreo y planeación | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `04c_monitoreo_y_planeacion`; `src/data` (salvo `profiles.py` y `upload.py`), `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `monitoring`; `data/contracts`; `models/` |
 | **Ernesto** | De la Fase 5 en adelante: evidencia (C1–C7), RAG, agente (clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación) y cierre (Fase 6). También la inferencia que usan la API y la app (`src/serving`) | `scripts/05a_evidencia`, `05b_asistente`, `06_cierre`; `src/evidence`, `assistant`, `rag`, `serving`, y `profiles.py` y `upload.py` de `src/data`; `data/mock`, `eval`, `knowledge`, `chroma` |
 | **Ambos** | App y API (Fase 4, hechas por Ernesto), contratos, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `docs/`, `README.md`, `CLAUDE.md`, `PLAN.md`, `requirements/`, `configs/`, `tests/` (los de contrato) |
 
-Reglas del reparto:
+El reparto sirve para **no tropezarse**, no es una prohibición: cualquiera puede trabajar en lo de la otra persona si hace falta.
 
-- **Al iniciar una sesión, si no sabes con quién hablas, pregunta** si es Luis o Ernesto, y trabaja solo en el frente de esa persona.
-- **Cada fase tiene un solo dueño: quien la tiene en la tabla.** Las Fases 0 a 4C y la 2B son **solo de Luis** (la 4C la definió y la trabajó Luis); de la 5 en adelante, **solo de Ernesto**. Únicamente la Fase 4 y lo que está en la fila "Ambos" es compartido.
-- **Usar una salida no da parte en ella.** Que la app, la evidencia o el asistente lean las salidas de una fase no hace dueña de esa fase a la otra persona, ni le da voto sobre sus cálculos, umbrales, reglas o alcance.
-- **Antes de escribir "por acordar con", "ambos" o "[L+E]", revisa la tabla.** Si el tema está en las carpetas de una sola persona, decide esa persona y la otra no se menciona. Si una fase de uno necesita trabajo en carpetas del otro, se escribe como tarea de quien tiene la carpeta, no como acuerdo.
-- **No edites las carpetas propias de la otra persona.** Si tu tarea lo necesita, propón el cambio y dime a quién hay que pedírselo.
-- **Cada persona decide sola dentro de su frente.** No mandes a revisión de la otra persona las decisiones de un frente. Se dividieron la carga para trabajar en paralelo, y lo que choque al unir los trabajos se resuelve en ese momento.
+- **Al iniciar una sesión, si no sabes con quién hablas, pregunta** si es Luis o Ernesto, y lee `docs/bitacora.md` para saber qué está en curso.
+- **Bitácora (`docs/bitacora.md`):** antes de empezar una tarea, anota quién, qué, dónde y en qué rama; al terminar, actualízala. Si alguien ya trabaja en esos archivos, avísame antes de tocarlos.
+- **Cada fase tiene un responsable, el de la tabla:** 0 a 4C y 2B, Luis (la 4C la definió y la trabajó Luis); de la 5 en adelante, Ernesto. La Fase 4 y la fila "Ambos" son compartidas. Ser responsable es decidir cálculos, umbrales, reglas y alcance de esa fase; no impide que la otra persona ayude.
+- **Trabajar en algo de la otra persona:** se puede cuando me lo indiquen o la tarea lo necesite. Dime antes qué vas a tocar, cambia solo lo necesario, sin revertir ni redefinir sus decisiones, y anótalo en la bitácora.
+- **No repartas ni inventes acuerdos.** Antes de escribir "por acordar con", "ambos" o "[L+E]", revisa la tabla. Que una parte lea las salidas de otra fase no la hace responsable de esa fase.
+- **Cada persona decide sola dentro de su frente.** No mandes a revisión de la otra persona las decisiones de un frente; lo que choque al unir los trabajos se resuelve en ese momento.
 - Los dos frentes se hablan **solo por contratos** (`docs/contratos/`): el formato del paquete de evidencia y el del servicio de chat. Si una decisión de tu frente cambia lo que el contrato describe, actualiza el contrato y avísame en una línea qué cambió.
 - La evidencia es real (`evidence_mode = "real"` en `configs/config.json`). Los **ejemplos simulados** (`data/mock/`) siguen disponibles con `evidence_mode = "mock"`.
 
@@ -342,6 +343,7 @@ Cada decisión tiene su evidencia en el documento que se indica.
 **Modelos** (`docs/fichas/`)
 - S1 publicado = línea base simple (producto × score), porque el XGBoost no cumplió el criterio. El XGBoost queda guardado como registro.
 - S3 publicado = XGBoost con calibración Platt. Los umbrales de riesgo son percentiles de la tasa predicha en entrenamiento (desviación aprobada, §7).
+- **KS de S3:** la propuesta pedía superar a la línea base en AUC, KS y Gini. S3 supera a la base simple en las tres y al GLM en AUC y Gini, no en KS (0.2117 contra 0.2146, en prueba). Luis acepta la desviación: el criterio es el de §7 y no se reentrena, porque sería elegir mirando la prueba (`docs/fichas/ficha_s3.md`).
 - **Reservas:** los GLM de S1 (Gamma) y S3 (binomial) se guardan como modelos de reserva de emergencia: `rol: "reserva"` en su `metadata.json`, sin publicar. Los principales son los publicados; una reserva se activa apuntando `actual.json` a su versión.
 - **Reservas interpretables de S3** (Fase 2B): XGBoost aditivo (`s3-20084df2ad`, curva exacta por variable) y scorecard (`s3-d790376f20`, tabla de puntos). Van antes que el GLM binomial, que queda como reserva de emergencia. Se eligieron y midieron solo en validación; su prueba se hará una vez, con los datos reales. SHAP sirve con el aditivo, no con el scorecard ni el GLM.
 
