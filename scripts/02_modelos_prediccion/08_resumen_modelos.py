@@ -217,7 +217,7 @@ def reserves_section(reserves: List[dict], cmp: pd.DataFrame) -> str:
         "usó una vez, y las reservas interpretables no se midieron en él. Su evaluación en prueba se hará una sola vez, con los datos reales.\n\n"
         + md_table(pd.DataFrame(rows), {}) + "\n\n"
         "Para activar una, apunta `models/s3/actual.json` a su versión (`\"version\"` y `\"ruta\"`). Con el XGBoost aditivo todo lo demás funciona igual. "
-        "El scorecard y el GLM dan las tasas, pero no las gráficas SHAP de la interfaz, que son de un XGBoost. Después de activar una reserva hay que volver "
+        "El scorecard y el GLM dan las tasas, pero no la explicación de la interfaz ni la del asistente (C1): son SHAP, propias de un XGBoost. Después de activar una reserva hay que volver "
         "a correr la Fase 3 y la 4C, porque sus umbrales de riesgo y su monitoreo son propios.\n\n"
     )
 
