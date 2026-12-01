@@ -7,7 +7,6 @@
 > - Propuesta original: `docs/Propuesta_Tecnica.pdf`
 > - Diccionario de variables: `data/contracts/diccionario_variables.csv`
 > - Contratos entre frentes: `docs/contratos/`
-> - Qué está trabajando cada quién: `docs/bitacora.md`
 > - Decisiones por fase, con su evidencia: `docs/datos_fase1.md`, `docs/fichas/`, `docs/consistencia_fase3.md`
 >
 > Si algo de este archivo contradice la propuesta, avísame antes de decidir por tu cuenta.
@@ -47,10 +46,9 @@ Dos personas trabajan **en paralelo** en el mismo repo:
 
 El reparto sirve para **no tropezarse**, no es una prohibición: cualquiera puede trabajar en lo de la otra persona si hace falta.
 
-- **Al iniciar una sesión, si no sabes con quién hablas, pregunta** si es Luis o Ernesto, y lee `docs/bitacora.md` para saber qué está en curso.
-- **Bitácora (`docs/bitacora.md`):** antes de empezar una tarea, anota quién, qué, dónde y en qué rama; al terminar, actualízala. Si alguien ya trabaja en esos archivos, avísame antes de tocarlos.
+- **Al iniciar una sesión, si no sabes con quién hablas, pregunta** si es Luis o Ernesto.
 - **Cada fase tiene un responsable, el de la tabla:** 0 a 4C y 2B, Luis (la 4C la definió y la trabajó Luis); de la 5 en adelante, Ernesto. La Fase 4 y la fila "Ambos" son compartidas. Ser responsable es decidir cálculos, umbrales, reglas y alcance de esa fase; no impide que la otra persona ayude.
-- **Trabajar en algo de la otra persona:** se puede cuando me lo indiquen o la tarea lo necesite. Dime antes qué vas a tocar, cambia solo lo necesario, sin revertir ni redefinir sus decisiones, y anótalo en la bitácora.
+- **Trabajar en algo de la otra persona:** se puede cuando me lo indiquen o la tarea lo necesite. Dime antes qué vas a tocar, cambia solo lo necesario, sin revertir ni redefinir sus decisiones, y refléjalo en `PLAN.md`, que es donde se ve qué hizo cada quién.
 - **No repartas ni inventes acuerdos.** Antes de escribir "por acordar con", "ambos" o "[L+E]", revisa la tabla. Que una parte lea las salidas de otra fase no la hace responsable de esa fase.
 - **Cada persona decide sola dentro de su frente.** No mandes a revisión de la otra persona las decisiones de un frente; lo que choque al unir los trabajos se resuelve en ese momento.
 - Los dos frentes se hablan **solo por contratos** (`docs/contratos/`): el formato del paquete de evidencia y el del servicio de chat. Si una decisión de tu frente cambia lo que el contrato describe, actualiza el contrato y avísame en una línea qué cambió.

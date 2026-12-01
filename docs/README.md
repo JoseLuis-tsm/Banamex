@@ -9,7 +9,6 @@
 | [contratos/evidencia.md](contratos/evidencia.md) · [contratos/chat.md](contratos/chat.md) | Formatos acordados entre el motor de datos y el asistente: el paquete de evidencia y el servicio de chat |
 | [guia_instalacion.md](guia_instalacion.md) · [manual_usuario.md](manual_usuario.md) | Cómo instalar y levantar la API y la interfaz, y cómo usarla |
 | [revision_seguridad.md](revision_seguridad.md) · [prueba_usabilidad.md](prueba_usabilidad.md) | Revisión de seguridad y protocolo de la prueba con personas |
-| [bitacora.md](bitacora.md) | Qué está trabajando cada quién y en qué rama |
 | [contribuir.md](contribuir.md) | Cómo trabaja el equipo: reparto, flujo de git y convenciones |
 | [Propuesta_Tecnica.pdf](Propuesta_Tecnica.pdf) | La propuesta técnica original del reto |
 
