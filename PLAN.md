@@ -320,16 +320,16 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
     - El glosario suma «Rango de la estimación».
     - Gráfica: `graficas/rangos.html`.
     - La corrida completa tarda varios minutos: un ajuste de S3 por réplica.
-- [x] **`05_reporte_ejecutivo.py`** — `src/viz/report.py`: un HTML de una página para la gerencia.
-  - Contenido: conteos por nivel de riesgo, alertas, mapa de calor, comparación de estrategias, semáforo de salud y lectura temprana.
+- [x] **`05_reporte_ejecutivo.py`** — `src/viz/report.py` (cifras y frases), `report_charts.py` (gráficas), `report_page.py` (página) y `src/export/report.py` (fuentes): un HTML de una página para la gerencia.
+  - Contenido: portada, cifras clave, lo que hay que saber, crédito (mapa y desgloses), riesgo, perfiles por revisar, comparación de estrategias, salud del modelo, lectura temprana y alcance.
   - Reusa las funciones de la 4B y de esta fase; no calcula nada nuevo.
   - Listo cuando: el lote de prueba produce el reporte y todas sus cifras coinciden con las de sus fuentes.
-  - *Resultado:* `reporte_ejecutivo.html`, con 7 tarjetas y 6 gráficas.
-    - Tarjetas: 19,235 perfiles; crédito total esperado de 18,905,944,706; tasa del lote de 8.7%, que describe el 89% de las cuentas; 1,893 alertas; 92 de 223 perfiles con estrategia sugerida; salud del modelo; lectura temprana.
+  - *Resultado:* `reporte_ejecutivo.html`, con 7 tarjetas y 7 secciones. La interfaz genera el mismo reporte con el lote que cargue el usuario (página Reporte, `GET /lote/{id}/reporte`).
+    - Tarjetas: 19,235 perfiles; crédito total esperado de 18,905,944,706; tasa del lote de 8.7%, que describe el 89% de las cuentas; 1,893 alertas; 92 de 222 perfiles de comparación del lote con estrategia sugerida; salud del modelo; lectura temprana.
     - Las 7 comprobaciones contra las fuentes pasan.
     - La tarjeta de salud dice qué modelo se monitoreó (el publicado) y hasta qué vintage se entrenó; lo toma de `salud_modelo.csv`.
     - Si falta el monitoreo o la lectura temprana, el reporte sale sin esa parte y dice por qué.
-    - `save_html_page` acepta un encabezado opcional (`intro_html`).
+    - Sin cuentas planeadas, las cifras que dependen de ellas salen «Sin dato», nunca en cero. Con el modelo en «Revisar» o «Reentrenar», el reporte abre con un aviso.
 
 **Listo cuando (fase):** las funciones viven en `src/` con pruebas, cada script corre completo y pasa la revisión de cambios, y ninguna salida muestra un valor sin respaldo: lo que no se puede estimar sale con estado y motivo.
 

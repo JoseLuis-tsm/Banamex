@@ -1,8 +1,8 @@
 """Interfaz de Streamlit: navegación por páginas (app/views/) para personal sin formación técnica.
 
 Páginas:
-    Inicio · Evaluar un perfil · Evaluar un lote · Comparar estrategias · Preguntar al asistente ·
-    Ayuda y glosario · Histórico (avanzado).
+    Inicio · Evaluar un perfil · Evaluar un lote · Reporte ejecutivo · Comparar estrategias ·
+    Preguntar al asistente · Monitoreo · Ayuda y glosario · Histórico (avanzado).
 
 Cómo correrla (desde la raíz del repo, con la API ya levantada):
     python scripts/04_app_api/run_app.py
@@ -41,6 +41,7 @@ pages = [
     st.Page("views/inicio.py", title="Inicio", icon=":material/home:", default=True),
     st.Page("views/perfil.py", title="Evaluar un perfil", icon=":material/calculate:"),
     st.Page("views/lote.py", title="Evaluar un lote", icon=":material/upload_file:"),
+    st.Page("views/reporte.py", title="Reporte", icon=":material/summarize:"),
     st.Page("views/estrategias.py", title="Comparar estrategias", icon=":material/compare_arrows:"),
     st.Page("views/asistente.py", title="Asistente", icon=":material/forum:"),
     st.Page("views/monitoreo.py", title="Monitoreo", icon=":material/monitor_heart:"),

@@ -22,7 +22,7 @@ Además:
 - **Planea colocaciones:** compara escenarios de cartera (cuánto crédito y cuánto impago implica cada mezcla de perfiles).
 - **Lee temprano** las vintages que aún no cumplen 6 meses, contra lo habitual a su misma edad.
 - **Muestra la incertidumbre:** un rango para cada línea y cada tasa.
-- **Exporta** a CSV y genera un **reporte ejecutivo** de una página.
+- **Exporta** a CSV y genera un **reporte ejecutivo** de una página, desde la interfaz o por script.
 - **Responde preguntas en lenguaje natural** con un asistente local que solo redacta sobre cifras ya calculadas y que, si no tiene certeza, dice que no puede responder y por qué.
 
 **Lo que no hace:** no aprueba ni rechaza créditos, no predice el comportamiento de un cliente individual, no afirma causas y no inventa cifras: lo que no tiene respaldo suficiente se muestra con su motivo en lugar de un valor.

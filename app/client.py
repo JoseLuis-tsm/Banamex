@@ -102,9 +102,16 @@ class ApiClient:
     def monitoreo(self) -> Dict[str, Any]:
         return self._ok("GET", "/monitoreo")
 
-    def reporte(self) -> Optional[bytes]:
-        status, body = self._request("GET", "/monitoreo/reporte")
-        return (body if isinstance(body, bytes) else str(body).encode("utf-8")) if status == 200 else None
+    def reporte(self, lote_id: Optional[str] = None, titulo: Optional[str] = None) -> bytes:
+        """Reporte ejecutivo (HTML) del lote de la sesión, o del lote de prueba si no se da lote_id."""
+        if lote_id is None:
+            status, body = self._request("GET", "/monitoreo/reporte")
+        else:
+            status, body = self._request("GET", f"/lote/{lote_id}/reporte", params={"titulo": titulo} if titulo else None)
+        if status != 200:
+            detail = body.get("detalle") or body.get("detail") if isinstance(body, dict) else None
+            raise ApiError(f"No se pudo generar el reporte: {detail or f'error {status}'}")
+        return body if isinstance(body, bytes) else str(body).encode("utf-8")
 
     def dominio(self) -> Dict[str, Any]:
         return self._ok("GET", "/dominio")
