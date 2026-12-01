@@ -1,6 +1,6 @@
 # Contrato: paquete de evidencia
 
-> **Estado:** en uso por los dos frentes. Cambiarlo requiere acuerdo de ambos.
+> **Estado:** en uso por los dos frentes. Cada frente decide lo suyo: si un cambio altera lo que aquí se describe, actualiza este documento y avisa al otro (CLAUDE.md §2).
 > **Lado que produce:** frente del asistente (Ernesto): C1 a C6 en `src/evidence/`, sobre las salidas de las Fases 1 a 4C (Luis), y C7 con el RAG (`src/rag/`).
 > **Lado que consume:** el asistente (Ernesto, `src/assistant/`).
 > **Validador:** `src.evidence.validate_evidence(paquete)` devuelve la lista de errores (vacía si cumple).

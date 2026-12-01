@@ -222,6 +222,18 @@ def reserves_section(reserves: List[dict], cmp: pd.DataFrame) -> str:
     )
 
 
+def proposal_note(cmp: pd.DataFrame) -> str:
+    """En qué métricas de discriminación supera el XGBoost a cada línea base, en prueba."""
+    total = cmp[(cmp["conjunto"] == TEST) & (cmp["desglose"] == "Total")].set_index("modelo")
+    notes = []
+    for base in ("Base simple (score × producto)", GLM_NAME):
+        parts = [f"{name} {total.at['XGBoost calibrado', col]:.4f} vs. {total.at[base, col]:.4f} "
+                 + ("(supera)" if total.at["XGBoost calibrado", col] > total.at[base, col] else "(**no supera**)")
+                 for name, col in (("AUC", "auc"), ("KS", "ks"), ("Gini", "gini"))]
+        notes.append(f"contra {base}: " + ", ".join(parts))
+    return "En prueba, " + "; ".join(notes) + "."
+
+
 def ficha_s3(meta: dict, published: bool, cmp: pd.DataFrame, reserves: List[dict] = ()) -> str:
     """Ficha de S3 en markdown, con sus reservas."""
     keep = cmp["modelo"] != "XGBoost sin calibrar"
@@ -251,6 +263,9 @@ def ficha_s3(meta: dict, published: bool, cmp: pd.DataFrame, reserves: List[dict
         "## Limitaciones\n\n"
         "- DARIA 1.6 solo aparece en validación y prueba: sus métricas miden extrapolación. DARIA 2.0 no es evaluable en riesgo (solo MOB 0 y 1).\n"
         "- La mejora sobre el GLM es pequeña; el poder discriminante (AUC) es moderado en todos los modelos de la base sintética.\n"
+        "- **Criterio de la propuesta:** pedía superar a la línea base en AUC, KS y Gini; el criterio aplicado es el de arriba (CLAUDE.md §7). " + proposal_note(cmp) + "\n"
+        "- **Rango de edad:** es una variable demográfica y entra al modelo (ordinal, 1 a 3). Su desempeño por grupo está en la tabla de arriba. Antes de cualquier uso real hay que confirmar con la normativa aplicable que se puede usar.\n"
+        "- **Pérdida bruta y neta (GCL, NCL):** la propuesta las deja para una segunda etapa. Esta versión no las predice.\n"
         "- Los umbrales de riesgo se calculan aquí para el criterio de publicación; la Fase 3 los usa en las reglas de consistencia.\n"
         "- La herramienta no aprueba ni rechaza créditos: un riesgo Crítico solo genera una alerta de revisión. No afirma causalidad.\n"
     )

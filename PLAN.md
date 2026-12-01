@@ -411,7 +411,8 @@ Objetivo: una interfaz usable por personal sin formación técnica, con servicio
   - *Avance (Ernesto):* hecha con páginas (Inicio, Evaluar un perfil, Evaluar un lote, Comparar estrategias, Asistente, Monitoreo, Ayuda, Histórico) y barra de navegación arriba. En modo real usa las piezas de la 4B y la 4C tal cual (`src/serving/figures.py` las arma con `src/viz/`, `src/export/`, `src/explain/profile.py` y `src/strategy/portfolio.py`): ficha del perfil, conteos, alertas y mapa de calor del lote, las tres exportaciones para personas, planeador de colocación, salud del modelo, lectura temprana, rangos, contexto y reporte ejecutivo. `app/charts.py` queda como respaldo del modo simulado y para las gráficas del asistente.
 - [x] **4.5 Usabilidad:** cada término técnico (Over30, MOB, vintage, SHAP) tiene una definición breve al pasar el cursor; cada resultado trae una frase de lectura en español generada por plantilla; los niveles de riesgo y de confianza se muestran con **color y con texto**; la vista simple es la predeterminada y la avanzada es opcional; plantilla de CSV descargable; el chat ofrece preguntas de ejemplo como botones.
 - [x] **4.6 Seguridad y privacidad:** ejecución local sin llamadas externas; solo la interfaz queda expuesta, en localhost; los registros no guardan el contenido de los lotes; el rango de edad se documenta como variable demográfica y se reporta el desempeño por grupo.
-  - *Avance (Ernesto):* API y app solo en 127.0.0.1 (los lanzadores rechazan otros hosts); ver `docs/revision_seguridad.md`. Falta el desempeño por rango de edad.
+  - *Avance (Ernesto):* API y app solo en 127.0.0.1 (los lanzadores rechazan otros hosts); ver `docs/revision_seguridad.md`.
+  - *Hecho (Luis):* el desempeño de S3 por rango de edad y el uso de la edad como variable demográfica están en `docs/fichas/ficha_s3.md`.
 - [x] **4.7 Pruebas de contrato (`tests/`):** cada servicio responde con el formato de 4.1 y la app funciona contra la API simulada.
 - [x] **`scripts/04_app_api/run_api.py` y `run_app.py`:** lanzadores de una línea, con instrucciones en el README. Si hace falta una librería mínima para correr o probar la API (servidor, cliente HTTP), **pregúntame antes**.
 
@@ -434,7 +435,7 @@ Objetivo: que cada consulta C1–C6 tenga una función determinista que devuelva
   - Hace: genera ejemplos reales de C1–C6 y compara su estructura con `data/mock/`, para que los ejemplos simulados no se desalineen del formato real.
   - Entra → sale: evidencia real → informe de diferencias de formato.
   - Listo cuando: cualquier diferencia de formato queda reportada; luego `evidence_mode` puede pasar a `"real"`.
-- [ ] **Por acordar con Ernesto:** si el asistente debe responder también sobre lo de la Fase 4C (salud del modelo, escenarios de colocación, lectura temprana). Haría falta sumar consultas al catálogo del contrato.
+- [ ] **Opcional (Ernesto, asistente):** responder también sobre las salidas de la Fase 4C, que es de Luis (salud del modelo, escenarios de colocación, lectura temprana). Haría falta sumar consultas al catálogo del contrato; no cambia nada de la 4C ni bloquea el cierre.
 
 **Listo cuando (fase):** C1–C6 devuelven evidencia real conforme al contrato, de forma determinista, con función, parámetros y versiones, y con pruebas.
 
@@ -508,7 +509,7 @@ Objetivo: comprobar que todo cumple los criterios de aceptación y dejarlo docum
 |---|---|---|
 | Datos | El CSV se valida con errores legibles y ningún archivo inválido llega a los modelos | ✅ validador con pruebas (Fase 1); falta probarlo desde la app (Fase 6) |
 | S1 y S2 | El MAE ponderado de S1 es al menos 10% menor que el de la línea base en prueba; S2 es exactamente cuentas planeadas × S1 | ❌ en S1: el XGBoost no lo cumplió y se publicó la línea base simple (decisión de Luis) · ✅ en S2 |
-| S3 | No peor que el GLM (log loss y AUC); razón observado/predicho entre 0.95 y 1.05; tasa observada creciente por nivel de riesgo | ✅ AUC 0.6462 vs. 0.6454; obs/pred 1.012 |
+| S3 | No peor que el GLM (log loss y AUC); razón observado/predicho entre 0.95 y 1.05; tasa observada creciente por nivel de riesgo | ✅ AUC 0.6462 vs. 0.6454; obs/pred 1.012. La propuesta pedía superar a la línea base en AUC, KS y Gini: supera a la base simple en las tres y al GLM en AUC y Gini, no en KS (0.2117 vs. 0.2146) |
 | S4 | Acuerdo de signo de al menos 70% entre los dos métodos; solo sugiere cuando el intervalo excluye cero y ambos coinciden | ✅ 98.9% |
 | Consistencia | Las reglas se cumplen en el 100% de las filas de prueba | ✅ 12 de 12 reglas |
 | Explicabilidad | La suma de contribuciones coincide con la predicción (tolerancia 0.0001) en los tres niveles | ✅ S1 y S3 |

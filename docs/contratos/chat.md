@@ -1,6 +1,6 @@
 # Contrato: servicio de chat
 
-> **Estado:** en uso por los dos frentes. Cambiarlo requiere acuerdo de ambos.
+> **Estado:** en uso por los dos frentes. Cada frente decide lo suyo: si un cambio altera lo que aquí se describe, actualiza este documento y avisa al otro (CLAUDE.md §2).
 > **Lado que implementa:** Ernesto (`src/assistant/chat.py`, Fase 5B). **Lados que lo usan:** la API (`api/`) y la app (`app/`), Fase 4.
 > **Depende de:** [evidencia.md](evidencia.md) (formato del paquete de evidencia).
 

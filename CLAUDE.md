@@ -47,6 +47,9 @@ Dos personas trabajan **en paralelo** en el mismo repo:
 Reglas del reparto:
 
 - **Al iniciar una sesión, si no sabes con quién hablas, pregunta** si es Luis o Ernesto, y trabaja solo en el frente de esa persona.
+- **Cada fase tiene un solo dueño: quien la tiene en la tabla.** Las Fases 0 a 4C y la 2B son **solo de Luis** (la 4C la definió y la trabajó Luis); de la 5 en adelante, **solo de Ernesto**. Únicamente la Fase 4 y lo que está en la fila "Ambos" es compartido.
+- **Usar una salida no da parte en ella.** Que la app, la evidencia o el asistente lean las salidas de una fase no hace dueña de esa fase a la otra persona, ni le da voto sobre sus cálculos, umbrales, reglas o alcance.
+- **Antes de escribir "por acordar con", "ambos" o "[L+E]", revisa la tabla.** Si el tema está en las carpetas de una sola persona, decide esa persona y la otra no se menciona. Si una fase de uno necesita trabajo en carpetas del otro, se escribe como tarea de quien tiene la carpeta, no como acuerdo.
 - **No edites las carpetas propias de la otra persona.** Si tu tarea lo necesita, propón el cambio y dime a quién hay que pedírselo.
 - **Cada persona decide sola dentro de su frente.** No mandes a revisión de la otra persona las decisiones de un frente. Se dividieron la carga para trabajar en paralelo, y lo que choque al unir los trabajos se resuelve en ese momento.
 - Los dos frentes se hablan **solo por contratos** (`docs/contratos/`): el formato del paquete de evidencia y el del servicio de chat. Si una decisión de tu frente cambia lo que el contrato describe, actualiza el contrato y avísame en una línea qué cambió.

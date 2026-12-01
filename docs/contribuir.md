@@ -6,7 +6,7 @@ Reglas para quien modifique el repositorio. Para instalar y usar el proyecto bas
 
 ## 1. Quién mantiene qué
 
-El proyecto tiene dos frentes que avanzan en paralelo y se comunican **solo por contratos** ([docs/contratos/](contratos/)). Cada frente decide dentro de lo suyo; lo que choque al unir los trabajos se resuelve en ese momento.
+El proyecto tiene dos frentes que avanzan en paralelo y se comunican **solo por contratos** ([docs/contratos/](contratos/)). Cada frente decide dentro de lo suyo; lo que choque al unir los trabajos se resuelve en ese momento. Cada fase tiene un solo dueño (la 4 es la única compartida), y usar las salidas de una fase no da parte en ella.
 
 | Frente | Responsable | Carpetas |
 |---|---|---|
