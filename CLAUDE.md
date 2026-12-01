@@ -61,7 +61,7 @@ Reglas del reparto:
   - Fase 3 (S4, consistencia y explicabilidad) terminada y revisada.
   - Fase 4B (interpretabilidad y exportación) terminada: gráficas interactivas para no especialistas y exportaciones CSV.
   - Fase 4C (monitoreo, planeación de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo) terminada.
-  - Fase 2B (reservas interpretables de S3) por hacer.
+  - Fase 2B (reservas interpretables de S3: XGBoost aditivo y scorecard) terminada.
 - **Ernesto:**
   - Fase 5B (agente y RAG) terminada con evidencia real: el asistente cumple los criterios con `llama3.1:8b` y los modelos publicados, y dibuja gráficas con las cifras del paquete.
   - Fase 4 (API y app) en modo real, con las gráficas, exportaciones, planeador y monitoreo de la 4B y la 4C integrados (`src/serving/figures.py`).
@@ -175,7 +175,7 @@ Las columnas de **resultado** solo construyen objetivos; **nunca son variables d
 
 El validador devuelve un reporte legible: qué falló, en qué fila y qué hacer. Sale con código de error si hay fallas bloqueantes.
 
-- *Bloquean la carga:* llave repetida; columna faltante; valor nulo en una columna del contrato; categoría fuera de catálogo; estrategia que no corresponde a su vintage; MOB mayor al posible para su vintage; valor fuera del rango del diccionario; `NCLAMTS ≠ GCLAMTS − RECOVERYAMTS`; `EXPENSES_TOTAL ≠ ACQ + VAR + FIX`; `EXPENSES_ACQ ≠ 0` con MOB ≠ 0. (Las igualdades se comparan con una tolerancia numérica pequeña.)
+- *Bloquean la carga:* llave repetida; columna faltante o repetida; archivo sin filas; vintage con un mes que no existe; valor nulo en una columna del contrato; categoría fuera de catálogo; estrategia que no corresponde a su vintage; MOB mayor al posible para su vintage; valor fuera del rango del diccionario; `NCLAMTS ≠ GCLAMTS − RECOVERYAMTS`; `EXPENSES_TOTAL ≠ ACQ + VAR + FIX`; `EXPENSES_ACQ ≠ 0` con MOB ≠ 0. (Las igualdades se comparan con una tolerancia numérica pequeña.)
 - *Solo avisan:* `OVER30ACCTS > ENRACCTS`; una columna acumulada (`OVER30ACCTS`, `REVENUE`) que baja al subir el MOB dentro de una cohorte; columnas no declaradas en el diccionario (se descartan).
 
 **Detalle del diccionario:** dos valores de catálogo traen un espacio al final (`"Brands-NonPayroll-OffUs&LE "` y `"AAC Off Us Non-Payroll "`), y los datos también. Al cargar se aplica `.str.strip()` a todas las dimensiones, y `src/data/catalog.py` guarda los valores sin espacios.
@@ -340,6 +340,7 @@ Cada decisión tiene su evidencia en el documento que se indica.
 - S1 publicado = línea base simple (producto × score), porque el XGBoost no cumplió el criterio. El XGBoost queda guardado como registro.
 - S3 publicado = XGBoost con calibración Platt. Los umbrales de riesgo son percentiles de la tasa predicha en entrenamiento (desviación aprobada, §7).
 - **Reservas:** los GLM de S1 (Gamma) y S3 (binomial) se guardan como modelos de reserva de emergencia: `rol: "reserva"` en su `metadata.json`, sin publicar. Los principales son los publicados; una reserva se activa apuntando `actual.json` a su versión.
+- **Reservas interpretables de S3** (Fase 2B): XGBoost aditivo (`s3-20084df2ad`, curva exacta por variable) y scorecard (`s3-d790376f20`, tabla de puntos). Van antes que el GLM binomial, que queda como reserva de emergencia. Se eligieron y midieron solo en validación; su prueba se hará una vez, con los datos reales. SHAP sirve con el aditivo, no con el scorecard ni el GLM.
 
 **Estrategia y consistencia** (`docs/consistencia_fase3.md`)
 - S4 compara r.Reca champ contra DARIA 1.6 solo en el **soporte común**; fuera de él, "Sin evidencia". DARIA 2.0: "No evaluable en riesgo".

@@ -1,6 +1,6 @@
 # Ficha del modelo S3 — Tasa de impago esperada
 
-> Generada por `scripts/02_modelos_prediccion/06_resumen_modelos.py` a partir de `metadata.json` y de los reportes de métricas. No editar a mano: se regenera al correr el script.
+> Generada por `scripts/02_modelos_prediccion/08_resumen_modelos.py` a partir de `metadata.json` y de los reportes de métricas. No editar a mano: se regenera al correr el script.
 
 - **Estado:** **Publicado** (models/s3/actual.json).
 - **Versión:** `s3-e212982330` · **Datos (SHA-256):** `7f52a02f2a0b81de…`
@@ -50,6 +50,18 @@ Umbrales: P50 = 0.0647, P80 = 0.1023, P95 = 0.1482. Percentiles 50, 80 y 95 de l
 | Medio | 2,216 | 37,878 | 8.18% | 7.94% |
 | Alto | 1,357 | 23,594 | 11.54% | 11.40% |
 | Crítico | 1,185 | 20,259 | 17.07% | 17.10% |
+
+## Reservas
+
+Respaldos guardados sin publicar, en el orden en que se usarían. Las métricas son **de validación**: el conjunto de prueba ya se usó una vez, y las reservas interpretables no se midieron en él. Su evaluación en prueba se hará una sola vez, con los datos reales.
+
+| orden | reserva | versión | explicación | auc | log loss | obs/pred | obs/pred DARIA 1.6 |
+|---|---|---|---|---|---|---|---|
+| 1 | XGBoost aditivo | `s3-20084df2ad` | Curva exacta por variable (`s3_aditivo_curvas.csv`) | 0.6390 | 0.271200 | 1.000 | 1.041 |
+| 2 | Scorecard | `s3-d790376f20` | Tabla de puntos (`s3_scorecard_puntos.csv`) | 0.6392 | 0.271196 | 1.000 | 1.031 |
+| 3 | GLM binomial | `s3-f8f7c31415` | Coeficientes | 0.6384 | 0.271299 | 0.976 | 0.870 |
+
+Para activar una, apunta `models/s3/actual.json` a su versión (`"version"` y `"ruta"`). Con el XGBoost aditivo todo lo demás funciona igual. El scorecard y el GLM dan las tasas, pero no las gráficas SHAP de la interfaz, que son de un XGBoost. Después de activar una reserva hay que volver a correr la Fase 3 y la 4C, porque sus umbrales de riesgo y su monitoreo son propios.
 
 ## Criterio de publicación
 

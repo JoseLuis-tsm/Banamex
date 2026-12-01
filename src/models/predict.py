@@ -7,10 +7,13 @@ S1 puede ser de dos tipos (metadata.json → "tipo_modelo"):
   - "xgboost": el XGBoost predice log(línea); la línea es exp(predicción) · factor de
     retransformación (guardado en metadata.json; 1.0 si no se usa).
   - "glm": GLM Gamma con enlace log (reserva): línea = exp(β₀ + Σ βⱼ·xⱼ).
-S3 puede ser de dos tipos:
+S3 puede ser de tres tipos:
   - "xgboost" (publicado): predice la tasa sin calibrar p; la tasa final pasa por la
     calibración de Platt ajustada en validación: p_cal = σ(a · logit(p) + b), con a y b en
     metadata.json.
+    También es el tipo de la reserva aditiva (profundidad 1).
+  - "scorecard": logística por categorías (reserva): p = σ(β₀ + Σ βⱼ·xⱼ) con las variables de
+    src/features/scorecard.py y la misma calibración de Platt.
   - "glm": GLM binomial (reserva): tasa = σ(β₀ + Σ βⱼ·xⱼ), sin calibración aparte.
 Los modelos de reserva no se publican; se activan apuntando actual.json a su versión, o
 se cargan directamente con load_s1(models_dir, version) / load_s3(models_dir, version).
@@ -24,6 +27,7 @@ import pandas as pd
 import xgboost as xgb
 
 from src.features.engineering import build_features, feature_columns
+from src.features.scorecard import build_scorecard_features
 from src.models.baselines import RatioBaseline
 from src.models.glm import LinearGLM
 from src.models.registry import current, read_json
@@ -78,13 +82,13 @@ class S1Model:
 
 
 class S3Model:
-    """Modelo de S3: tasa de Over30 a 6 meses por perfil (XGBoost calibrado o GLM)."""
+    """Modelo de S3: tasa de Over30 a 6 meses por perfil (XGBoost calibrado, scorecard calibrado o GLM)."""
 
     def __init__(self, model: Any, metadata: Dict[str, Any]):
         self.model = model
         self.metadata = metadata
         self.kind = metadata.get("tipo_modelo", "xgboost")
-        if self.kind == "xgboost":
+        if self.kind != "glm":
             cal = metadata["calibracion"]
             self.a, self.b = float(cal["a"]), float(cal["b"])
 
@@ -96,7 +100,9 @@ class S3Model:
         return self.model
 
     def predict_rate(self, profiles: pd.DataFrame) -> np.ndarray:
-        """xgboost: σ(a · logit(p) + b), con p la salida del XGBoost. glm: σ(β₀ + Σ βⱼ·xⱼ)."""
+        """xgboost y scorecard: σ(a · logit(p) + b), con p la salida sin calibrar. glm: σ(β₀ + Σ βⱼ·xⱼ)."""
+        if self.kind == "scorecard":
+            return platt_transform(self.model.predict(build_scorecard_features(profiles)), self.a, self.b)
         features = build_features(profiles)
         if self.kind == "glm":
             return self.model.predict(features)
@@ -120,7 +126,7 @@ def _load(models_dir: Path, output: str, version: Optional[str] = None):
     kind = metadata.get("tipo_modelo")
     if kind == "base_simple":
         return RatioBaseline.from_dict(read_json(folder / MODEL_FILE)), metadata
-    if kind == "glm":
+    if kind in ("glm", "scorecard"):
         return LinearGLM.from_dict(read_json(folder / MODEL_FILE)), metadata
     booster = xgb.Booster()
     booster.load_model(str(folder / MODEL_FILE))

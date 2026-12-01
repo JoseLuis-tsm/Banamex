@@ -18,10 +18,10 @@ MAX_ROUNDS = 3000
 MAX_DEPTH_RANGE = (2, 4)
 
 
-def suggest_params(trial: optuna.Trial) -> Dict[str, Any]:
-    """Espacio de búsqueda común (árboles poco profundos)."""
+def suggest_params(trial: optuna.Trial, depth_range: Tuple[int, int] = MAX_DEPTH_RANGE) -> Dict[str, Any]:
+    """Espacio de búsqueda común (árboles poco profundos; la reserva aditiva usa profundidad 1)."""
     return {
-        "max_depth": trial.suggest_int("max_depth", *MAX_DEPTH_RANGE),
+        "max_depth": trial.suggest_int("max_depth", *depth_range),
         "eta": trial.suggest_float("eta", 0.01, 0.3, log=True),
         "min_child_weight": trial.suggest_float("min_child_weight", 1.0, 1000.0, log=True),
         "subsample": trial.suggest_float("subsample", 0.6, 1.0),
@@ -44,6 +44,7 @@ def tune(
     score_fn: Callable[[xgb.Booster], float],
     seed: int,
     n_trials: int = N_TRIALS,
+    depth_range: Tuple[int, int] = MAX_DEPTH_RANGE,
 ) -> Tuple[Dict[str, Any], int, pd.DataFrame]:
     """Busca hiperparámetros que minimizan score_fn en validación.
 
@@ -52,6 +53,7 @@ def tune(
         dtrain, dval: matrices de entrenamiento y validación (con etiqueta y peso).
         score_fn: recibe el booster ya detenido y devuelve la métrica a minimizar en validación.
         seed: semilla del muestreador de Optuna.
+        depth_range: profundidad mínima y máxima de los árboles.
 
     Devuelve:
         (mejores parámetros completos, número de rondas = mejor iteración + 1, tabla de pruebas).
@@ -59,7 +61,7 @@ def tune(
     optuna.logging.set_verbosity(optuna.logging.WARNING)
 
     def objective(trial: optuna.Trial) -> float:
-        booster = train_booster({**base_params, **suggest_params(trial)}, dtrain, dval)
+        booster = train_booster({**base_params, **suggest_params(trial, depth_range)}, dtrain, dval)
         trial.set_user_attr("rondas", booster.best_iteration + 1)
         return score_fn(booster)
 

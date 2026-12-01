@@ -46,16 +46,15 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import xgboost as xgb  # noqa: E402
-from sklearn.linear_model import LogisticRegression  # noqa: E402
 
 from src.data import catalog as cat  # noqa: E402
 from src.features.engineering import SCORE_FEATURE, TEST, TRAIN, VALIDATION, build_features, feature_columns  # noqa: E402
 from src.models import registry  # noqa: E402
 from src.models.metrics import (  # noqa: E402
     calibration_by_decile, is_increasing, metrics_table, rate_by_risk_level, rate_metrics, risk_thresholds,
-    score_monotonic_violations,
 )
-from src.models.predict import MODEL_FILE, logit, platt_transform  # noqa: E402
+from src.models.predict import MODEL_FILE, booster_predict, platt_transform  # noqa: E402
+from src.models.s3_training import dmatrix, fit_platt, monotonic_violations  # noqa: E402
 from src.models.tuning import N_TRIALS, predict_best, train_booster, tune  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
 from src.utils.charts import CATEGORICAL, save_html, style  # noqa: E402
@@ -81,44 +80,6 @@ def parse_args() -> argparse.Namespace:
 
 
 # ===== 2. Cálculo =====
-def dmatrix(part: pd.DataFrame) -> xgb.DMatrix:
-    """Matriz de XGBoost: etiqueta = TASA_OVER30 (fracción), peso = ENRACCTS.
-
-    Con objetivo binary:logistic, la pérdida de cada cohorte es
-    −n·[y·log p + (1 − y)·log(1 − p)] = −[e·log p + (n − e)·log(1 − p)],
-    con n = ENRACCTS, e = OVER30ACCTS e y = e/n: la verosimilitud binomial de la cohorte.
-    """
-    return xgb.DMatrix(part[feature_columns()], label=part["TASA_OVER30"], weight=part["ENRACCTS"], feature_names=feature_columns())
-
-
-def fit_platt(p: np.ndarray, events: np.ndarray, exposed: np.ndarray):
-    """Ajusta Platt en validación: logit P(evento) = a · logit(p) + b, con registros expandidos."""
-    z = logit(p).reshape(-1, 1)
-    X = np.vstack([z, z])
-    y = np.concatenate([np.ones(len(z)), np.zeros(len(z))])
-    w = np.concatenate([events, exposed - events]).astype(float)
-    keep = w > 0
-    lr = LogisticRegression(penalty=None, max_iter=1000).fit(X[keep], y[keep], sample_weight=w[keep])
-    return float(lr.coef_[0, 0]), float(lr.intercept_[0])
-
-
-def monotonic_check(booster: xgb.Booster, frame: pd.DataFrame) -> int:
-    """Violaciones de la monotonía: para cada perfil de prueba, recorre todos los rangos de
-    score de su familia (lo demás igual) y cuenta subidas de la tasa predicha."""
-    profiles = frame.loc[frame["CONJUNTO"] == TEST, cat.COHORT_COLUMNS].drop_duplicates(cat.COHORT_COLUMNS[1:6]).copy()
-    profiles["perfil"] = np.arange(len(profiles))
-    rows = []
-    for family, scores in cat.SCORES_BY_FAMILY.items():
-        fam = profiles[profiles["STRATEGY"].map(cat.STRATEGY_FAMILY) == family]
-        for s in scores:
-            rows.append(fam.assign(SCORE_TAG=s))
-    grid = pd.concat(rows, ignore_index=True)
-    feats = build_features(grid)
-    grid["p"] = booster.predict(xgb.DMatrix(feats, feature_names=feature_columns()))
-    grid[SCORE_FEATURE] = feats[SCORE_FEATURE].to_numpy()
-    return score_monotonic_violations(grid, "p", SCORE_FEATURE, ["perfil"])
-
-
 def final_calibration_check(frame: pd.DataFrame, params: dict, rounds: int) -> pd.DataFrame:
     """Verifica, sin usar la prueba, cómo calibrar el modelo final reentrenado con más vintages.
 
@@ -212,7 +173,7 @@ def compute(config: dict, n_trials: int) -> dict:
         "obs_pred_en_rango": OBS_PRED_RANGE[0] <= total(MODEL_NAME, "obs_pred") <= OBS_PRED_RANGE[1],
         "tasa_crece_con_nivel": is_increasing(levels["tasa_observada"].tolist()),
     }
-    violations = monotonic_check(booster, frame)
+    violations = monotonic_violations(lambda df: booster_predict(booster, build_features(df)), frame, TEST)
     checks["monotonia_en_score"] = violations == 0
     approved = all(checks.values())
 

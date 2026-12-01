@@ -54,7 +54,7 @@ El detalle está en las fichas de los modelos: [S1](docs/fichas/ficha_s1.md) y [
 | Comparación de estrategias (S4), reglas de consistencia y explicaciones | ✅ |
 | Gráficas para no especialistas y exportaciones CSV | ✅ |
 | Monitoreo del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | ✅ |
-| Modelos de respaldo más interpretables | Planeado |
+| Modelos de respaldo más interpretables | ✅ |
 | Interfaz (Streamlit) y servicios locales (FastAPI) | ✅ |
 | Evidencia para el asistente | ✅ |
 | Asistente en lenguaje natural con RAG (Llama 3.1 8B con Ollama, local) | ✅ |

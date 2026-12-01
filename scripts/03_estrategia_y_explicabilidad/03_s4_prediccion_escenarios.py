@@ -46,6 +46,7 @@ import plotly.graph_objects as go  # noqa: E402
 
 from src.data import catalog as cat  # noqa: E402
 from src.models.predict import load_s3  # noqa: E402
+from src.models.refit import refit_s3  # noqa: E402
 from src.strategy.s4 import CHALLENGER, CHAMPION, bootstrap_differences, leave_one_vintage_out  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
 from src.utils.charts import CATEGORICAL, TEXT_SECONDARY, save_html, style  # noqa: E402
@@ -75,7 +76,7 @@ def compute(config: dict) -> dict:
 
     # Qué hace: 5 reentrenamientos, uno sin cada vintage de la ventana, con los parámetros
     # fijados en la Fase 2. Por qué: el publicado vio estas cohortes (ver docstring).
-    window["PRED_LOVO"] = leave_one_vintage_out(frame, window, meta["hiperparametros"], int(meta["rondas"]), s3.a, s3.b)
+    window["PRED_LOVO"] = leave_one_vintage_out(frame, window, lambda train: refit_s3(meta, train))
     window["PRED_PUBLICADO"] = s3.predict_rate(window[cat.COHORT_COLUMNS])
     # Eventos esperados: E_i = n_i · p̂_i (n_i = ENRACCTS); Σ E_i / Σ n_i es la tasa predicha
     # del perfil ponderada por ENRACCTS.

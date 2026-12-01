@@ -48,15 +48,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse  # noqa: E402
+from typing import Callable  # noqa: E402
 
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import xgboost as xgb  # noqa: E402
 
 from src.consistency.rules import domain_keys  # noqa: E402
 from src.data import catalog as cat  # noqa: E402
-from src.features.engineering import feature_columns  # noqa: E402
 from src.models import registry  # noqa: E402
-from src.models.predict import MODEL_FILE, booster_predict, platt_transform  # noqa: E402
+from src.models.predict import S3Model, load_s3  # noqa: E402
 from src.monitoring.health import (  # noqa: E402
     MIX_LABELS, STATUSES, calibration_by_vintage, health_table, mix_shift, rare_share, score_bin,
 )
@@ -101,28 +102,25 @@ def load_inputs(config: dict) -> dict:
             "frame": pd.read_csv(processed / "s3_modelado.csv", encoding="utf-8")}
 
 
-def monitor(inputs: dict, train_vintages: list, model_file: str, label: str, thresholds: dict) -> dict:
+def monitor(inputs: dict, train_vintages: list, predict: Callable[[pd.DataFrame], np.ndarray], label: str, thresholds: dict) -> dict:
     """Las tres medidas y el estado de cada vintage posterior a `train_vintages`.
 
     Parámetros:
         inputs: load_inputs(...).
         train_vintages: vintages con que se entrenó el modelo que se monitorea (la referencia).
-        model_file: archivo del modelo en su carpeta; solo se lee si hay vintages maduras que medir.
+        predict: recibe cohortes y devuelve la tasa calibrada; solo se llama si hay vintages maduras
+            que medir (así no hace falta el binario si no las hay).
         label: cómo se llama el modelo en las salidas (columna modelo_monitoreado).
     """
-    frame, base, cal = inputs["frame"], inputs["base"], inputs["metadata"]["calibracion"]
+    frame, base = inputs["frame"], inputs["base"]
     last_train = max(train_vintages)
     reference = base[base["VINTAGE"].isin(train_vintages)]
     recent = base[base["VINTAGE"] > last_train]
 
-    # Qué hace: tasa predicha calibrada, p = σ(a · logit(p_xgb) + b), en las cohortes maduras
-    # posteriores al entrenamiento. Por qué: es la tasa que el modelo habría dado a esas cohortes.
+    # Qué hace: tasa predicha calibrada en las cohortes maduras posteriores al entrenamiento.
+    # Por qué: es la tasa que el modelo habría dado a esas cohortes.
     matured = frame[frame["VINTAGE"] > last_train].copy()
-    if len(matured):
-        raw = booster_predict(load_booster(inputs["folder"] / model_file), matured[feature_columns()])
-        matured["pred"] = platt_transform(raw, float(cal["a"]), float(cal["b"]))
-    else:
-        matured["pred"] = pd.Series(dtype=float)
+    matured["pred"] = predict(matured) if len(matured) else pd.Series(dtype=float)
     total = calibration_by_vintage(matured, "pred")
     by_strategy = calibration_by_vintage(matured, "pred", by="STRATEGY")
 
@@ -140,10 +138,13 @@ def compute(config: dict) -> dict:
     """Monitorea el modelo publicado y, si está su archivo, el de evaluación como demostración."""
     inputs, thresholds = load_inputs(config), config["monitoreo"]
     version, vintages = inputs["metadata"]["version"], inputs["metadata"]["vintages"]
-    published = monitor(inputs, [int(v) for v in vintages["modelo_final"]], MODEL_FILE, f"{version} (modelo publicado)", thresholds)
+    folder, models_dir = inputs["folder"], get_path(config, "models_dir")
+    published = monitor(inputs, [int(v) for v in vintages["modelo_final"]], lambda d: load_s3(models_dir).predict_rate(d),
+                        f"{version} (modelo publicado)", thresholds)
     evaluation = None
-    if (inputs["folder"] / EVALUATION_FILE).exists():
-        evaluation = monitor(inputs, [int(v) for v in vintages["entrenamiento"]], EVALUATION_FILE,
+    if (folder / EVALUATION_FILE).exists():
+        evaluation = monitor(inputs, [int(v) for v in vintages["entrenamiento"]],
+                             lambda d: S3Model(load_booster(folder / EVALUATION_FILE), inputs["metadata"]).predict_rate(d),
                              f"{version} (modelo de evaluación)", thresholds)
     return {"published": published, "evaluation": evaluation, "thresholds": thresholds}
 

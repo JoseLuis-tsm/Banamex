@@ -14,7 +14,7 @@
 | 0b. Reestructura | Scripts en vez de notebooks, README, bloqueo de git, contratos y ejemplos simulados | L | ✅ |
 | 1. Datos | Cargar, validar y entender la base | L | ✅ |
 | 2. Modelos S1, S2 y S3 | Líneas base y XGBoost, métricas y versionado | L | ✅ |
-| 2B. Reservas interpretables de S3 | XGBoost aditivo y scorecard como respaldos más explicables | L | ⬜ |
+| 2B. Reservas interpretables de S3 | XGBoost aditivo y scorecard como respaldos más explicables | L | ✅ |
 | 3. Estrategia, consistencia y explicabilidad | S4, reglas de consistencia, SHAP y factores de S1 | L | ✅ |
 | 4. App y API | FastAPI + Streamlit | L+E | ✅ en modo real, con la 4B y la 4C integradas |
 | 4B. Interpretabilidad y exportación | Gráficas interactivas fáciles de leer y exportaciones CSV para análisis y supervisión | L | ✅ |
@@ -109,7 +109,7 @@ Métricas y criterios en [docs/fichas/ficha_s1.md](docs/fichas/ficha_s1.md) y [f
 **Modelos de reserva (decisión de Luis):** los GLM de S1 y S3 se guardan como reserva de emergencia. Los principales siguen siendo los publicados.
 - Se guardan en JSON con `src/models/glm.py`: solo el intercepto y los coeficientes.
 - Para activar uno, se apunta `models/<salida>/actual.json` a su versión, o se carga con `load_s1(models_dir, versión)` / `load_s3(...)`.
-- La explicabilidad de la Fase 3 está hecha para los modelos publicados y no aplica a las reservas.
+- Las reservas interpretables de S3 (Fase 2B) van antes que el GLM. La explicabilidad de la Fase 3 (SHAP) sirve también para el XGBoost aditivo; no para el scorecard ni los GLM.
 
 - [x] **`00_variables_y_particion.py`** — variables de entrada (`src/features/engineering.py`), partición temporal por vintage y prueba automática de fuga.
 - [x] **`01_s1_linea_base.py`** — media ponderada por producto × score y GLM Gamma.
@@ -123,7 +123,7 @@ Métricas y criterios en [docs/fichas/ficha_s1.md](docs/fichas/ficha_s1.md) y [f
 - [x] **`05_s3_xgboost.py`** — XGBoost con etiqueta fraccional, monótono decreciente en el score y calibración Platt en validación.
   - *Resultado:* aprobado y publicado (`s3-e212982330`).
   - *Umbrales de riesgo:* percentiles de la tasa predicha en entrenamiento, guardados en su `metadata.json`.
-- [x] **`06_resumen_modelos.py`** — tabla resumen y fichas generadas desde `metadata.json`.
+- [x] **`08_resumen_modelos.py`** — tabla resumen y fichas generadas desde `metadata.json` (antes `06`; corre al final para incluir las reservas).
 
 ### Fase 3 — Estrategia, consistencia y explicabilidad `[L]` ✅ (`scripts/03_estrategia_y_explicabilidad/`)
 
@@ -368,21 +368,32 @@ Objetivo: tener dos respaldos de S3 más explicables que el XGBoost publicado, p
 
 **Tareas**
 
-- [ ] **`07_s3_xgboost_aditivo.py`** — XGBoost de profundidad 1: cada árbol usa una sola variable, así que logit(tasa) = suma de una curva por variable.
+- [x] **`06_s3_xgboost_aditivo.py`** — XGBoost de profundidad 1: cada árbol usa una sola variable, así que logit(tasa) = suma de una curva por variable.
   - Cómo: Optuna con 50 pruebas y la profundidad fija en 1.
   - Listo cuando: queda guardado como reserva (`tipo_modelo: "xgboost"`), con su calibración, sus umbrales y 0 violaciones de la monotonía, y `load_s3(models_dir, versión)` lo carga sin cambios.
-- [ ] **`08_s3_scorecard.py`** — logística por rangos (scorecard):
+  - *Resultado:* `s3-20084df2ad`. 2,925 árboles; AUC 0.6390 y log loss 0.271200 en validación (los del prototipo); 0 violaciones. Cada valor de una variable aporta siempre lo mismo y la base más las curvas reproduce la tasa (`s3_aditivo_curvas.csv` y su gráfica).
+- [x] **`07_s3_scorecard.py`** — logística por rangos (scorecard):
   - one-hot de estrategia, segmento, producto, canal, edad y mes de booking;
   - el score con codificación de termómetro sobre la posición común 0–1 (cortes de Recalibration), para que DARIA herede el efecto del score;
   - C elegido en validación;
   - los cortes que suban la tasa se fusionan con el anterior hasta que el efecto del score sea monótono.
   - Listo cuando: queda guardado como reserva con sus coeficientes en JSON (sin pickle) y su tabla de puntos (20 puntos = duplica las probabilidades de no impago), y `load_s3` lo carga.
   - Pieza nueva en `src/`: la codificación del scorecard (`src/features/`) y su lectura en `src/models/predict.py`, con prueba en `tests/`.
-- [ ] **Ficha y comparación:**
-  - `06_resumen_modelos.py` incluye las dos reservas;
+  - *Resultado:* `s3-d790376f20`. C = 0.003; ningún corte fusionado; AUC 0.6392 y log loss 0.271196 en validación (los del prototipo); 0 violaciones. La tabla de puntos (`s3_scorecard_puntos.csv`) reproduce las tasas y marca las categorías sin historia (DARIA 2.0 y 5 segmentos DARIA), cuyos 0 puntos no son una estimación.
+  - *Piezas:* `src/features/scorecard.py`, `src/models/scorecard.py`, `src/models/s3_training.py` (lo común de 05, 06 y 07) y `src/models/refit.py` (reajusta el S3 vigente, sea el publicado o una reserva).
+- [x] **Ficha y comparación:**
+  - `08_resumen_modelos.py` incluye las dos reservas;
   - `docs/fichas/ficha_s3.md` las describe con sus métricas de validación y cómo activarlas;
   - CLAUDE.md §12 (Reservas) se actualiza.
+- [x] **Activación:** con una reserva en `actual.json` corren las reglas de consistencia, S4, el monitoreo, el planeador, los rangos, el reporte ejecutivo y la predicción por la API. Con el scorecard o el GLM no hay explicación SHAP (Fase 3: 06, 08 y 10; 4B: ficha y explicaciones; C1 del asistente), porque es propia de un XGBoost.
 - [x] **Decisión de Luis:** el GLM binomial se queda como reserva de emergencia, detrás de las dos nuevas. Sigue siendo, además, la línea base del criterio de S3 (CLAUDE.md §7).
+
+**Revisión general del proyecto (hecha junto con la 2B)**
+- *Corrida desde cero:* en una copia limpia, con solo el código y el CSV, corren completas las Fases 1, 2, 3, 4B, 4C y 5A y reproducen los resultados.
+- *Datos:* el validador bloquea vintages con un mes que no existe (202413), archivos sin filas y columnas repetidas, y un texto en una columna numérica ya no lo detiene. S1 excluye cohortes con `ACCOUNTS = 0`.
+- *Cuentas planeadas opcionales:* las gráficas y el resumen de un lote sin ellas dicen «Sin dato»; antes escribían «nan» o cero.
+- *Rendimiento:* la exportación de explicaciones de 5,000 perfiles pasa de 30 a 1.4 segundos, con el mismo resultado.
+- *Windows:* la salida de los scripts es UTF-8 también al redirigirla a un archivo.
 
 **Listo cuando (fase):** las dos reservas están guardadas y documentadas sin cambiar el modelo publicado, cada una se puede activar con `actual.json`, y `python -m pytest` pasa.
 
