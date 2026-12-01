@@ -79,3 +79,9 @@ def test_tabla_de_madurez(base):
     t = maturity_table(base, horizon=6).set_index("VINTAGE")
     assert t.loc[202601, "madura"] and not t.loc[202604, "madura"]
     assert t.loc[202608, "mob_max_posible"] == cat.max_mob(202608) == 1
+
+
+def test_s1_excluye_cohortes_sin_cuentas(base):
+    vacia = pd.DataFrame(_cohorte(202603, "r.Reca champ", [0], cuentas=0)).assign(PRODUCT="Oro")
+    out = build_s1_dataset(pd.concat([base, vacia], ignore_index=True))
+    assert len(out) == len(build_s1_dataset(base)) and out[S1_TARGET].notna().all()

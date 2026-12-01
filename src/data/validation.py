@@ -138,9 +138,12 @@ def _range_rules(df: pd.DataFrame) -> List[Dict[str, object]]:
         mask = (values.isna() | (values < lo) | (values > hi)).to_numpy()
         if col in cat.INTEGER_COLUMNS:
             mask |= (values.notna() & (values != np.floor(values))).to_numpy()
+        if col == "VINTAGE":  # AAAAMM: el mes va de 01 a 12 (202413 cae en el rango, pero no existe)
+            mask |= (values.notna() & ~(values % 100).between(1, 12)).to_numpy()
         out.append(_result(
             f"valor_fuera_de_rango:{col}", BLOCKING, mask,
-            f"{col} no numérico, fuera de [{lo}, {hi}]" + (" o no entero" if col in cat.INTEGER_COLUMNS else ""),
+            f"{col} no numérico, fuera de [{lo}, {hi}]" + (" o no entero" if col in cat.INTEGER_COLUMNS else "")
+            + (" o con un mes que no existe" if col == "VINTAGE" else ""),
             "Corrige el valor en el archivo de origen; el diccionario fija ese rango.",
         ))
     return out
@@ -154,8 +157,8 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
             generan un aviso (y el cargador las descarta).
 
     Devuelve:
-        DataFrame con columnas REPORT_COLUMNS. Si faltan columnas del contrato, solo se
-        reporta esa falla (las demás reglas no se pueden evaluar).
+        DataFrame con columnas REPORT_COLUMNS. Si faltan o se repiten columnas del contrato,
+        o no hay filas, solo se reporta eso (las demás reglas no se pueden evaluar).
     """
     df = df.reset_index(drop=True)
     results: List[Dict[str, object]] = []
@@ -167,11 +170,20 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
         "Agrega las columnas faltantes (con nombre real o alias dummiN).", count=len(missing),
     ))
     undeclared = [c for c in df.columns if c not in cat.ALL_COLUMNS]
+    repeated = sorted(set(df.columns[df.columns.duplicated()]))
+    results.append(_result(
+        "columna_repetida", BLOCKING, None, f"Columnas que aparecen más de una vez: {repeated}",
+        "Deja una sola vez cada columna (los espacios a los lados no cuentan).", count=len(repeated),
+    ))
+    results.append(_result(
+        "sin_filas", BLOCKING, None, "El archivo no tiene filas de datos.",
+        "Revisa que el archivo traiga datos además del encabezado.", count=int(df.empty),
+    ))
     results.append(_result(
         "columna_no_declarada", WARNING, None, f"Columnas que no están en el diccionario: {undeclared}",
         "Se descartan al cargar; si son necesarias, declararlas en el diccionario.", count=len(undeclared),
     ))
-    if missing:
+    if missing or repeated or df.empty:
         return pd.DataFrame(results, columns=REPORT_COLUMNS)
 
     nulls = df[cat.ALL_COLUMNS].isna().any(axis=1).to_numpy()
@@ -189,8 +201,12 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
     results += _catalog_rules(df)
     results += _range_rules(df)
 
+    # De aquí en adelante las columnas numéricas van como número: un texto en una de ellas ya se
+    # reportó arriba como fuera de rango, y aquí queda vacío para que el reporte salga completo.
+    df = df.assign(**{c: pd.to_numeric(df[c], errors="coerce") for c in cat.NUMERIC_COLUMNS})
+
     # ===== Estrategia según vintage y MOB posible =====
-    vintages = pd.to_numeric(df["VINTAGE"], errors="coerce")
+    vintages = df["VINTAGE"]
     allowed = {v: cat.allowed_strategies(v) for v in vintages.dropna().unique()}
     strat = df["STRATEGY"].astype(str).to_numpy()
     ok_strategy = np.array([s in (allowed.get(v) or ()) for v, s in zip(vintages.to_numpy(), strat)])
@@ -199,7 +215,7 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
         "La estrategia no es la que corresponde a la vintage según el diccionario.",
         "Revisa la vintage o la estrategia; ver tabla 'Estrategia según vintage' en CLAUDE.md §5.",
     ))
-    mob = pd.to_numeric(df["MOB"], errors="coerce")
+    mob = df["MOB"]
     max_possible = vintages.map(lambda v: cat.max_mob(v) if pd.notna(v) else np.nan)
     results.append(_result(
         "mob_mayor_al_posible", BLOCKING, (mob > max_possible).to_numpy(),

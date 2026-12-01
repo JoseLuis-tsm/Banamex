@@ -97,7 +97,8 @@ def apply_rules(
         domain_s1, domain_s3: domain_keys() de los datos de entrenamiento de cada modelo.
         similar_table: similar_accounts_table() de las cohortes maduras.
         versions: {"modelo_s1", "modelo_s3", "datos_sha256", "horizonte_mob"}.
-        planned_accounts: cuentas planeadas (opcional; habilitan S2).
+        planned_accounts: cuentas planeadas (opcional; habilitan S2). Una fila sin cuentas (NaN) queda
+            sin monto total.
 
     Devuelve: los perfiles con línea, monto total, tasa recortada a [0, 1], nivel de riesgo,
     alerta, confianza, estado con su motivo y versiones. Lo no evaluable queda vacío (NaN).
@@ -115,7 +116,8 @@ def apply_rules(
         planned = np.asarray(planned_accounts, dtype=float)
         out["cuentas_planeadas"] = planned
         total = np.full(n, np.nan)
-        total[s1_in] = expected_total_amount(planned[s1_in], out.loc[s1_in, "linea_promedio"].to_numpy())
+        has = s1_in & ~np.isnan(planned)
+        total[has] = expected_total_amount(planned[has], out.loc[has, "linea_promedio"].to_numpy())
         out["monto_total"] = total
     else:
         out["cuentas_planeadas"] = np.nan

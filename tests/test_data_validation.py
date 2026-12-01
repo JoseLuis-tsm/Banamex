@@ -73,7 +73,7 @@ def test_regla_bloqueante_detecta_el_caso_roto(regla, cambio):
 def test_columna_faltante_bloquea_y_detiene_las_demas_reglas():
     reporte = validate(_valida().drop(columns=["GCLAMTS"]))
     assert has_blocking_failures(reporte)
-    assert list(reporte["regla"]) == ["columna_faltante", "columna_no_declarada"]
+    assert list(reporte["regla"]) == ["columna_faltante", "columna_repetida", "sin_filas", "columna_no_declarada"]
 
 
 @pytest.mark.parametrize(
@@ -129,3 +129,24 @@ def test_el_script_sale_con_error_ante_fallas_bloqueantes(tmp_path):
         )
         assert r.returncode == codigo, r.stdout + r.stderr
         assert (salida / "validacion.csv").exists()
+
+
+# ===== Archivos que antes detenían el validador o pasaban sin aviso =====
+def test_vintage_con_mes_inexistente_bloquea():
+    # 202413 cae dentro del rango y de la ventana de Recalibration 2.0, pero el mes 13 no existe.
+    reporte = validate(_valida().assign(VINTAGE=202413, STRATEGY="15.Recalibration 2.0"))
+    assert _estado(reporte, "valor_fuera_de_rango:VINTAGE")["estado"] == "FALLA"
+
+
+@pytest.mark.parametrize("columna", ["GCLAMTS", "EXPENSES_ACQ", "OVER30ACCTS", "ENRACCTS", "REVENUE", "MOB", "VINTAGE"])
+def test_texto_en_columna_numerica_se_reporta_sin_detener(columna):
+    df = _valida().astype({columna: object})
+    df.loc[0, columna] = "abc"
+    reporte = validate(df)
+    assert _estado(reporte, f"valor_fuera_de_rango:{columna}")["estado"] == "FALLA" and has_blocking_failures(reporte)
+
+
+def test_archivo_sin_filas_o_con_columna_repetida_bloquea():
+    assert _estado(validate(_valida().head(0)), "sin_filas")["estado"] == "FALLA"
+    repetida = validate(pd.concat([_valida(), _valida()[["MOB"]]], axis=1))
+    assert _estado(repetida, "columna_repetida")["estado"] == "FALLA"

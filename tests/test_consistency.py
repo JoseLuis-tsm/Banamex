@@ -94,3 +94,8 @@ def test_check_rules_pasa_y_detecta_una_falla(training):
     broken.loc[0, "alerta"] = ""
     t = check_rules(broken, np.array(rate), np.array(line), THRESHOLDS).set_index("regla")
     assert not t.loc["alerta si y solo si Crítico", "cumple_100"]
+
+
+def test_cuentas_planeadas_vacias_quedan_sin_monto(training):
+    out = _run(training, [_p(), _p(age="03| Mature >30")], [1000.0, 2000.0], [0.05, 0.05], planned=[10.0, np.nan])
+    assert out["monto_total"].iloc[0] == 10_000 and np.isnan(out["monto_total"].iloc[1])

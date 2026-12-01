@@ -37,6 +37,7 @@
   - `EXPENSES_ACQ` vale 0 en todo MOB distinto de 0.
 - **Regla agregada: `valor_nulo` (bloqueante; confirmada por el equipo).** Ninguna columna del contrato admite vacíos y el rango del diccionario no se puede comprobar sobre un nulo. Es una alarma: detiene la carga para que alguien revise la fila; no rellena ni descarta nada. Ya está en CLAUDE.md §5.
 - **Regla extendida: valores no enteros.** Para los conteos y la línea (`VINTAGE`, `MOB`, `ACCOUNTS`, `CREDITLINESAMTS`, `ENRACCTS`, `OVER30ACCTS`), un valor no entero cuenta como "fuera de rango", porque el diccionario dice "número entero".
+- **Archivos que no se pueden usar.** También bloquean: un archivo sin filas, una columna repetida (los espacios a los lados no cuentan) y una vintage con un mes que no existe (202413 cae en el rango del diccionario, pero no es una fecha). Un texto en una columna numérica sale como «fuera de rango» y el reporte continúa.
 - **Tolerancia de las igualdades:** |a − b| ≤ 1e-6 + 1e-9·|b|.
 
 ## 5. Columnas acumuladas (pregunta abierta 3)

@@ -34,7 +34,7 @@ def standardize_columns(columns: List[str], alias_to_real: Dict[str, str]) -> Tu
         faltantes (columnas del contrato que no aparecen).
 
     Lanza ColumnFormatError si el archivo mezcla alias y nombres reales, si no reconoce
-    ninguna columna o si no hay columna MOB.
+    ninguna columna, si una se repite o si no hay columna MOB.
     """
     real_names = set(ALL_COLUMNS)
     renames: Dict[str, str] = {}
@@ -63,6 +63,10 @@ def standardize_columns(columns: List[str], alias_to_real: Dict[str, str]) -> Tu
             "No hay una columna llamada 'MOB' (el diccionario no le da alias). "
             "Revisa el encabezado e indica cuál es la columna del mes de desempeño."
         )
+
+    repeated = sorted({name for name in renames.values() if list(renames.values()).count(name) > 1})
+    if repeated:
+        raise ColumnFormatError(f"Hay columnas repetidas en el encabezado: {repeated}. Deja una sola de cada una.")
 
     found = set(renames.values())
     info = {

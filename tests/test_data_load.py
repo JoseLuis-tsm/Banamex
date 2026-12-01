@@ -74,3 +74,9 @@ def test_load_raw_renombra_y_quita_espacios(tmp_path, con_alias):
     std = tmp_path / "std.csv"
     cargado.to_csv(std, index=False, encoding="utf-8")
     assert load_standard(std).loc[0, "SCORE_TAG"] == "151-160"
+
+
+def test_columna_repetida_falla_con_mensaje_claro():
+    # "MOB " y "MOB" son la misma columna al quitar los espacios.
+    with pytest.raises(ColumnFormatError, match="repetidas"):
+        standardize_columns(list(_fila()) + ["MOB "], {})

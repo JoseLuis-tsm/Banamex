@@ -91,12 +91,17 @@ def population_checks(df: pd.DataFrame) -> pd.DataFrame:
 def compute(input_path: Path) -> dict:
     """Carga la base estándar, valida y calcula la evidencia de columnas acumuladas."""
     df = load_standard(input_path)
+    report = validate(df)
+    # Con fallas bloqueantes la evidencia no significa nada (y un texto en una columna numérica ni
+    # siquiera deja calcularla): solo se entrega el reporte.
+    if has_blocking_failures(report):
+        return {"n_rows": len(df), "report": report, "cumulative": None, "population": None}
     # Qué hace: cumulative_evidence() calcula Δ = x_MOB − x_(MOB−1) dentro de cada cohorte
     # para cada columna numérica. Por qué: una serie acumulada nunca baja al subir el MOB;
     # así se decide con datos cuáles columnas lo son (CLAUDE.md §5).
     return {
         "n_rows": len(df),
-        "report": validate(df),
+        "report": report,
         "cumulative": cumulative_evidence(df, cat.VOLUME_COLUMNS + cat.RESULT_COLUMNS),
         "population": population_checks(df),
     }
@@ -104,10 +109,12 @@ def compute(input_path: Path) -> dict:
 
 # ===== 3. Guardado =====
 def save_results(results: dict, reports: Path) -> list:
-    """Guarda las tres tablas en la carpeta de reportes y devuelve las rutas."""
+    """Guarda las tablas (con fallas bloqueantes, solo el reporte) en la carpeta de reportes y devuelve las rutas."""
     reports.mkdir(parents=True, exist_ok=True)
     written = []
     for key, name in (("report", "validacion.csv"), ("cumulative", "columnas_acumuladas.csv"), ("population", "poblacion_columnas.csv")):
+        if results[key] is None:
+            continue
         out = reports / name
         results[key].to_csv(out, index=False, encoding="utf-8")
         written.append(out)
@@ -130,14 +137,15 @@ def main() -> int:
         extra = f"  ({row['filas_afectadas']:,} filas; ej. {row['ejemplo_filas']}) {row['que_fallo']}" if row["filas_afectadas"] else ""
         print(f"  [{row['estado']:5s}] {row['severidad']:10s} {row['regla']}{extra}")
 
-    print("Columnas acumuladas (dentro de la cohorte, al subir el MOB):")
-    for _, row in results["cumulative"].iterrows():
-        flag = "  ← se esperaba acumulada" if row["se_esperaba_acumulada"] and row["conclusion"] != "acumulada" else ""
-        print(f"  {row['columna']:18s} baja {row['pct_bajan']:6.2f}%  sube {row['pct_suben']:6.2f}%  → {row['conclusion']}{flag}")
+    if results["cumulative"] is not None:
+        print("Columnas acumuladas (dentro de la cohorte, al subir el MOB):")
+        for _, row in results["cumulative"].iterrows():
+            flag = "  ← se esperaba acumulada" if row["se_esperaba_acumulada"] and row["conclusion"] != "acumulada" else ""
+            print(f"  {row['columna']:18s} baja {row['pct_bajan']:6.2f}%  sube {row['pct_suben']:6.2f}%  → {row['conclusion']}{flag}")
 
-    print("Población de REVENUE y EXPENSES_TOTAL:")
-    for _, row in results["population"].iterrows():
-        print(f"  {row['comprobacion']}: {row['valor']:g}")
+        print("Población de REVENUE y EXPENSES_TOTAL:")
+        for _, row in results["population"].iterrows():
+            print(f"  {row['comprobacion']}: {row['valor']:g}")
 
     written = save_results(results, reports)
     print("Archivos escritos:")

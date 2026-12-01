@@ -41,10 +41,11 @@ def build_s1_dataset(df: pd.DataFrame) -> pd.DataFrame:
     """Conjunto de S1: una fila por cohorte en MOB = 0 con la línea promedio asignada.
 
     Fórmula: LINEA_PROMEDIO = CREDITLINESAMTS / ACCOUNTS (en MOB = 0, la línea del booking).
-    Incluye todas las vintages (también DARIA 2.0: tiene línea aunque no tenga riesgo).
-    ACCOUNTS se conserva como peso.
+    Incluye todas las vintages (también DARIA 2.0: tiene línea aunque no tenga riesgo) y excluye
+    las filas con ACCOUNTS = 0 (línea indefinida; el diccionario lo permite). ACCOUNTS se conserva
+    como peso.
     """
-    booked = df.loc[df["MOB"] == 0, cat.COHORT_COLUMNS + ["ACCOUNTS", "CREDITLINESAMTS"]].copy()
+    booked = df.loc[(df["MOB"] == 0) & (df["ACCOUNTS"] > 0), cat.COHORT_COLUMNS + ["ACCOUNTS", "CREDITLINESAMTS"]].copy()
     booked[S1_TARGET] = booked["CREDITLINESAMTS"] / booked["ACCOUNTS"]
     return booked.sort_values(cat.COHORT_COLUMNS).reset_index(drop=True)
 
