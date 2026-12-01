@@ -81,6 +81,7 @@ def compute(config: dict) -> dict:
 
 # ===== 3. Guardado =====
 def save_results(results: dict, config: dict) -> list:
+    """Guarda la sugerencia por perfil y la concordancia entre métodos."""
     reports = get_path(config, "reports_dir") / "03_estrategia_y_explicabilidad"
     outputs = [(results["decision"], reports / "s4_sugerencia.csv"), (results["agreement"], reports / "s4_concordancia.csv")]
     for table, path in outputs:

@@ -57,7 +57,8 @@ def supervision_summary(results: pd.DataFrame, by: Optional[str] = None) -> pd.D
         results: lote evaluado (apply_rules), con cuentas_planeadas.
         by: None para el total del lote, o una de BREAKDOWNS para desglosar por ella.
     Fórmula: % de perfiles = perfiles de la categoría / perfiles del grupo × 100.
-    Devuelve: SUMMARY_COLUMNS; todas las categorías aparecen, aunque tengan 0 perfiles.
+    Devuelve: SUMMARY_COLUMNS; todas las categorías aparecen, aunque tengan 0 perfiles. Las
+    cuentas planeadas son opcionales: si ningún perfil de la categoría las trae, quedan vacías.
     """
     if by is None:
         groups = [(TOTAL, "Todos", results)]
@@ -70,7 +71,8 @@ def supervision_summary(results: pd.DataFrame, by: Optional[str] = None) -> pd.D
         for indicator, (_, categories) in INDICATORS.items():
             values = indicator_values(g, indicator)
             counts = values.value_counts().reindex(categories, fill_value=0)
-            accounts = g["cuentas_planeadas"].groupby(values).sum().reindex(categories, fill_value=0)
+            # min_count=1: perfiles sin ninguna cuenta planeada quedan vacíos (no en cero, que sería un valor de relleno).
+            accounts = g["cuentas_planeadas"].groupby(values).sum(min_count=1).reindex(categories, fill_value=0)
             for category in categories:
                 rows.append({"Dimensión": dimension, "Grupo": group, "Indicador": indicator, "Categoría": category,
                              "Perfiles": int(counts[category]), "% de perfiles": 100 * counts[category] / len(g),

@@ -19,11 +19,12 @@ TEST_BATCH_FILE = "consistencia_prueba.csv"
 
 
 def report_sources(config: Dict[str, Any]) -> Dict[str, Optional[pd.DataFrame]]:
-    """decision (S4), health y early. Salud y lectura temprana son None si su archivo no está."""
+    """decision (S4), health y early. Salud y lectura temprana son None si su archivo no está o no trae filas."""
     reports = get_path(config, "reports_dir")
 
     def optional(path: Path) -> Optional[pd.DataFrame]:
-        return pd.read_csv(path, encoding="utf-8") if path.exists() else None
+        table = pd.read_csv(path, encoding="utf-8") if path.exists() else None
+        return None if table is None or table.empty else table
 
     return {"decision": pd.read_csv(reports / STRATEGY_DIR / "s4_sugerencia.csv", encoding="utf-8"),
             "health": optional(reports / MONITORING_DIR / "salud_modelo.csv"),

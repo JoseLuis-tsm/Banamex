@@ -2,7 +2,6 @@
 
 import numpy as np
 import pandas as pd
-import pytest
 import xgboost as xgb
 
 from src.explain.phrases import CAUSAL_WORDS, as_text, causal_terms, reading_phrases, top_factors
@@ -34,7 +33,7 @@ def test_cada_columna_del_modelo_pertenece_a_una_variable():
 
 
 def test_agrupar_conserva_la_aditividad():
-    df, x, booster = _modelo()
+    _, x, booster = _modelo()
     by_col = shap_by_column(booster, x)
     grouped = shap_by_variable(booster, x)
     assert np.allclose(grouped[VARIABLES].sum(axis=1), by_col[feature_columns()].sum(axis=1), atol=1e-6)

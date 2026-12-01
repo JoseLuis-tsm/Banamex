@@ -63,6 +63,6 @@ def test_pagina_html_y_lectura_del_lote(tmp_path):
     path = save_html_page(figs, tmp_path / "f" / "ficha.html", "Ficha «Oro»")
     html = path.read_text(encoding="utf-8")
     assert html.count('class="plotly-graph-div"') == 2 and "<h1" in html and "Ficha «Oro»" in html
-    pd.DataFrame({"alerta": [np.nan, "x"], "motivo": ["", np.nan]}).to_csv(tmp_path / "l.csv", index=False)
+    pd.DataFrame({"alerta": [np.nan, "x"], "motivo": ["", np.nan]}).to_csv(tmp_path / "l.csv", index=False, encoding="utf-8")
     batch = read_batch_results(tmp_path / "l.csv")
     assert batch["alerta"].tolist() == ["", "x"] and batch["motivo"].tolist() == ["", ""]
