@@ -3,6 +3,8 @@
 > Contexto permanente para Claude Code. Léelo completo al iniciar cada sesión.
 > - Plan de trabajo y avance: `PLAN.md`
 > - Presentación del proyecto para gente externa (qué es, resultados, instalación y cómo reproducirlo): `README.md`
+> - Arquitectura (con diagramas) y propuesta de despliegue: `docs/arquitectura.md` y `docs/despliegue.md`
+> - Modelos de reserva y cómo activarlos: `docs/modelos_reserva.md`
 > - Scripts por fase y dónde está cada cosa: `docs/pipeline.md`; reparto, git y convenciones del equipo: `docs/contribuir.md`
 > - Propuesta original: `docs/Propuesta_Tecnica.pdf`
 > - Diccionario de variables: `data/contracts/diccionario_variables.csv`
@@ -90,7 +92,7 @@ El reparto sirve para **no tropezarse**, no es una prohibición: cualquiera pued
 4. **Docker es una posibilidad, no un supuesto.** Nada puede depender de Docker: todo debe correr con `python -m venv` + `pip install -r requirements/...`.
 5. **Todo es código en scripts de Python (`.py`), no notebooks.** El repo no tiene archivos `.ipynb`. Cada paso es un script que se corre **completo** desde la raíz del repo (ver §9).
 6. **Semilla 42** en todo lo aleatorio. `set_seed()` fija Python y NumPy; XGBoost y Optuna **no** tienen semilla global, así que se les pasa la semilla como parámetro explícito.
-7. **Datos fuera de git:** `data/raw/`, `data/processed/`, `data/chroma/`, `reports/`, `scratch/` y los binarios de `models/` van en `.gitignore`. Nunca subas el CSV de datos. De `models/` sí se suben `metadata.json` y `actual.json`.
+7. **Datos fuera de git:** `data/raw/`, `data/processed/`, `data/chroma/`, `reports/`, `scratch/`, `logs/` y los binarios de `models/` van en `.gitignore`. Nunca subas el CSV de datos. De `models/` sí se suben `metadata.json` y `actual.json`.
 8. **Formatos sin dependencias extra:** tablas en **CSV** (no parquet: `pyarrow` no está en el plan), parámetros en **JSON** (`configs/config.json`; no YAML: `pyyaml` no está en el plan) y gráficas en **HTML** con `fig.write_html()` (no PNG: haría falta `kaleido`).
 9. **Sin fuga de información:**
    - La partición es **temporal por vintage**, nunca aleatoria por fila.
@@ -257,7 +259,8 @@ Para AUC y calibración, cada fila aporta tantos eventos como cuentas en Over30 
 ├── models/                        # <salida>/<versión>/{modelo.*, metadata.json} y actual.json
 ├── reports/                       # tablas y gráficas generadas por los scripts (NO git)
 ├── api/  app/                     # FastAPI y Streamlit
-├── docs/                          # propuesta, contratos/, fichas/, decisiones por fase, manuales
+├── docs/                          # propuesta, arquitectura, despliegue, contratos/, fichas/, decisiones por fase, manuales
+├── logs/                          # registro de uso de la API (NO git)
 ├── scratch/                       # pruebas personales: scratch/luis/, scratch/ernesto/ (NO git)
 └── tests/
 ```

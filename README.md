@@ -206,7 +206,7 @@ Qué hace cada script, qué lee y qué escribe: [docs/pipeline.md](docs/pipeline
 - **Honesto con la incertidumbre:** confianza según cuántas cuentas parecidas hay en la historia, rangos por perfil y estados explícitos ("no evaluable", "fuera de dominio", "sin evidencia suficiente") en lugar de cifras de relleno.
 - **Local:** solo librerías abiertas de Python; el modelo de lenguaje corre en la propia máquina.
 
-Las decisiones de cada fase, con su evidencia, están en [docs/](docs/README.md).
+Las decisiones de cada fase, con su evidencia, están en [docs/](docs/README.md). Cómo encajan las piezas, con diagramas: [docs/arquitectura.md](docs/arquitectura.md); la propuesta para llevarla a un servidor del banco: [docs/despliegue.md](docs/despliegue.md).
 
 ---
 

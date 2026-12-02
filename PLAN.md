@@ -508,6 +508,7 @@ Objetivo: comprobar que todo cumple los criterios de aceptación y dejarlo docum
 - [ ] **Documentación en `docs/`:** manual de usuario, guía de instalación y una ficha de cada modelo (con su versión y sus métricas; aclarando que los datos son sintéticos).
   - *Avance (Ernesto):* `docs/manual_usuario.md` y `docs/guia_instalacion.md` hechos; las fichas de modelo son las de la Fase 2.
 - [x] **Revisión de seguridad:** ejecución local, solo la interfaz en localhost, límite de 50 MB, UTF-8, columnas no declaradas descartadas, registros sin contenido de lotes y salidas etiquetadas como apoyo al análisis (nunca aprobación o rechazo).
+- [x] **Arquitectura y propuesta de despliegue** (Luis): [docs/arquitectura.md](docs/arquitectura.md) con diagramas de las piezas, del pipeline y del recorrido de una petición; [docs/despliegue.md](docs/despliegue.md) con la propuesta para un servidor interno del banco (topología, cambios previos para varios usuarios, servidor recomendado, lanzamiento, operación y riesgos).
 - [ ] **Despliegue sin Docker:** la guía de instalación funciona en una máquina limpia (entorno virtual, `pip install`, Ollama y un comando para levantar la API y la interfaz).
 - [ ] **Docker Compose (opcional, solo si se confirma que hace falta):** tres contenedores (interfaz, API de inferencia y Ollama), con solo la interfaz expuesta en localhost.
 

@@ -2,6 +2,8 @@
 
 | Documento | Qué contiene |
 |---|---|
+| [arquitectura.md](arquitectura.md) | Las piezas de la herramienta, qué archivos lee cada una y cómo viaja una petición, con diagramas |
+| [despliegue.md](despliegue.md) | Propuesta para ponerla en un servidor interno del banco: topología, cambios previos, servidor, lanzamiento y operación |
 | [pipeline.md](pipeline.md) | Cómo se construye cada resultado: scripts por fase, qué leen, qué escriben y dónde queda cada cosa |
 | [fichas/ficha_s1.md](fichas/ficha_s1.md) · [fichas/ficha_s3.md](fichas/ficha_s3.md) | Fichas de los modelos publicados: qué estiman, métricas, criterio de publicación y limitaciones (se generan desde su `metadata.json`) |
 | [modelos_reserva.md](modelos_reserva.md) | Qué modelos de reserva hay, cuándo usarlos y cómo activarlos |
