@@ -1,6 +1,6 @@
 # Propuesta de despliegue: servidor interno del banco
 
-Cómo pasar la herramienta de una computadora a un **servidor dentro de la red del banco** que usen varias personas, sin que ningún dato salga del banco. Es una propuesta: describe qué hay que poner, qué hay que cambiar en el código antes de lanzarla y cómo operarla. La arquitectura actual está en [arquitectura.md](arquitectura.md).
+Cómo pasar la herramienta de una computadora a un **servidor dentro de la red del banco** que usen varias personas, sin que ningún dato salga del banco. Es una propuesta: describe qué hay que poner, qué hay que cambiar en el código antes de lanzarla y cómo operarla. La arquitectura actual está en [arquitectura.md](arquitectura.md). El [plan de escalabilidad](plan_escalabilidad.md) de Ernesto describe el camino con contenedores y varias copias; esta propuesta es la base sin Docker y mantiene el modelo de lenguaje dentro del banco.
 
 ---
 
@@ -34,6 +34,7 @@ flowchart LR
             OLL["Ollama + Llama 3.1 8B<br/>127.0.0.1:11434<br/>GPU"]
             ART[("Paquete de artefactos<br/>solo lectura")]
             LOG[("Registros<br/>uso y auditoría")]
+            HIST[("Historial y memoria<br/>del agente")]
         end
 
         BUILD["Equipo de construcción<br/>(entrenamiento fuera de línea)"]
@@ -45,6 +46,7 @@ flowchart LR
     API --> OLL
     API --> ART
     API --> LOG
+    API --> HIST
     BUILD -- "paquete versionado<br/>con huella SHA-256" --> ART
 ```
 
@@ -61,7 +63,7 @@ Hoy la herramienta está hecha para una persona en su computadora. Para varios u
 
 | # | Cambio | Por qué | Dónde |
 |---|---|---|---|
-| 1 | Separar los lotes por usuario y ponerles caducidad | Hoy los lotes evaluados viven en memoria, compartidos y sin límite; con varias personas, una podría pedir el lote de otra por su id y la memoria crecería sin fin. | `src/evidence/batches.py`, `api/main.py` |
+| 1 | Separar los lotes y las conversaciones por usuario, y ponerles caducidad | Hoy los lotes evaluados viven en memoria, compartidos y sin límite, y el historial del asistente (`data/historial/`) lista las conversaciones de todos; con varias personas, una podría ver los lotes o las conversaciones de otra. | `src/evidence/batches.py`, `src/history/store.py`, `api/main.py` |
 | 2 | Quitar el estado compartido entre peticiones (`last_ruled`) | Dos cálculos al mismo tiempo pueden cruzar fichas, lotes o reportes. | `src/serving/engine.py`, `api/backend.py`, `api/main.py` |
 | 3 | Recibir la identidad del usuario del proxy y anotarla en un registro de auditoría | Saber quién consultó qué, sin guardar el contenido de los lotes. | `api/main.py`, `src/monitoring/usage.py` |
 | 4 | Permitir que la interfaz se sirva detrás del proxy | Streamlit necesita su ruta base y saber que hay HTTPS delante. Los lanzadores ya obligan a 127.0.0.1, y eso se mantiene. | `scripts/04_app_api/run_app.py`, `configs/config.json` |
@@ -128,7 +130,7 @@ flowchart LR
 | Modelo marcado para reentrenar | Primero, activar una reserva (`scripts/02_modelos_prediccion/09_activar_modelo.py`, [modelos_reserva.md](modelos_reserva.md)) y lanzar el paquete. Después, reentrenar con los datos nuevos y lanzar una versión completa. |
 | Volver atrás | Reactivar el paquete anterior (o `actual.json` anterior) y reiniciar. |
 | Registros | `logs/uso_api.csv` rota solo al pasar de 20 MB (`uso.max_mb`). Se respalda junto con el registro de auditoría. |
-| Respaldos | El paquete de cada versión publicada y los registros. Los datos crudos se quedan donde el banco los guarda. |
+| Respaldos | El paquete de cada versión publicada, los registros y el historial de conversaciones (`data/historial/`). Los datos crudos se quedan donde el banco los guarda. |
 
 ---
 
