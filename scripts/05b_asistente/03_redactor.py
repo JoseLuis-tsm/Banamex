@@ -2,7 +2,7 @@
 
 Objetivo:
     Redactar con el modelo local una respuesta para cada ejemplo simulado con estado "ok"
-    (C1–C7) y revisar con la barrera numérica que no use cifras fuera del paquete.
+    (C1–C8) y revisar con la barrera numérica que no use cifras fuera del paquete.
 
 Entradas:
     - data/mock/evidencia_c1.json … evidencia_c7.json.

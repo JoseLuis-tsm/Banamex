@@ -82,6 +82,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    """Corre en orden los scripts de la fase pedida. Devuelve 0 si todos salieron bien."""
     args = parse_args()
     try:
         phase_dir = find_phase_dir(args.fase)

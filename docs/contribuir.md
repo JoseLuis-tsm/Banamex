@@ -11,7 +11,7 @@ El proyecto tiene dos frentes que avanzan en paralelo y se comunican **solo por 
 | Frente | Responsable | Carpetas |
 |---|---|---|
 | Fases 0 a 4C: datos, modelos (S1–S4), consistencia, explicabilidad, interpretabilidad, monitoreo y planeación | Luis | `scripts/01`–`03`, `04b`, `04c`; `src/data` (salvo `profiles.py` y `upload.py`), `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `monitoring`; `data/contracts`; `models/` |
-| De la Fase 5 en adelante: evidencia (C1–C7), RAG, asistente y cierre; inferencia para la API y la app | Ernesto | `scripts/05a`, `05b`, `06`; `src/evidence`, `assistant`, `rag`, `serving`, y `profiles.py` y `upload.py` de `src/data`; `data/mock`, `eval`, `knowledge`, `chroma` |
+| De la Fase 5 en adelante: evidencia (C1–C8), RAG, asistente y cierre; inferencia para la API y la app | Ernesto | `scripts/05a`, `05b`, `06`; `src/evidence`, `assistant`, `rag`, `serving`, y `profiles.py` y `upload.py` de `src/data`; `data/mock`, `eval`, `knowledge`, `chroma` |
 | App y API (Fase 4, hechas por Ernesto), contratos, documentación y configuración | Ambos | `api/`, `app/`, `scripts/04_app_api`; `docs/`, `README.md`, `PLAN.md`, `CLAUDE.md`, `requirements/`, `configs/`, `src/utils`, pruebas de contrato |
 
 La evidencia es real (`evidence_mode = "real"` en `configs/config.json`). Los ejemplos simulados de `data/mock/` siguen disponibles con `"mock"`.
