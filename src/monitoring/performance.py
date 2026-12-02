@@ -78,7 +78,7 @@ def s3_performance(models_dir: Path, reports: Path, missing: List[str]) -> Dict[
                     "scripts/02_modelos_prediccion/05_s3_xgboost.py")
     criterion = meta.get("criterio") or {}
     return {"disponible": True, "version": meta["version"], "tipo_modelo": meta.get("tipo_modelo"),
-            "descripcion": meta.get("descripcion", ""), "conjunto": split,
+            "descripcion": meta.get("descripcion", ""), "conjunto": split, "datos_sha256": meta.get("datos_sha256"),
             "metricas": {k: m[split].get(k) for k in S3_METRICS + ["tasa_observada", "tasa_predicha", "peso", "filas"]},
             "por_estrategia": _groups(m.get(f"{split}_por_estrategia", {}), ["auc", "log_loss", "obs_pred"], "estrategia"),
             "por_edad": _groups(m.get(f"{split}_por_edad", {}), ["auc", "log_loss", "obs_pred"], "rango_edad"),

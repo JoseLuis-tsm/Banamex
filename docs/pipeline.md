@@ -35,7 +35,7 @@ data/raw/base_cards_sintetica.csv
         ▼
  Fase 4C · scripts/04c_monitoreo_y_planeacion/ ─► salud del modelo, escenarios, lectura temprana, rangos y reporte
         ▼
- Fases 4, 5 y 6 · API, app, evidencia (C1–C7), asistente, RAG y cierre
+ Fases 4, 5 y 6 · API, app, evidencia (C1–C8), asistente, RAG y cierre
 ```
 
 - Los **scripts** (`scripts/`) son los pasos del pipeline: cargan, calculan, guardan y explican.
@@ -55,7 +55,7 @@ data/raw/base_cards_sintetica.csv
 | `export/` | Exportaciones CSV (resultados de un lote, resumen de supervisión y explicaciones) y fuentes del reporte ejecutivo | Fases 4B y 4C, la API y la app |
 | `monitoring/` | Salud del modelo (calibración por vintage, cambio de mezcla y perfiles raros), lectura temprana de vintages inmaduras, desempeño de los modelos, recursos de la máquina y registro de uso de la API | Fase 4C, la API, la app y la evidencia |
 | `serving/` | Inferencia por perfil y por lote con los modelos publicados, y las gráficas para la API | API, app y evidencia |
-| `evidence/` | `get_evidence()`: paquetes de evidencia C1–C7 | Asistente |
+| `evidence/` | `get_evidence()`: paquetes de evidencia C1–C8 | Asistente |
 | `rag/`, `assistant/` | Base documental e índice, y el asistente | API y app |
 
 ---

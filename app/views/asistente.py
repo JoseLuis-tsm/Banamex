@@ -21,7 +21,8 @@ GRUPOS = {
     "Sobre la cartera": ["Compara Costco con Home Depot en Over30",
                          "Grafica la evolución de Over30 en la vintage 202506",
                          "Muestra en una gráfica cómo se relaciona el canal con el impago"],
-    "Definiciones y lote": ["¿Qué significa GCL?", "¿Qué es el MOB?", "Resume los resultados del lote"],
+    "Definiciones, lote y desempeño": ["¿Qué significa GCL?", "Resume los resultados del lote",
+                                       "¿Qué tan bueno es el modelo de impago?", "¿Cuánta memoria usa la herramienta?"],
 }
 with st.expander("Ideas de preguntas", expanded=not st.session_state["chat"]):
     cols = st.columns(3)

@@ -26,7 +26,8 @@ def _require_phase_artifacts(config: Dict[str, Any]) -> None:
         raise FileNotFoundError("Faltan artefactos de las Fases 1–3: " + "; ".join(missing))
 
 
-# Insumos que necesita cada consulta (C6 usa el lote en memoria y C7 el índice de Chroma).
+# Insumos que necesita cada consulta (C6 usa el lote en memoria, C7 el índice de Chroma y C8
+# el metadata.json de los modelos, que siempre está).
 INPUTS_BY_QUERY: Dict[str, List[Callable[[Dict[str, Any]], Any]]] = {
     "C1": [_require_phase_artifacts],
     "C2": [_require_phase_artifacts, inputs.load_history],
@@ -35,6 +36,7 @@ INPUTS_BY_QUERY: Dict[str, List[Callable[[Dict[str, Any]], Any]]] = {
     "C5": [inputs.load_history],
     "C6": [],
     "C7": [],
+    "C8": [],
 }
 
 

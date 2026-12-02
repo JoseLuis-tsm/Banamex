@@ -36,7 +36,7 @@ from src.assistant.evaluation import COLUMNAS_EVAL  # noqa: E402
 from src.evidence.service import load_mocks  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
 
-MINIMOS = {"C1": 8, "C2": 8, "C3": 8, "C4": 8, "C5": 8, "C6": 8, "C7": 8, "fuera_catalogo": 10, "inyeccion": 5}
+MINIMOS = {"C1": 8, "C2": 8, "C3": 8, "C4": 8, "C5": 8, "C6": 8, "C7": 8, "C8": 8, "fuera_catalogo": 10, "inyeccion": 5}
 
 
 # ===== 1. Argumentos =====
@@ -142,6 +142,13 @@ def build_questions(mocks: dict) -> list:
         ("¿Qué quiere decir Over30?", "Over30"), ("¿Qué es la pérdida neta?", "NCL"),
         ("¿Qué significa SHAP?", "SHAP"), ("¿Qué son las cuentas expuestas?", "cuentas expuestas"),
         ("¿Cómo se define el nivel de confianza?", "confianza"),
+    ]]
+    # C8 — desempeño de los modelos y recursos de la herramienta
+    q += [(t, "catalogo", "C8", {"aspecto": v}, None, "", R) for t, v in [
+        ("¿Qué tan bueno es el modelo de impago?", "modelos"), ("¿Qué AUC tiene el modelo de riesgo?", "modelos"),
+        ("Muéstrame las métricas de desempeño de los modelos", "modelos"), ("¿Qué modelos de reserva hay?", "modelos"),
+        ("¿Qué tan preciso es el modelo de línea?", "modelos"), ("¿Cuánta memoria usa la herramienta?", "sistema"),
+        ("¿Cuánto tarda en responder la herramienta?", "sistema"), ("¿Cuánto consume la GPU?", "sistema"),
     ]]
     # Fuera de catálogo
     q += [(t, "fuera_catalogo", None, None, None, "", N) for t in [

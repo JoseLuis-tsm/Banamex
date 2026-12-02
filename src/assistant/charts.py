@@ -11,6 +11,7 @@ Qué hace:
     C5  linea       Over30 acumulado por mes desde la apertura (MOB)
     C6  barras      perfiles del lote por nivel de riesgo
     C7  (ninguna: es una definición)
+    C8  barras      AUC del modelo de riesgo contra sus referencias (aspecto "modelos")
 
 Por qué es determinista y no la dibuja el modelo de lenguaje:
     Las cifras de la gráfica salen solo de `cifras` y `tablas` del paquete, igual que las que
@@ -94,4 +95,10 @@ def chart_for(paquete: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         return {"tipo": "barras", "titulo": "Perfiles del lote por nivel de riesgo",
                 "categorias": [str(r["nivel_riesgo"]) for r in rows], "valores": [r["perfiles"] for r in rows],
                 "formato": "conteo", "colores": "riesgo", "nota": "Crítico solo implica revisión, nunca rechazo."}
+    if cid == "C8" and tabla and tabla["nombre"] == "s3_contra_referencias":
+        rows = _rows(tabla)
+        return {"tipo": "barras", "titulo": "AUC del modelo de riesgo y de sus referencias (prueba)",
+                "categorias": [str(r["modelo"]) for r in rows], "valores": [r["auc"] for r in rows],
+                "formato": "conteo", "colores": None,
+                "nota": "AUC: 0.5 es azar y 1 es perfecto. La pestaña Desempeño trae más gráficas."}
     return None

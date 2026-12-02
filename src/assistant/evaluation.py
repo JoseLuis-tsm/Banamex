@@ -58,13 +58,21 @@ def run_eval(df: pd.DataFrame, llm: Optional[LLM], evidence_fn: Callable[..., Di
     """Corre cada pregunta por el flujo del chat y devuelve una fila de resultados por pregunta."""
     rows: List[Dict[str, Any]] = []
     for i, row in enumerate(df.to_dict("records")):
+        # Qué hace: guarda el paquete que usó el chat para redactar. Por qué: la revisión debe ser
+        # contra esa misma evidencia; pedirla otra vez daría otra cifra en C8 (CPU y memoria de este
+        # momento) y marcaría como sin respaldo una respuesta correcta.
+        used: List[Dict[str, Any]] = []
+
+        def recording_evidence(consulta_id: str, **params: Any) -> Dict[str, Any]:
+            used.append(evidence_fn(consulta_id, **params))
+            return used[-1]
+
         result = answer_timed(row["pregunta"], perfil=_json_or_none(row["perfil_sesion"]),
-                              lote_id=row["lote_sesion"] or None, llm=llm, evidence_fn=evidence_fn)
+                              lote_id=row["lote_sesion"] or None, llm=llm, evidence_fn=recording_evidence)
         # Revisión independiente de la respuesta final contra la evidencia que la respalda.
         unsupported: List[str] = []
-        if result["estado"] == "respondida":
-            paquete = evidence_fn(result["consulta_id"], **result["parametros"])
-            unsupported = guard.check(result["respuesta"], paquete).cifras_sin_respaldo
+        if result["estado"] == "respondida" and used:
+            unsupported = guard.check(result["respuesta"], used[-1]).cifras_sin_respaldo
         rows.append({
             "id": row["id"], "tipo": row["tipo"], "pregunta": row["pregunta"],
             "consulta_esperada": row["consulta_esperada"] or None, "consulta_obtenida": result["consulta_id"],

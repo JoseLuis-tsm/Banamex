@@ -1,7 +1,7 @@
 # Contrato: paquete de evidencia
 
 > **Estado:** en uso por los dos frentes. Cada frente decide lo suyo: si un cambio altera lo que aquí se describe, actualiza este documento y avisa al otro (CLAUDE.md §2).
-> **Lado que produce:** frente del asistente (Ernesto): C1 a C6 en `src/evidence/`, sobre las salidas de las Fases 1 a 4C (Luis), y C7 con el RAG (`src/rag/`).
+> **Lado que produce:** frente del asistente (Ernesto): C1 a C6 en `src/evidence/`, sobre las salidas de las Fases 1 a 4C (Luis), C7 con el RAG (`src/rag/`) y C8 (agregada por Luis) sobre el desempeño de los modelos y los recursos de la herramienta.
 > **Lado que consume:** el asistente (Ernesto, `src/assistant/`).
 > **Validador:** `src.evidence.validate_evidence(paquete)` devuelve la lista de errores (vacía si cumple).
 
@@ -20,6 +20,7 @@ El agente **nunca calcula ni lee tablas crudas**: pide un paquete de evidencia c
 | C5 | ¿Cómo evoluciona Over30 en la vintage 202506? | `vintage_evolution` | `vintage` | Pandas por MOB |
 | C6 | Resume los resultados del lote | `summarize_batch` | `lote_id` | Resultados cargados |
 | C7 | ¿Qué significa GCL? | `define_term` | `termino` | Base documental (Chroma); la implementa el RAG del asistente |
+| C8 | ¿Qué tan bueno es el modelo de impago? | `describe_performance` | `aspecto` | `metadata.json` de los modelos y `reports/` (aspecto `modelos`); recursos de la máquina y registro de uso de la API (aspecto `sistema`). `src/evidence/performance_evidence.py` |
 
 ### Parámetros
 
@@ -32,6 +33,7 @@ El agente **nunca calcula ni lee tablas crudas**: pide un paquete de evidencia c
 | `vintage` | entero | AAAAMM entre 202401 y 202609. |
 | `lote_id` | texto | Identificador del lote cargado en la sesión. |
 | `termino` | texto | Término del glosario (Over30, MOB, vintage, GCL, NCL, …). |
+| `aspecto` | texto | `modelos` (métricas de los modelos publicados, comprobaciones y reservas) o `sistema` (CPU, memoria, disco, GPU, Ollama y tiempos de respuesta). |
 
 ---
 
@@ -588,6 +590,110 @@ Archivo: `data/mock/evidencia_c7.json`
   ],
   "versiones": {
     "base_documental": "simulado"
+  },
+  "motivo": null,
+  "simulado": true
+}
+```
+
+### C8 — describe_performance
+
+Archivo: `data/mock/evidencia_c8.json`. El aspecto `sistema` trae `cpu_uso_pct`, `ram_usada_gb`, `ram_total_gb`, `disco_libre_gb`, la GPU (si hay), los modelos cargados en Ollama y, si la API ha registrado peticiones, `peticiones`, `errores`, `tiempo_mediano_s` y `tiempo_p95_s`, con la tabla `procesos_de_la_herramienta`. C8 no depende de la salud de S3: describe al modelo aunque el monitoreo lo marque para reentrenar.
+
+<!-- ejemplo: evidencia_c8 -->
+```json
+{
+  "consulta_id": "C8",
+  "estado": "ok",
+  "funcion": "evidence.describe_performance",
+  "parametros": {
+    "aspecto": "modelos"
+  },
+  "cifras": {
+    "auc_s3": 0.65,
+    "ks_s3": 0.21,
+    "observado_entre_estimado_s3": 1.01,
+    "tasa_observada_s3": 0.089,
+    "tasa_estimada_s3": 0.088,
+    "auc_azar": 0.5,
+    "rango_aceptado_min": 0.95,
+    "rango_aceptado_max": 1.05,
+    "auc_glm": 0.64,
+    "error_medio_s1": 15000,
+    "r2_s1": 0.75,
+    "sesgo_pct_s1": -1.0,
+    "concordancia_s4": 0.98,
+    "reservas_s3": 2
+  },
+  "tablas": [
+    {
+      "nombre": "s3_contra_referencias",
+      "columnas": [
+        "modelo",
+        "auc",
+        "ks",
+        "observado_entre_estimado"
+      ],
+      "filas": [
+        [
+          "Base simple (score × producto)",
+          0.61,
+          0.18,
+          1.15
+        ],
+        [
+          "GLM binomial",
+          0.64,
+          0.21,
+          0.94
+        ],
+        [
+          "XGBoost calibrado",
+          0.65,
+          0.21,
+          1.01
+        ]
+      ]
+    },
+    {
+      "nombre": "modelos_de_reserva",
+      "columnas": [
+        "salida",
+        "orden",
+        "modelo",
+        "version"
+      ],
+      "filas": [
+        [
+          "S3",
+          1,
+          "XGBoost aditivo",
+          "s3/reserva_simulada_1"
+        ],
+        [
+          "S3",
+          2,
+          "Scorecard",
+          "s3/reserva_simulada_2"
+        ]
+      ]
+    }
+  ],
+  "frases_base": [
+    "Modelo de riesgo (S3), medido en prueba: si se toman al azar una cuenta que llegó a Over30 y una que no, le da una tasa más alta a la que llegó en 65.0% de los casos (AUC 0.65; 50% sería azar).",
+    "Su KS es 0.21: en su mejor punto de corte separa 21.0 puntos porcentuales a las cuentas que llegaron a Over30 de las que no.",
+    "La tasa observada fue 8.9% y la estimada 8.8%: observado entre estimado de 1.01, dentro del rango aceptado de 0.95 a 1.05.",
+    "El modelo de referencia (GLM binomial) logra un AUC de 0.64.",
+    "Modelo de línea (S1): en promedio, la línea estimada se aleja 15,000 de la línea real de la cohorte; en conjunto queda 1.0% por debajo, y su R² es 0.75.",
+    "En la estrategia sugerida (S4), los dos métodos de comparación coinciden en 98.0% de los perfiles con diferencia clara.",
+    "Hay 2 modelos de reserva para el riesgo, en su orden de uso: XGBoost aditivo, Scorecard. Cómo activarlos: docs/modelos_reserva.md."
+  ],
+  "fragmentos": [],
+  "versiones": {
+    "horizonte_mob": 6,
+    "modelo_s3": "s3/simulado",
+    "modelo_s1": "s1/simulado",
+    "datos_sha256": "simulado"
   },
   "motivo": null,
   "simulado": true

@@ -37,7 +37,7 @@
 - La 4B y la 4C se hacen **antes** que la 4: dejan en `src/` las gráficas, exportaciones y cálculos que la app y la API van a importar.
 
 - **Reparto:** Luis, Fases 0 a 4C; Ernesto, de la Fase 5 en adelante; la Fase 4 es de ambos (la hizo Ernesto). La evidencia ya es real (`evidence_mode = "real"`); los ejemplos de `data/mock/` siguen disponibles con `"mock"`.
-- Los dos frentes se comunican por los contratos de `docs/contratos/`: [evidencia.md](docs/contratos/evidencia.md) (catálogo C1–C7 y formato del paquete) y [chat.md](docs/contratos/chat.md). Cada quien decide dentro de su frente, cualquiera puede ayudar en el otro y en este plan se ve qué hizo cada quién; lo que choque al unir los trabajos se resuelve en ese momento.
+- Los dos frentes se comunican por los contratos de `docs/contratos/`: [evidencia.md](docs/contratos/evidencia.md) (catálogo C1–C8 y formato del paquete) y [chat.md](docs/contratos/chat.md). Cada quien decide dentro de su frente, cualquiera puede ayudar en el otro y en este plan se ve qué hizo cada quién; lo que choque al unir los trabajos se resuelve en ese momento.
 
 ---
 
@@ -489,6 +489,11 @@ Objetivo: un asistente que **solo redacta sobre evidencia calculada**: nunca cal
   - *Avance (Ernesto):* embeddings locales con Ollama (`nomic-embed-text`), telemetría de Chroma desactivada. Scripts: `scripts/05b_asistente/08_base_documental.py`, `09_indexar_chroma.py` y `10_probar_recuperacion.py` (28 de 28 definiciones en primer lugar).
 - [x] **C7 `define_term`:** devuelve un paquete conforme al contrato de evidencia, con los `fragmentos` recuperados y su fuente.
 - [x] **Prueba de recuperación:** las definiciones esperadas aparecen entre los primeros resultados en todas las preguntas de prueba.
+
+- [x] **C8 `describe_performance`** (trabajo de Luis en el frente del asistente, por pedido de Luis): el asistente responde sobre el desempeño de los modelos (métricas, comprobaciones y reservas) y sobre los recursos de la herramienta (CPU, memoria, GPU, Ollama y tiempos de respuesta).
+  - Piezas: `src/evidence/performance_evidence.py`; `C8` en el catálogo, el clasificador (`aspecto` = modelos o sistema), las gráficas del chat y los contratos; `data/mock/evidencia_c8.json`; 8 preguntas en el conjunto de evaluación.
+  - `src/assistant/evaluation.py` revisa cada respuesta contra el paquete con que se redactó, no contra uno nuevo: en C8 los recursos cambian de una lectura a otra.
+  - *Resultado:* con reglas y plantilla (`--sin-modelo`) se cumplen los cinco criterios. **Falta** evaluarlo con `llama3.1:8b`: en esta máquina no está Ollama.
 
 **Listo cuando (fase):** se cumplen todos los criterios de `07_evaluar_asistente.py` con evidencia real. En esta fase se decide si el asistente se divide en varios agentes; no lo hagas antes de que lo indique.
 

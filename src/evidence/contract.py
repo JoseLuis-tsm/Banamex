@@ -16,6 +16,7 @@ CONSULTAS = {
     "C5": "vintage_evolution",
     "C6": "summarize_batch",
     "C7": "define_term",
+    "C8": "describe_performance",
 }
 
 ESTADOS = ("ok", "no_evaluable", "sin_evidencia")
@@ -78,7 +79,7 @@ def validate_evidence(paquete: Dict[str, Any]) -> List[str]:
 
     cid, estado = paquete["consulta_id"], paquete["estado"]
     if cid not in CONSULTAS:
-        errors.append(f"consulta_id '{cid}' no está en el catálogo (C1 a C7).")
+        errors.append(f"consulta_id '{cid}' no está en el catálogo (C1 a C8).")
     elif paquete["funcion"] != f"evidence.{CONSULTAS[cid]}":
         errors.append(f"funcion debe ser 'evidence.{CONSULTAS[cid]}' para {cid}.")
     if estado not in ESTADOS:

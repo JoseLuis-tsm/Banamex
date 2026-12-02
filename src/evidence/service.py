@@ -6,7 +6,9 @@ data/mock/; con "real" llama a la función determinista de cada consulta (Fase 5
        src/evidence/inputs.py (modelos de la Fase 2, SHAP y S4 de la Fase 3) + empaquetado;
     C3 compare_groups, C5 vintage_evolution -> load_history (Fase 1) + función;
     C6 summarize_batch -> lote en memoria (src/evidence/batches.py);
-    C7 define_term -> base documental en Chroma (src/evidence/terms.py).
+    C7 define_term -> base documental en Chroma (src/evidence/terms.py);
+    C8 describe_performance -> metadata.json de los modelos, reports/, recursos de la máquina y
+       registro de uso de la API (src/evidence/performance_evidence.py).
 Si falta el insumo de una fase previa, lanza NotImplementedError con el mensaje del cargador
 (qué archivo falta y qué fase y script lo generan).
 """
@@ -18,6 +20,7 @@ from typing import Any, Dict, List, Optional
 
 from src.data import profiles
 from src.evidence import inputs
+from src.evidence.performance_evidence import describe_performance
 from src.evidence.batch_summary import summarize_batch
 from src.evidence.contract import CONSULTAS
 from src.evidence.history import compare_groups, observed_rates_by, vintage_evolution
@@ -58,7 +61,7 @@ def pick_mock(consulta_id: str, params: Dict[str, Any], mocks: Dict[str, Dict[st
 
 
 def get_evidence(consulta_id: str, **params: Any) -> Dict[str, Any]:
-    """Devuelve el paquete de evidencia de una consulta del catálogo (C1 a C7).
+    """Devuelve el paquete de evidencia de una consulta del catálogo (C1 a C8).
 
     Parámetros:
         consulta_id: identificador de la consulta, por ejemplo "C3".
@@ -126,6 +129,8 @@ def real_evidence(consulta_id: str, params: Dict[str, Any], config: Dict[str, An
         return define_term(params.get("termino"), config=config)
     if consulta_id == "C6":
         return summarize_batch(params.get("lote_id"))
+    if consulta_id == "C8":  # no depende del motor de inferencia ni de la salud de S3: describe al modelo
+        return describe_performance(params.get("aspecto", "modelos"), config)
 
     if consulta_id == "C3":
         history = inputs.load_history(config)

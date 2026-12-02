@@ -117,7 +117,8 @@ def answer(question: str, perfil: Optional[Dict[str, Any]] = None, lote_id: Opti
     # ===== Herramienta de gráficas (cifras solo del paquete) =====
     out["grafica"] = chart_for(paquete)
     if out["grafica"] is None and wants_chart(question):
-        out["respuesta"] += " (Esta consulta no tiene gráfica: es una definición.)"
+        out["respuesta"] += (" (Esta consulta no tiene gráfica: es una definición.)" if intent.consulta_id == "C7" else
+                             " (Esta consulta no tiene gráfica; la pestaña Desempeño muestra los recursos.)")
     return out
 
 

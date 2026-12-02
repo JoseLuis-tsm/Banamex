@@ -120,3 +120,44 @@ def test_reporte_desempeno_con_horas_como_texto():
     from src.viz.performance import requests_chart
     hours = pd.DataFrame({"hora": pd.to_datetime(["2026-01-01T10:00Z"]), "peticiones": [3], "mediana_s": [0.5], "ram_max_mb": [300.0]})
     assert list(requests_chart(hours).data[0].x) == ["01/01 10:00"]
+
+
+# ===== Consulta C8 del asistente =====
+@pytest.mark.parametrize("question, aspect", [
+    ("¿Qué tan bueno es el modelo de impago?", "modelos"), ("¿Qué AUC tiene el modelo de riesgo?", "modelos"),
+    ("¿Qué modelos de reserva hay?", "modelos"), ("¿Qué es el KS?", "modelos"),
+    ("¿Cuánta memoria usa la herramienta?", "sistema"), ("¿Cuánto tarda en responder?", "sistema"),
+    ("¿Cuánto consume la GPU?", "sistema"),
+])
+def test_c8_clasifica_por_reglas_y_elige_el_aspecto(question, aspect):
+    from src.assistant.intent import classify
+    result = classify(question)
+    assert result.consulta_id == "C8" and result.parametros == {"aspecto": aspect} and not result.errores
+
+
+def test_c8_no_le_quita_preguntas_a_las_demas_consultas():
+    from src.assistant.intent import classify
+    assert classify("¿Qué significa GCL?").consulta_id == "C7"
+    assert classify("¿Cómo afecta el canal a la tasa de impago?").consulta_id == "C2"
+    assert classify("¿Cómo entreno un nuevo modelo desde la interfaz?").consulta_id is None
+
+
+@pytest.mark.parametrize("aspect", ["modelos", "sistema"])
+def test_c8_real_cumple_el_contrato_y_pasa_la_barrera(aspect):
+    from src.assistant import guard, templates
+    from src.evidence import validate_evidence
+    from src.evidence.performance_evidence import describe_performance
+    package = describe_performance(aspect, load_config())
+    assert validate_evidence(package) == [] and package["estado"] == "ok" and package["simulado"] is False
+    result = guard.check(templates.verified_answer(package), package)
+    assert result.aprobada, result.cifras_sin_respaldo
+
+
+def test_c8_aspecto_desconocido_se_abstiene_y_modelos_trae_grafica():
+    from src.assistant.charts import chart_for
+    from src.evidence import validate_evidence
+    from src.evidence.performance_evidence import describe_performance
+    bad = describe_performance("otro", load_config())
+    assert bad["estado"] == "no_evaluable" and validate_evidence(bad) == [] and "modelos o sistema" in bad["motivo"]
+    spec = chart_for(describe_performance("modelos", load_config()))
+    assert spec["tipo"] == "barras" and "XGBoost calibrado" in spec["categorias"]

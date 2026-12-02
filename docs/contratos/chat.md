@@ -4,7 +4,7 @@
 > **Lado que implementa:** Ernesto (`src/assistant/chat.py`, Fase 5B). **Lados que lo usan:** la API (`api/`) y la app (`app/`), Fase 4.
 > **Depende de:** [evidencia.md](evidencia.md) (formato del paquete de evidencia).
 
-El chat recibe una pregunta en español, la clasifica en una consulta del catálogo (C1 a C7), pide la evidencia, redacta y pasa la barrera numérica. **Nunca** calcula cifras por su cuenta.
+El chat recibe una pregunta en español, la clasifica en una consulta del catálogo (C1 a C8), pide la evidencia, redacta y pasa la barrera numérica. **Nunca** calcula cifras por su cuenta.
 
 ---
 
@@ -55,7 +55,7 @@ El chat recibe una pregunta en español, la clasifica en una consulta del catál
 |---|---|---|
 | `respuesta` | texto | El texto que ve el usuario, en español claro. Si la barrera rechaza el texto redactado, es la respuesta de plantilla con los datos verificados. |
 | `estado` | texto | `respondida`, `abstenida` o `no_soportada` (ver §3). |
-| `consulta_id` | texto o `null` | `C1` a `C7`; `null` si la pregunta no está soportada. |
+| `consulta_id` | texto o `null` | `C1` a `C8`; `null` si la pregunta no está soportada. |
 | `funcion` | texto o `null` | La función de evidencia usada (`evidence.<nombre>`). |
 | `parametros` | objeto | Los parámetros con los que se pidió la evidencia (ya validados contra los catálogos). |
 | `versiones` | objeto | Copia de `versiones` del paquete de evidencia. La app las muestra en cada respuesta. |
@@ -64,7 +64,7 @@ El chat recibe una pregunta en español, la clasifica en una consulta del catál
 | `barrera` | objeto | `aprobada` (si el texto redactado pasó), `cifras_sin_respaldo` (las cifras rechazadas, como texto) y `uso_plantilla` (si se mostró la respuesta de plantilla). |
 | `consultas_disponibles` | lista | Solo con `no_soportada`: ejemplos de lo que sí se puede preguntar (uno por consulta del catálogo). |
 | `simulado` | booleano | Copia de `simulado` del paquete; la app avisa cuando la respuesta usa datos simulados. |
-| `grafica` | objeto o `null` | Gráfica que acompaña la respuesta, generada por la herramienta `src/assistant/charts.py` **solo con `cifras` y `tablas` del paquete** (tipos `factores`, `barras`, `linea`, `estrategia`). `null` si la consulta no tiene gráfica (C7) o el chat no respondió. *Agregado al integrar las Fases 1–3.* |
+| `grafica` | objeto o `null` | Gráfica que acompaña la respuesta, generada por la herramienta `src/assistant/charts.py` **solo con `cifras` y `tablas` del paquete** (tipos `factores`, `barras`, `linea`, `estrategia`). `null` si la consulta no tiene gráfica (C7, y C8 con aspecto `sistema`) o el chat no respondió. *Agregado al integrar las Fases 1–3.* |
 
 ---
 
