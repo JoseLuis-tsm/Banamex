@@ -34,15 +34,16 @@ def footer() -> None:
 
 
 st.set_page_config(page_title="Riesgo de tarjetas", page_icon=":material/credit_card:", layout="wide")
-st.markdown(CSS, unsafe_allow_html=True)
+st.html(CSS)  # st.html y no st.markdown: el CSS nunca se interpreta como texto
+st.logo(str(Path(__file__).parent / "assets" / "marca.svg"), size="large")
 init_state()
 # Enlaces directos (sin menús desplegables): un clic lleva a cada página.
 pages = [
     st.Page("views/inicio.py", title="Inicio", icon=":material/home:", default=True),
-    st.Page("views/perfil.py", title="Evaluar un perfil", icon=":material/calculate:"),
-    st.Page("views/lote.py", title="Evaluar un lote", icon=":material/upload_file:"),
+    st.Page("views/perfil.py", title="Perfil", icon=":material/calculate:"),
+    st.Page("views/lote.py", title="Lote", icon=":material/upload_file:"),
     st.Page("views/reporte.py", title="Reporte", icon=":material/summarize:"),
-    st.Page("views/estrategias.py", title="Comparar estrategias", icon=":material/compare_arrows:"),
+    st.Page("views/estrategias.py", title="Estrategias", icon=":material/compare_arrows:"),
     st.Page("views/asistente.py", title="Asistente", icon=":material/forum:"),
     st.Page("views/monitoreo.py", title="Monitoreo", icon=":material/monitor_heart:"),
     st.Page("views/desempeno.py", title="Desempeño", icon=":material/speed:"),

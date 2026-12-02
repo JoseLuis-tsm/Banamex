@@ -234,6 +234,14 @@ class ChatEntrada(BaseModel):
     pregunta: str = Field(min_length=1, max_length=1000)
     perfil: Optional[Dict[str, Any]] = None
     lote_id: Optional[str] = None
+    conversacion_id: Optional[str] = Field(
+        default=None, description="Conversación del historial donde se guarda el turno; sin ella se crea una nueva.")
+    guardar: bool = Field(default=True, description="False para no guardar el turno en el historial.")
+    perfiles: Optional[Dict[str, Dict[str, Any]]] = Field(
+        default=None, max_length=8,
+        description="Perfiles con nombre que se agregan a la conversación (por ejemplo, desde «Agregar a la comparación»).")
+    perfil_activo: Optional[str] = Field(default=None, max_length=60,
+                                         description="Perfil que el usuario eligió como activo en la interfaz.")
 
 
 class Barrera(BaseModel):
@@ -244,7 +252,7 @@ class Barrera(BaseModel):
 
 class ChatRespuesta(BaseModel):
     respuesta: str
-    estado: Literal["respondida", "abstenida", "no_soportada"]
+    estado: Literal["respondida", "abstenida", "no_soportada", "conversacion"]
     consulta_id: Optional[str] = None
     funcion: Optional[str] = None
     parametros: Dict[str, Any] = {}
@@ -254,8 +262,44 @@ class ChatRespuesta(BaseModel):
     barrera: Barrera
     consultas_disponibles: List[str] = []
     simulado: bool
+    conversacion_id: Optional[str] = Field(default=None, description="Conversación del historial donde quedó el turno.")
     grafica: Optional[Dict[str, Any]] = Field(
         default=None, description="Especificación de la gráfica (src/assistant/charts.py); cifras solo del paquete.")
+    herramientas: List[Dict[str, Any]] = Field(
+        default=[], description="Herramientas que llamó el agente en este turno: funcion, parametros y estado.")
+    perfiles: Dict[str, Dict[str, Any]] = Field(
+        default={}, description="Perfiles con nombre de la conversación (solo campos del catálogo, sin cifras).")
+    grafica_pedida: bool = Field(default=False, description="True si la pregunta pidió una gráfica; si no, la app la "
+                                                            "muestra cerrada («Ver gráfica»).")
+    perfil_activo: Optional[str] = None
+    compactacion: Optional[Dict[str, Any]] = Field(
+        default=None, description="Si este turno resumió la parte más antigua de la conversación: {'resumen': texto}.")
+
+
+# ===== Historial de conversaciones =====
+class ConversacionResumen(BaseModel):
+    id: str
+    titulo: str
+    creada: str
+    actualizada: str
+    mensajes: int
+
+
+class MensajeHistorial(BaseModel):
+    orden: int
+    pregunta: str
+    respuesta: Dict[str, Any] = Field(description="Respuesta completa del chat, con el formato de ChatRespuesta.")
+    perfil: Optional[Dict[str, Any]] = None
+    lote_id: Optional[str] = None
+    creado: str
+
+
+class ConversacionDetalle(ConversacionResumen):
+    mensajes_lista: List[MensajeHistorial]
+
+
+class Renombrar(BaseModel):
+    titulo: str = Field(min_length=1, max_length=200)
 
 
 # ===== Estado del sistema =====

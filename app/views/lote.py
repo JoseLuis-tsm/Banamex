@@ -6,7 +6,7 @@ import streamlit as st
 from app import charts
 from app.client import ApiError
 from app.glossary import CONFIANZA_COLOR, GLOSARIO, RIESGO_COLOR
-from app.ui import get_client, page_header, plotly_figures, profile_result, show_findings, thresholds
+from app.ui import card, get_client, page_header, plotly_figures, profile_result, show_findings, thresholds
 from src.data import profiles
 from src.evidence.batches import RESULT_COLUMNS
 
@@ -16,7 +16,7 @@ page_header("Evaluar un lote de perfiles",
             ["Descarga la plantilla y llénala", "Súbela (CSV UTF-8, hasta 50 MB)", "Revisa y exporta"])
 client = get_client()
 
-with st.container(border=True):
+with card("lote_1"):
     up, actions = st.columns([3, 2], gap="large")
     uploaded = up.file_uploader("Archivo de perfiles (CSV)", type=["csv"],
                                 help="Una fila por perfil. Obligatorias: estrategia, segmento_estrategia, producto, "
@@ -30,10 +30,16 @@ with st.container(border=True):
         actions.download_button("Descargar plantilla", template, file_name="plantilla_perfiles.csv", mime="text/csv",
                                 use_container_width=True)
     run = actions.button("Validar y calcular", type="primary", disabled=uploaded is None, use_container_width=True)
+    # Lote de ejemplo sintético (40 perfiles inventados); si no está, se usa la plantilla de un perfil.
+    example = client.lote_ejemplo() or template
     sample = actions.button("Probar con un ejemplo", use_container_width=True,
-                            help="Calcula la plantilla de ejemplo, sin subir nada.")
+                            help="Calcula un lote de ejemplo con 40 perfiles inventados, sin subir nada.")
+    if example is not template:
+        actions.download_button("Descargar el ejemplo", example, file_name="lote_ejemplo_sintetico.csv",
+                                mime="text/csv", use_container_width=True,
+                                help="Perfiles inventados para probar; no son clientes ni resultados reales.")
 
-data = uploaded.getvalue() if (run and uploaded is not None) else template if sample else None
+data = uploaded.getvalue() if (run and uploaded is not None) else example if sample else None
 if data is not None:
     with st.spinner("Validando y calculando…"):
         try:
@@ -144,5 +150,5 @@ with tab_detalle:
     selected = st.selectbox("Perfil", list(labels), format_func=labels.get)
     row = df[df["id_perfil"] == selected].iloc[0].to_dict()
     st.session_state["perfil"] = {k: row[k] for k in profiles.PERFIL_CLAVES}
-    with st.container(border=True):
+    with card("lote_2"):
         profile_result(row, key="lote")

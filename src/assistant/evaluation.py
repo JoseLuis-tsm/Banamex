@@ -54,25 +54,37 @@ def load_eval_set(path) -> pd.DataFrame:
 
 
 def run_eval(df: pd.DataFrame, llm: Optional[LLM], evidence_fn: Callable[..., Dict[str, Any]] = get_evidence,
-             progress: Optional[Callable[[int, int], None]] = None) -> pd.DataFrame:
-    """Corre cada pregunta por el flujo del chat y devuelve una fila de resultados por pregunta."""
+             progress: Optional[Callable[[int, int], None]] = None,
+             responder: Optional[Callable[..., Dict[str, Any]]] = None) -> pd.DataFrame:
+    """Corre cada pregunta por el chat y devuelve una fila de resultados por pregunta.
+
+    responder: función (pregunta, perfil, lote_id) -> respuesta con "segundos"; por defecto, el flujo
+    fijo (chat.answer_timed). 07_evaluar_asistente.py pasa el agente de LangGraph (una conversación
+    nueva por pregunta).
+    """
     rows: List[Dict[str, Any]] = []
     for i, row in enumerate(df.to_dict("records")):
         # Qué hace: guarda el paquete que usó el chat para redactar. Por qué: la revisión debe ser
         # contra esa misma evidencia; pedirla otra vez daría otra cifra en C8 (CPU y memoria de este
-        # momento) y marcaría como sin respaldo una respuesta correcta.
+        # momento) y marcaría como sin respaldo una respuesta correcta. El agente devuelve el suyo en
+        # «_paquete» (campo interno, la API no lo expone).
         used: List[Dict[str, Any]] = []
 
         def recording_evidence(consulta_id: str, **params: Any) -> Dict[str, Any]:
             used.append(evidence_fn(consulta_id, **params))
             return used[-1]
 
-        result = answer_timed(row["pregunta"], perfil=_json_or_none(row["perfil_sesion"]),
-                              lote_id=row["lote_sesion"] or None, llm=llm, evidence_fn=recording_evidence)
+        perfil, lote = _json_or_none(row["perfil_sesion"]), row["lote_sesion"] or None
+        result = (responder(row["pregunta"], perfil, lote) if responder is not None else
+                  answer_timed(row["pregunta"], perfil=perfil, lote_id=lote, llm=llm, evidence_fn=recording_evidence))
         # Revisión independiente de la respuesta final contra la evidencia que la respalda.
         unsupported: List[str] = []
-        if result["estado"] == "respondida" and used:
-            unsupported = guard.check(result["respuesta"], used[-1]).cifras_sin_respaldo
+        paquete = result.get("_paquete") or (used[-1] if used else None)
+        if result["estado"] == "respondida" and paquete:
+            unsupported = guard.check(result["respuesta"], paquete).cifras_sin_respaldo
+            # Los números que escribió el usuario («junio de 2024») no son cifras del asistente.
+            asked = {guard.parse_number(t) for t in guard.NUMBER_RE.findall(row["pregunta"])}
+            unsupported = [t for t in unsupported if guard.parse_number(t) not in asked]
         rows.append({
             "id": row["id"], "tipo": row["tipo"], "pregunta": row["pregunta"],
             "consulta_esperada": row["consulta_esperada"] or None, "consulta_obtenida": result["consulta_id"],
