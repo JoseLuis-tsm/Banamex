@@ -80,7 +80,7 @@ El reparto sirve para **no tropezarse**, no es una prohibición: cualquiera pued
    - `base.txt`: pandas, numpy, scikit-learn, plotly (+ herramientas mínimas de desarrollo: pytest).
    - `ml.txt`: lo anterior + xgboost, shap, optuna.
    - `lock.txt`: versiones fijadas de base + ml que instalan desde Python 3.10; es lo que se instala normalmente.
-   - `app.txt` (se crea en la Fase 4): streamlit, fastapi, pydantic.
+   - `app.txt` (se crea en la Fase 4): streamlit, fastapi, pydantic y psutil (recursos de la máquina para la pestaña de desempeño; aprobado por Luis).
    - `assistant.txt` (se crea en la Fase 5): chromadb, ollama (el paquete de Python es solo el cliente; **Ollama es un programa aparte** que se instala en la máquina).
    - Al crear una capa nueva, sus versiones se agregan a `lock.txt`.
    - **Pandera no se usa.** Las validaciones se escriben con pandas puro.
@@ -372,6 +372,7 @@ Cada decisión tiene su evidencia en el documento que se indica.
 - **Planeador:** las cuentas en Over30 se expresan "de cada 1,000 cuentas expuestas" y no se estiman cuentas expuestas (decisión de Luis, opción A). Los perfiles sin tasa y los que no traen cuentas planeadas se reportan aparte y no se imputan.
 - **Lectura temprana:** O/E de la vintage contra el Over30 que tenía, a su misma edad, el mismo grupo producto × score en las vintages maduras de la estrategia, leído contra su rango habitual (percentiles 5 a 95). Se usa producto × score porque, por perfil completo, las cohortes son muy chicas y el O/E sale sesgado.
 - **Rangos:** percentiles 5 y 95 de un bootstrap por vintage (200 réplicas) de los modelos publicados. Miden la variabilidad del modelo, no dónde caerá la tasa real.
+- **Desempeño (pestaña de la app):** métricas de prueba de los modelos publicados (de su `metadata.json`, con la comparación de `reports/` si existe), reservas y comprobaciones; recursos de la máquina (psutil, `nvidia-smi` y la API local de Ollama) y registro de uso de la API en `logs/uso_api.csv`, fuera de git. El registro anota servicio, tiempo, código, CPU y memoria por petición, nunca el contenido; solo lo escribe la API levantada con `run_api.py`.
 
 **Asistente** (Fase 5, frente de Ernesto)
 - Embeddings locales de Chroma con Ollama (`nomic-embed-text`).

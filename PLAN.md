@@ -332,6 +332,11 @@ Igual que en la 4B, son funciones de `src/` que la app, la API y la evidencia (5
     - Si falta el monitoreo o la lectura temprana, el reporte sale sin esa parte y dice por qué.
     - Sin cuentas planeadas, las cifras que dependen de ellas salen «Sin dato», nunca en cero. Con el modelo en «Revisar» o «Reentrenar», el reporte abre con un aviso.
 
+- [x] **Pestaña de desempeño** (`app/views/desempeno.py`, servicios `/desempeno/modelos` y `/desempeno/sistema`):
+  - *Modelos* (`src/monitoring/performance.py`): métricas de prueba de S1 y S3 con su lectura en lenguaje llano, comparación contra las líneas base, calibración por deciles, niveles de riesgo, desempeño por estrategia y por edad, criterio de publicación, S4, reglas, aditividad y las reservas en su orden de uso. Lee el `metadata.json` (siempre está) y `reports/` si existe; lo que falta sale con su motivo.
+  - *Sistema y uso* (`src/monitoring/system.py` y `usage.py`): CPU, RAM, disco, procesos de la herramienta, GPU (`nvidia-smi`) y modelos cargados en Ollama; tiempos de respuesta, errores y peticiones por hora desde `logs/uso_api.csv`, que solo guarda servicio, tiempo, código, CPU y memoria.
+  - *Decisión de Luis:* psutil se agrega a `app.txt` para medir los recursos.
+
 **Listo cuando (fase):** las funciones viven en `src/` con pruebas, cada script corre completo y pasa la revisión de cambios, y ninguna salida muestra un valor sin respaldo: lo que no se puede estimar sale con estado y motivo.
 
 ---

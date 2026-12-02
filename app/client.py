@@ -102,6 +102,12 @@ class ApiClient:
     def monitoreo(self) -> Dict[str, Any]:
         return self._ok("GET", "/monitoreo")
 
+    def desempeno_modelos(self) -> Dict[str, Any]:
+        return self._ok("GET", "/desempeno/modelos")
+
+    def desempeno_sistema(self) -> Dict[str, Any]:
+        return self._ok("GET", "/desempeno/sistema")
+
     def reporte(self, lote_id: Optional[str] = None, titulo: Optional[str] = None) -> bytes:
         """Reporte ejecutivo (HTML) del lote de la sesión, o del lote de prueba si no se da lote_id."""
         if lote_id is None:

@@ -19,6 +19,7 @@ Además:
 - **Explica cada resultado:** qué características del perfil suben o bajan la línea y la tasa, en frases.
 - **Clasifica el riesgo** en Bajo, Medio, Alto o Crítico, siempre con color y con texto. Lo Crítico genera una alerta de revisión.
 - **Vigila al propio modelo:** dice si sigue estimando bien con las vintages nuevas o si conviene reentrenarlo.
+- **Muestra su desempeño:** una pestaña con las métricas de cada modelo (en frases para no especialistas), los modelos de respaldo y lo que usa la herramienta en la computadora: CPU, memoria, GPU, modelo de lenguaje y tiempos de respuesta.
 - **Planea colocaciones:** compara escenarios de cartera (cuánto crédito y cuánto impago implica cada mezcla de perfiles).
 - **Lee temprano** las vintages que aún no cumplen 6 meses, contra lo habitual a su misma edad.
 - **Muestra la incertidumbre:** un rango para cada línea y cada tasa.

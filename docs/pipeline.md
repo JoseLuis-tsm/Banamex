@@ -53,7 +53,7 @@ data/raw/base_cards_sintetica.csv
 | `explain/` | SHAP de S3, factores de S1, frases de lectura y gráficas; explicación por perfil para la interfaz (`profile.py`) | Fase 3, Fase 4B y la evidencia |
 | `viz/` | Gráficas interactivas para no especialistas, glosario de términos y reporte ejecutivo | Fases 4B y 4C, y la app |
 | `export/` | Exportaciones CSV (resultados de un lote, resumen de supervisión y explicaciones) y fuentes del reporte ejecutivo | Fases 4B y 4C, la API y la app |
-| `monitoring/` | Salud del modelo (calibración por vintage, cambio de mezcla y perfiles raros) y lectura temprana de vintages inmaduras | Fase 4C, la app y la evidencia |
+| `monitoring/` | Salud del modelo (calibración por vintage, cambio de mezcla y perfiles raros), lectura temprana de vintages inmaduras, desempeño de los modelos, recursos de la máquina y registro de uso de la API | Fase 4C, la API, la app y la evidencia |
 | `serving/` | Inferencia por perfil y por lote con los modelos publicados, y las gráficas para la API | API, app y evidencia |
 | `evidence/` | `get_evidence()`: paquetes de evidencia C1–C7 | Asistente |
 | `rag/`, `assistant/` | Base documental e índice, y el asistente | API y app |

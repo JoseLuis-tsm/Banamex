@@ -21,6 +21,7 @@ La barra de la izquierda tiene las secciones. Cada página empieza diciendo para
 | **Analizar › Comparar estrategias** | Buscas un perfil (producto · canal · edad). Los marcados con 🔒 no tienen datos de las dos estrategias. Ves la conclusión, los atrasos de cada estrategia y si la diferencia es clara. |
 | **Analizar › Preguntar al asistente** | Escribes una pregunta o pulsas una idea. Si pides «grafica…», la respuesta trae una gráfica hecha con las mismas cifras verificadas. |
 | **Monitoreo** | Si el modelo de riesgo sigue funcionando con las vintages nuevas, cómo van las que aún no cumplen 6 meses y qué tan seguras son las estimaciones. |
+| **Desempeño** | *Modelos:* qué tan bien estiman los modelos, explicado en frases, contra los modelos de referencia, por estrategia y por edad, y qué modelos de respaldo hay. *Sistema y uso:* CPU, memoria, disco y GPU de la computadora, si el modelo de lenguaje está cargado y cuánto tarda cada servicio. |
 | **Ayuda › Glosario y guía** | Términos, cómo leer cada gráfica y qué no hace la herramienta. |
 | **Ayuda › Histórico (avanzado)** | Para analistas: compara lo que pasó con lo que estima el modelo. |
 

@@ -45,6 +45,7 @@ pages = [
     st.Page("views/estrategias.py", title="Comparar estrategias", icon=":material/compare_arrows:"),
     st.Page("views/asistente.py", title="Asistente", icon=":material/forum:"),
     st.Page("views/monitoreo.py", title="Monitoreo", icon=":material/monitor_heart:"),
+    st.Page("views/desempeno.py", title="Desempeño", icon=":material/speed:"),
     st.Page("views/ayuda.py", title="Ayuda", icon=":material/menu_book:"),
     st.Page("views/historico.py", title="Histórico", icon=":material/history:"),
 ]

@@ -6,3 +6,5 @@ pydantic
 # Servidor local para FastAPI (solo localhost) y cliente HTTP para TestClient y para la app
 uvicorn
 httpx
+# Recursos de la máquina (CPU, RAM, disco y procesos) para la pestaña de desempeño
+psutil

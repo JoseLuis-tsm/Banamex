@@ -9,13 +9,16 @@ Seguridad y privacidad (tarea 4.6):
       no tiene autenticación porque no sale de la máquina: la única interfaz para el usuario es
       la app de Streamlit, también en localhost.
     - Archivos de hasta api.max_upload_mb (50 MB) en UTF-8; las columnas no declaradas se descartan.
-    - Los registros solo guardan conteos y tiempos, nunca el contenido de los lotes.
+    - Los registros solo guardan conteos y tiempos, nunca el contenido de los lotes. La API levantada
+      con run_api.py anota cada petición (servicio, tiempo, código, memoria y CPU) en paths.usage_log,
+      para la pestaña de desempeño (src/monitoring/usage.py).
     - Un archivo con fallas bloqueantes nunca llega al predictor.
 
 Cómo correrla (desde la raíz del repo):
     python scripts/04_app_api/run_api.py
 """
 
+import json
 import logging
 import math
 import time
@@ -33,7 +36,11 @@ from src.data import profiles, upload
 from src.evidence import get_evidence
 from src.evidence.batches import get_batch, register_batch
 from src.export.report import TITLE, executive_report, test_batch
-from src.utils import load_config
+from src.monitoring import usage
+from src.monitoring.performance import model_performance, s1_phrases, s3_phrases
+from src.monitoring.system import system_snapshot
+from src.utils import get_path, load_config
+from src.viz.performance import calibration_deciles_chart, latency_chart, levels_chart, requests_chart
 
 logger = logging.getLogger("banamex.api")
 
@@ -65,8 +72,17 @@ def _summary(results: pd.DataFrame) -> Dict[str, Any]:
             "monto_total_esperado": float(totals.sum()) if len(totals) else None}
 
 
-def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None) -> FastAPI:
-    """Crea la aplicación. Parámetros opcionales para pruebas (config, predictor y llm propios)."""
+def _table(df: pd.DataFrame) -> List[Dict[str, Any]]:
+    """Tabla como lista de filas JSON (vacía si no hay tabla)."""
+    return _clean_records(df) if isinstance(df, pd.DataFrame) and not df.empty else []
+
+
+def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None, record_usage: bool = False) -> FastAPI:
+    """Crea la aplicación. Parámetros opcionales para pruebas (config, predictor y llm propios).
+
+    record_usage: anota cada petición en paths.usage_log. Solo la API que se levanta (el `app` de
+    este módulo) lo hace; las pruebas y la app en el mismo proceso no, para no mezclar su uso.
+    """
     config = config or load_config()
     predictor = predictor or make_predictor(config)
     api_cfg = config.get("api", {})
@@ -79,6 +95,35 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
     app = FastAPI(title="Inteligencia crediticia — API local",
                   description="Servicios locales de validación, predicción, explicación, estrategias y chat. "
                               "Apoyo al análisis: nunca aprueba ni rechaza créditos.")
+
+    usage_log = get_path(config, "usage_log") if record_usage and "usage_log" in config.get("paths", {}) else None
+    usage_max_mb = float(config.get("uso", {}).get("max_mb", 20))
+
+    if usage_log is not None:
+        import psutil
+
+        process = psutil.Process()
+
+        @app.middleware("http")
+        async def _record_usage(request: Request, call_next):
+            """Anota servicio, tiempo, código, memoria y CPU de cada petición; nunca su contenido."""
+            # Qué hace: CPU de la petición = (tiempo de usuario + de sistema del proceso) al final
+            # menos al inicio. Con peticiones en paralelo se reparte mal entre ellas; sirve como orden
+            # de magnitud.
+            cpu_start = sum(process.cpu_times()[:2])
+            start, status = time.perf_counter(), 500
+            try:
+                response = await call_next(request)
+                status = response.status_code
+                return response
+            finally:
+                route = request.scope.get("route")
+                try:
+                    usage.record(usage_log, getattr(route, "path", "(ruta desconocida)"), request.method, status,
+                                 time.perf_counter() - start, sum(process.cpu_times()[:2]) - cpu_start,
+                                 process.memory_info().rss / 2 ** 20, max_mb=usage_max_mb)
+                except OSError as exc:  # el registro nunca debe tumbar un servicio
+                    logger.warning("No se pudo anotar el uso: %s", exc)
 
     @app.exception_handler(ModelsNotPublished)
     async def _models_missing(_, exc: ModelsNotPublished):
@@ -282,6 +327,35 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
         batch = ruled_batch(lote_id)
         return report_response(batch, f"Lote cargado en la interfaz ({len(batch):,} {'perfil' if len(batch) == 1 else 'perfiles'}).", titulo)
 
+    # ===== Desempeño: modelos y sistema =====
+    @app.get("/desempeno/modelos")
+    def desempeno_modelos():
+        """Métricas de los modelos publicados y sus reservas, con su lectura en lenguaje llano."""
+        perf = model_performance(config)
+        s1, s3 = perf["s1"], perf["s3"]
+        for part in (s1, s3):
+            for key, value in list(part.items()):
+                if isinstance(value, pd.DataFrame):
+                    part[key] = _table(value)
+        figs = [calibration_deciles_chart(pd.DataFrame(s3.get("deciles", []))), levels_chart(pd.DataFrame(s3.get("niveles", [])))]             if s3.get("disponible") else []
+        return {"s1": s1, "s3": s3, "reservas": _table(perf["reservas"]), "comprobaciones": perf["comprobaciones"],
+                "faltantes": perf["faltantes"],
+                "frases_s1": s1_phrases(s1.get("prueba", {})), "frases_s3": s3_phrases(s3.get("metricas", {})),
+                "figuras": [json.loads(f.to_json()) for f in figs]}
+
+    @app.get("/desempeno/sistema")
+    def desempeno_sistema():
+        """Recursos de la máquina en este momento y resumen del registro de uso de la API."""
+        log_path = get_path(config, "usage_log") if "usage_log" in config.get("paths", {}) else None
+        summary = usage.summarize(usage.read_log(log_path) if log_path else pd.DataFrame(columns=usage.COLUMNS))
+        figs = [latency_chart(summary["por_servicio"]), requests_chart(summary["por_hora"])]
+        return {"recursos": system_snapshot(config),
+                "uso": {**{k: v for k, v in summary.items() if not isinstance(v, pd.DataFrame)},
+                        "por_servicio": _table(summary["por_servicio"])},
+                "registrando": usage_log is not None,
+                "registro": config["paths"].get("usage_log"),
+                "figuras": [json.loads(f.to_json()) for f in figs]}
+
     @app.get("/dominio", response_model=schemas.DominioRespuesta)
     def dominio():
         return {"combinaciones": predictor.domain(), "simulado": predictor.simulado}
@@ -334,4 +408,4 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
     return app
 
 
-app = create_app()
+app = create_app(record_usage=True)

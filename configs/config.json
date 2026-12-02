@@ -20,7 +20,8 @@
     "chroma_dir": "data/chroma",
     "reports_dir": "reports",
     "scratch_dir": "scratch",
-    "scripts_dir": "scripts"
+    "scripts_dir": "scripts",
+    "usage_log": "logs/uso_api.csv"
   },
   "monitoreo": {
     "obs_pred_estable": [0.95, 1.05],
@@ -31,6 +32,9 @@
     "raros_reentrenar": 0.05,
     "min_expuestas": 1000,
     "min_vintages_referencia": 5
+  },
+  "uso": {
+    "max_mb": 20
   },
   "rangos": {
     "replicas": 200

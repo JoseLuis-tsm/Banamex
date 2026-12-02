@@ -29,7 +29,8 @@ def _button(at, label):
 
 
 @pytest.mark.parametrize("page", [None, "views/perfil.py", "views/lote.py", "views/reporte.py", "views/estrategias.py",
-                                  "views/asistente.py", "views/monitoreo.py", "views/ayuda.py", "views/historico.py"])
+                                  "views/asistente.py", "views/monitoreo.py", "views/desempeno.py", "views/ayuda.py",
+                                  "views/historico.py"])
 def test_cada_pagina_carga(page):
     _app(page)
 

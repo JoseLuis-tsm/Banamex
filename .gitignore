@@ -11,6 +11,9 @@ reports/*
 scratch/*
 !scratch/.gitkeep
 
+# Registro de uso de la API (sin contenido de los lotes, pero es de cada máquina)
+logs/
+
 # Modelos: solo se versionan metadata.json y actual.json
 models/**
 !models/**/
