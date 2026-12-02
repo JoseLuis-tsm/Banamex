@@ -2,7 +2,7 @@
 
 Grafo (build_graph):
     START -> compactar -> agente -(pide herramientas)-> herramientas -> agente -> ... -> END
-    - agente: ChatOllama (llama3.1:8b) con las siete herramientas (C1–C7) enlazadas; ve el
+    - agente: ChatOllama (llama3.1:8b) con las ocho herramientas (C1–C8) enlazadas; ve el
       sistema (reglas y contexto de la sesión), el resumen de lo viejo y los mensajes recientes.
     - herramientas: ToolNode de LangGraph; cada herramienta valida sus parámetros contra los
       catálogos (intent.resolve_parameters), pide la evidencia y valida el paquete contra el contrato.
@@ -100,6 +100,13 @@ HERRAMIENTAS: Dict[str, Tuple[str, str, Dict[str, Any]]] = {
                            "required": ["vintage"]}),
     "resumen_lote": ("C6", "Resumen del lote de perfiles cargado en la sesión (niveles de riesgo, montos).",
                      {"type": "object", "properties": {}}),
+    "desempeno": ("C8", "Qué tan bien funcionan los modelos (AUC, KS, calibración, observado contra estimado, modelos de "
+                        "reserva) con aspecto=\"modelos\", o cuántos recursos usa la herramienta (CPU, memoria, disco, "
+                        "GPU, Ollama, tiempos de respuesta de la API) con aspecto=\"sistema\". Úsala para «¿qué tan bueno es "
+                        "el modelo?», «¿cuánta memoria usa?». Al responder, usa las frases del paquete: no califiques "
+                        "el modelo como bueno o malo y no llames «precisión» al AUC.",
+                  {"type": "object", "properties": {"aspecto": {"type": "string", "description": "modelos o sistema"}},
+                   "required": ["aspecto"]}),
     "definir_termino": ("C7", "Definición de un término del glosario: úsala cuando pregunten qué es, qué significa o que "
                               "expliques un concepto (Over30, MOB, vintage, booking, GCL, NCL, SHAP, confianza, niveles de "
                               "riesgo, estrategias, …). Para más detalle de un término, vuelve a llamarla con el mismo "
@@ -114,8 +121,8 @@ Conversas en español claro con personal del banco sin formación técnica, y re
 
 Qué puedes hacer (con tus herramientas): explicar el riesgo de atraso de un perfil y qué lo explica; decir cómo se \
 relaciona una variable con el impago; comparar dos productos, canales, segmentos, estrategias, edades o scores; decir \
-qué estrategia conviene a un perfil; mostrar la evolución de una vintage; resumir el lote cargado; y definir términos \
-del glosario. Puedes pedir gráficas: la interfaz dibuja la de la última herramienta. Puedes manejar varios perfiles con nombre en la \
+qué estrategia conviene a un perfil; mostrar la evolución de una vintage; resumir el lote cargado; definir términos \
+del glosario; y decir qué tan bien funcionan los modelos o cuántos recursos usa la herramienta. Puedes pedir gráficas: la interfaz dibuja la de la última herramienta. Puedes manejar varios perfiles con nombre en la \
 misma conversación: crearlos o cambiarlos con fijar_perfil («A: Costco por Aeropuerto», «B igual que A pero mayores \
 de 30»), verlos con listar_perfiles y compararlos con comparar_perfiles. Los nombres de perfil se buscan sin distinguir mayúsculas ni la \
 palabra «perfil» («C» y «Perfil C» son el mismo); nunca digas que un perfil no existe sin haber llamado una herramienta. Si una pregunta pide varias cosas («crea A, crea B igual que A y compáralos», \
@@ -796,6 +803,9 @@ def _finish(graph, config) -> Dict[str, Any]:
     state = graph.get_state(config).values
     out = _response(herramientas=herramientas, perfiles=state.get("perfiles") or {},
                     perfil_activo=state.get("perfil_activo"))
+    # Paquete principal para revisiones internas (la evaluación compara contra él; C8 «sistema» cambia
+    # entre una consulta y otra). La API lo quita antes de responder y de guardar el historial.
+    out["_paquete"] = (ok[-1]["paquete"] if ok else None)
     if main:
         paquete = main["paquete"] or {}
         out.update(consulta_id=main["consulta_id"], funcion=funcion(main) if main["consulta_id"] else None,

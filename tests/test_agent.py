@@ -414,3 +414,10 @@ def test_cortesia_no_usa_herramientas():
     g = agent.build_graph(SinHerramientas(script=[AIMessage("¡De nada!")], seen=[]), checkpointer=InMemorySaver())
     out = agent.respond("gracias", g, thread_id="p22")
     assert out["herramientas"] == [] and out["estado"] == "conversacion" and out["respuesta"] == "¡De nada!"
+
+
+def test_desempeno_c8_es_una_herramienta_del_agente():
+    g, _ = graph([call("desempeno", aspecto="modelos"), AIMessage("Listo.")])
+    out = agent.respond("¿Qué tan bueno es el modelo de impago?", g, thread_id="p23")
+    assert out["consulta_id"] == "C8" and out["parametros"] == {"aspecto": "modelos"}
+    assert out["herramientas"][0]["funcion"] == "evidence.describe_performance"

@@ -442,6 +442,7 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
                                    max_steps=int(settings.get("max_pasos", 3)), fallback=fixed_flow)
         else:
             result = fixed_flow()
+        result.pop("_paquete", None)  # interno del agente: ni se responde ni se guarda
         if entrada.guardar:
             # Historial: se guarda el turno completo y el lote_id, nunca las filas del lote (PLAN.md 4.6).
             history.add_turn(conversation_id, entrada.pregunta, result, perfil=entrada.perfil, lote_id=entrada.lote_id)
