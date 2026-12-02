@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Diagrama de escalabilidad para presentación (docs/plan_escalabilidad.md). Paleta de marca:
+       petróleo #003449, petróleo 2 #0B4A63, aqua #85D4E1, aqua fuerte #1C97AD, hielo #DCEFF3, niebla #EEF4F6. -->
+  <defs>
+    <style>
+      text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #0F2733; }
+      .t1 { font-size: 54px; font-weight: 700; fill: #003449; letter-spacing: -1px; }
+      .t2 { font-size: 26px; fill: #4F6875; }
+      .h  { font-size: 30px; font-weight: 700; }
+      .s  { font-size: 21px; fill: #4F6875; }
+      .w  { fill: #FFFFFF; }
+      .wa { fill: #B9E6EE; }
+      .tag { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
+      .ph { font-size: 20px; font-weight: 700; }
+      .phs { font-size: 17px; fill: #4F6875; }
+    </style>
+    <marker id="flecha" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#1C97AD"/>
+    </marker>
+    <filter id="sombra" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#003449" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1920" height="14" fill="#003449"/>
+  <rect x="0" y="14" width="1920" height="6" fill="#85D4E1"/>
+
+  <!-- Título -->
+  <text x="100" y="128" class="t1">Cómo crece la herramienta</text>
+  <text x="100" y="176" class="t2">Mismo código, mismas reglas de certeza. Cada pieza se multiplica por separado.</text>
+
+  <!-- Personas -->
+  <g transform="translate(100,400)">
+    <circle cx="80" cy="80" r="80" fill="#DCEFF3"/>
+    <circle cx="80" cy="58" r="22" fill="#003449"/>
+    <path d="M38,124 C38,96 58,84 80,84 C102,84 122,96 122,124 Z" fill="#003449"/>
+    <text x="80" y="208" class="h" text-anchor="middle">Personal</text>
+    <text x="80" y="242" class="h" text-anchor="middle">del banco</text>
+  </g>
+
+  <!-- Interfaz: copias apiladas -->
+  <g filter="url(#sombra)">
+    <rect x="392" y="372" width="300" height="230" rx="18" fill="#DCEFF3"/>
+    <rect x="380" y="360" width="300" height="230" rx="18" fill="#EEF4F6" stroke="#B9DDE5"/>
+    <rect x="368" y="348" width="300" height="230" rx="18" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2"/>
+  </g>
+  <rect x="368" y="348" width="300" height="10" rx="5" fill="#85D4E1"/>
+  <text x="400" y="412" class="h">Interfaz</text>
+  <text x="400" y="448" class="s">Streamlit</text>
+  <text x="400" y="510" class="s">Varias copias, cada</text>
+  <text x="400" y="538" class="s">usuario en la suya</text>
+
+  <!-- Flecha personas -> interfaz -->
+  <line x1="268" y1="480" x2="352" y2="480" stroke="#1C97AD" stroke-width="5" marker-end="url(#flecha)"/>
+
+  <!-- Red interna -->
+  <rect x="770" y="250" width="1050" height="600" rx="28" fill="#EEF4F6" stroke="#1C97AD" stroke-width="3" stroke-dasharray="14 12"/>
+  <rect x="800" y="230" width="470" height="44" rx="22" fill="#1C97AD"/>
+  <text x="1035" y="259" class="tag w" text-anchor="middle">RED INTERNA · SIN PUERTOS PÚBLICOS</text>
+
+  <!-- Flecha interfaz -> balanceador -> API -->
+  <line x1="690" y1="480" x2="822" y2="480" stroke="#1C97AD" stroke-width="5" marker-end="url(#flecha)"/>
+  <rect x="836" y="446" width="64" height="68" rx="14" fill="#FFFFFF" stroke="#1C97AD" stroke-width="3"/>
+  <path d="M854,480 L882,464 M854,480 L882,480 M854,480 L882,496" stroke="#003449" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="852" cy="480" r="6" fill="#003449"/>
+  <circle cx="884" cy="464" r="5" fill="#1C97AD"/><circle cx="884" cy="480" r="5" fill="#1C97AD"/><circle cx="884" cy="496" r="5" fill="#1C97AD"/>
+  <text x="868" y="550" class="phs" text-anchor="middle">balanceador</text>
+  <line x1="902" y1="480" x2="954" y2="480" stroke="#1C97AD" stroke-width="5" marker-end="url(#flecha)"/>
+
+  <!-- API + agente: copias apiladas (la pieza principal, en petróleo) -->
+  <g filter="url(#sombra)">
+    <rect x="994" y="356" width="340" height="270" rx="20" fill="#0B4A63"/>
+    <rect x="982" y="344" width="340" height="270" rx="20" fill="#06405A"/>
+    <rect x="970" y="332" width="340" height="270" rx="20" fill="#003449"/>
+  </g>
+  <rect x="970" y="332" width="340" height="10" rx="5" fill="#85D4E1"/>
+  <text x="1004" y="398" class="h w">API + agente</text>
+  <text x="1004" y="434" class="s wa">FastAPI · LangGraph</text>
+  <text x="1004" y="486" class="s wa">8 consultas verificadas</text>
+  <text x="1004" y="516" class="s wa">y barrera de cifras</text>
+  <text x="1004" y="568" class="s w">Varias copias iguales</text>
+
+  <!-- Modelos de solo lectura -->
+  <rect x="970" y="676" width="340" height="120" rx="16" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2"/>
+  <rect x="996" y="704" width="44" height="58" rx="6" fill="#DCEFF3" stroke="#1C97AD" stroke-width="2"/>
+  <path d="M1006,722 H1030 M1006,734 H1030 M1006,746 H1022" stroke="#003449" stroke-width="3" stroke-linecap="round"/>
+  <text x="1060" y="728" class="h" style="font-size:24px">Modelos publicados</text>
+  <text x="1060" y="762" class="s">solo lectura</text>
+  <line x1="1140" y1="672" x2="1140" y2="618" stroke="#1C97AD" stroke-width="4" marker-end="url(#flecha)"/>
+
+  <!-- Servicios compartidos -->
+  <g transform="translate(1410,300)">
+    <rect width="370" height="150" rx="18" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2" filter="url(#sombra)"/>
+    <!-- base de datos -->
+    <ellipse cx="62" cy="46" rx="30" ry="11" fill="#003449"/>
+    <path d="M32,46 V100 A30,11 0 0 0 92,100 V46" fill="#003449"/>
+    <path d="M32,64 A30,11 0 0 0 92,64 M32,82 A30,11 0 0 0 92,82" stroke="#85D4E1" stroke-width="3" fill="none"/>
+    <text x="118" y="62" class="h" style="font-size:26px">PostgreSQL</text>
+    <text x="118" y="94" class="s">historial, memoria</text>
+    <text x="118" y="120" class="s">del agente y lotes</text>
+  </g>
+  <g transform="translate(1410,480)">
+    <rect width="370" height="150" rx="18" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2" filter="url(#sombra)"/>
+    <!-- chip -->
+    <rect x="34" y="40" width="58" height="58" rx="10" fill="#003449"/>
+    <rect x="48" y="54" width="30" height="30" rx="5" fill="#85D4E1"/>
+    <path d="M44,34 V40 M58,34 V40 M72,34 V40 M86,34 V40 M44,98 V104 M58,98 V104 M72,98 V104 M86,98 V104" stroke="#003449" stroke-width="4" stroke-linecap="round"/>
+    <text x="118" y="62" class="h" style="font-size:26px">Modelo de lenguaje</text>
+    <text x="118" y="94" class="s">Ollama con GPU</text>
+    <text x="118" y="120" class="s">o Amazon Bedrock</text>
+  </g>
+  <g transform="translate(1410,660)">
+    <rect width="370" height="150" rx="18" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2" filter="url(#sombra)"/>
+    <!-- documento -->
+    <path d="M38,30 H78 L94,46 V110 H38 Z" fill="#DCEFF3" stroke="#003449" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M50,62 H82 M50,76 H82 M50,90 H72" stroke="#003449" stroke-width="3" stroke-linecap="round"/>
+    <text x="118" y="62" class="h" style="font-size:26px">Base documental</text>
+    <text x="118" y="94" class="s">Chroma: glosario</text>
+    <text x="118" y="120" class="s">para el asistente</text>
+  </g>
+  <path d="M1312,420 C1360,420 1360,375 1404,375" stroke="#1C97AD" stroke-width="4" fill="none" marker-end="url(#flecha)"/>
+  <path d="M1312,470 L1404,555" stroke="#1C97AD" stroke-width="4" fill="none" marker-end="url(#flecha)"/>
+  <path d="M1312,540 C1360,540 1350,735 1404,735" stroke="#1C97AD" stroke-width="4" fill="none" marker-end="url(#flecha)"/>
+
+  <!-- Fases -->
+  <text x="100" y="928" class="h" style="font-size:24px; fill:#003449">Por fases: cada una deja todo funcionando</text>
+  <g transform="translate(100,952)">
+    <rect width="320" height="84" rx="16" fill="#003449"/>
+    <text x="24" y="36" class="ph w">E1 · Historial y memoria</text>
+    <text x="24" y="64" class="phs" style="fill:#B9E6EE">Listo, en local</text>
+  </g>
+  <g transform="translate(444,952)">
+    <rect width="320" height="84" rx="16" fill="#DCEFF3"/>
+    <text x="24" y="36" class="ph">E2 · Lotes persistentes</text>
+    <text x="24" y="64" class="phs">en la base de datos</text>
+  </g>
+  <g transform="translate(788,952)">
+    <rect width="320" height="84" rx="16" fill="#DCEFF3"/>
+    <text x="24" y="36" class="ph">E3 · Contenedores</text>
+    <text x="24" y="64" class="phs">Docker Compose</text>
+  </g>
+  <g transform="translate(1132,952)">
+    <rect width="320" height="84" rx="16" fill="#DCEFF3"/>
+    <text x="24" y="36" class="ph">E4 · Varias copias</text>
+    <text x="24" y="64" class="phs">balanceador y GPU</text>
+  </g>
+  <g transform="translate(1476,952)">
+    <rect width="320" height="84" rx="16" fill="#FFFFFF" stroke="#1C97AD" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="24" y="36" class="ph">E5 · Modelo administrado</text>
+    <text x="24" y="64" class="phs">opcional: Bedrock</text>
+  </g>
+</svg>
