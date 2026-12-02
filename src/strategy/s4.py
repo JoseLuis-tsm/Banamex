@@ -8,7 +8,7 @@ Diferencia = tasa(DARIA 1.6) − tasa(r.Reca champ). Positiva: DARIA tiene más 
 perfil (conviene r.Reca champ); negativa: DARIA tiene menos impago (conviene DARIA 1.6).
 """
 
-from typing import Dict, List
+from typing import Any, Callable, Dict, List
 
 import numpy as np
 import pandas as pd
@@ -119,13 +119,12 @@ def bootstrap_differences(window: pd.DataFrame, seed: int, n_boot: int = N_BOOTS
 
 
 # ===== Método 2: predicción con S3 dejando fuera una vintage a la vez =====
-def leave_one_vintage_out(frame: pd.DataFrame, window: pd.DataFrame, params: dict, rounds: int, a: float, b: float) -> pd.Series:
+def leave_one_vintage_out(frame: pd.DataFrame, window: pd.DataFrame, refit: Callable[[pd.DataFrame], Any]) -> pd.Series:
     """Tasa predicha (calibrada) de cada cohorte de la ventana con un S3 que no la vio.
 
-    Para cada vintage v de la ventana: entrena un XGBoost con todas las cohortes de `frame`
-    salvo las de v (mismos hiperparámetros `params` y rondas `rounds` del modelo publicado,
-    sin búsqueda nueva), predice las cohortes de la ventana con vintage v y aplica la misma
-    calibración de Platt, σ(a·logit(p) + b).
+    Para cada vintage v de la ventana: reajusta el S3 vigente con todas las cohortes de `frame`
+    salvo las de v (mismos hiperparámetros y calibración, sin búsqueda nueva) y predice las
+    cohortes de la ventana con vintage v.
 
     Por qué: el S3 publicado se entrenó con estas mismas cohortes; predecirlas con él
     inflaría la coincidencia de signo con el método 1.
@@ -133,24 +132,14 @@ def leave_one_vintage_out(frame: pd.DataFrame, window: pd.DataFrame, params: dic
     Parámetros:
         frame: cohortes de modelado de S3 (con CONJUNTO, TASA_OVER30, ENRACCTS y las variables).
         window: cohortes de la ventana (llave de 7 dimensiones + VINTAGE).
+        refit: recibe las cohortes de entrenamiento y devuelve un S3 con predict_rate
+            (src/models/refit.py).
     Devuelve: Serie alineada con el índice de `window`.
     """
-    import xgboost as xgb  # import local: el resto del módulo no necesita xgboost
-
-    from src.data import catalog as cat
-    from src.features.engineering import build_features, feature_columns
-    from src.models.predict import platt_transform
-    from src.models.tuning import train_booster
-
-    cols = feature_columns()
     out = pd.Series(np.nan, index=window.index, dtype=float)
     for v in sorted(window["VINTAGE"].unique()):
-        train = frame[frame["VINTAGE"] != v]
-        dtrain = xgb.DMatrix(train[cols], label=train["TASA_OVER30"], weight=train["ENRACCTS"], feature_names=cols)
-        booster = train_booster(params, dtrain, num_rounds=rounds)
         target = window[window["VINTAGE"] == v]
-        p = booster.predict(xgb.DMatrix(build_features(target[cat.COHORT_COLUMNS]), feature_names=cols))
-        out.loc[target.index] = platt_transform(p, a, b)
+        out.loc[target.index] = refit(frame[frame["VINTAGE"] != v]).predict_rate(target[cat.COHORT_COLUMNS])
     return out
 
 

@@ -63,6 +63,11 @@ class ApiClient:
             raise ApiError("No se pudo descargar la plantilla.")
         return body if isinstance(body, bytes) else str(body).encode("utf-8")
 
+    def lote_ejemplo(self) -> Optional[bytes]:
+        """CSV del lote de ejemplo sintético, o None si no existe."""
+        status, body = self._request("GET", "/ejemplo/lote.csv")
+        return (body if isinstance(body, bytes) else str(body).encode("utf-8")) if status == 200 else None
+
     def predecir_csv(self, data: bytes) -> Tuple[bool, Dict[str, Any]]:
         """Devuelve (True, predicción) o (False, validación con los hallazgos)."""
         status, body = self._request("POST", "/predecir/csv", content=data, headers={"Content-Type": "text/csv"})
@@ -102,6 +107,12 @@ class ApiClient:
     def monitoreo(self) -> Dict[str, Any]:
         return self._ok("GET", "/monitoreo")
 
+    def desempeno_modelos(self) -> Dict[str, Any]:
+        return self._ok("GET", "/desempeno/modelos")
+
+    def desempeno_sistema(self) -> Dict[str, Any]:
+        return self._ok("GET", "/desempeno/sistema")
+
     def reporte(self, lote_id: Optional[str] = None, titulo: Optional[str] = None) -> bytes:
         """Reporte ejecutivo (HTML) del lote de la sesión, o del lote de prueba si no se da lote_id."""
         if lote_id is None:
@@ -125,5 +136,22 @@ class ApiClient:
     def historico(self, data: bytes) -> Dict[str, Any]:
         return self._ok("POST", "/historico/comparar", content=data, headers={"Content-Type": "text/csv"})
 
-    def chat(self, pregunta: str, perfil: Optional[Dict[str, Any]], lote_id: Optional[str]) -> Dict[str, Any]:
-        return self._ok("POST", "/chat", json={"pregunta": pregunta, "perfil": perfil, "lote_id": lote_id})
+    def chat(self, pregunta: str, perfil: Optional[Dict[str, Any]], lote_id: Optional[str],
+             conversacion_id: Optional[str] = None, perfiles: Optional[Dict[str, Dict[str, Any]]] = None,
+             perfil_activo: Optional[str] = None) -> Dict[str, Any]:
+        return self._ok("POST", "/chat", json={"pregunta": pregunta, "perfil": perfil, "lote_id": lote_id,
+                                               "conversacion_id": conversacion_id, "perfiles": perfiles or None,
+                                               "perfil_activo": perfil_activo})
+
+    # ===== Historial de conversaciones =====
+    def conversaciones(self, limite: int = 100) -> list:
+        return self._ok("GET", "/conversaciones", params={"limite": limite})
+
+    def conversacion(self, conversacion_id: str) -> Dict[str, Any]:
+        return self._ok("GET", f"/conversaciones/{conversacion_id}")
+
+    def renombrar_conversacion(self, conversacion_id: str, titulo: str) -> Dict[str, Any]:
+        return self._ok("PATCH", f"/conversaciones/{conversacion_id}", json={"titulo": titulo})
+
+    def borrar_conversacion(self, conversacion_id: str) -> Dict[str, Any]:
+        return self._ok("DELETE", f"/conversaciones/{conversacion_id}")

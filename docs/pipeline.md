@@ -35,7 +35,7 @@ data/raw/base_cards_sintetica.csv
         ▼
  Fase 4C · scripts/04c_monitoreo_y_planeacion/ ─► salud del modelo, escenarios, lectura temprana, rangos y reporte
         ▼
- Fases 4, 5 y 6 · API, app, evidencia (C1–C7), asistente, RAG y cierre
+ Fases 4, 5 y 6 · API, app, evidencia (C1–C8), asistente, RAG y cierre
 ```
 
 - Los **scripts** (`scripts/`) son los pasos del pipeline: cargan, calculan, guardan y explican.
@@ -46,16 +46,16 @@ data/raw/base_cards_sintetica.csv
 |---|---|---|
 | `utils/` | `load_config`, `get_path`, `set_seed` y el estilo común de gráficas | Todos |
 | `data/` | Carga, catálogo del diccionario, validación del contrato y madurez de cohortes | Fase 1 y siguientes |
-| `features/` | Variables de entrada y partición temporal | Fases 2 y 3 |
-| `models/` | Líneas base, GLM de reserva, métricas, búsqueda con Optuna, predicción, S2, registro de versiones y rangos de incertidumbre | Fases 2, 3 y 4C |
+| `features/` | Variables de entrada, partición temporal y variables del scorecard | Fases 2 y 3 |
+| `models/` | Líneas base, reservas (GLM, XGBoost aditivo y scorecard), métricas, búsqueda con Optuna, predicción, reajuste del S3 vigente, S2, registro de versiones y rangos de incertidumbre | Fases 2, 3 y 4C |
 | `strategy/` | Balance entre estrategias, S4 (bootstrap, método 2, regla de decisión) y planeador de colocación | Fases 1, 3 y 4C |
 | `consistency/` | Reglas que corren después de los modelos: dominio, confianza, niveles y alertas | Fase 3 y la API |
 | `explain/` | SHAP de S3, factores de S1, frases de lectura y gráficas; explicación por perfil para la interfaz (`profile.py`) | Fase 3, Fase 4B y la evidencia |
 | `viz/` | Gráficas interactivas para no especialistas, glosario de términos y reporte ejecutivo | Fases 4B y 4C, y la app |
 | `export/` | Exportaciones CSV (resultados de un lote, resumen de supervisión y explicaciones) y fuentes del reporte ejecutivo | Fases 4B y 4C, la API y la app |
-| `monitoring/` | Salud del modelo (calibración por vintage, cambio de mezcla y perfiles raros) y lectura temprana de vintages inmaduras | Fase 4C, la app y la evidencia |
+| `monitoring/` | Salud del modelo (calibración por vintage, cambio de mezcla y perfiles raros), lectura temprana de vintages inmaduras, desempeño de los modelos, recursos de la máquina y registro de uso de la API | Fase 4C, la API, la app y la evidencia |
 | `serving/` | Inferencia por perfil y por lote con los modelos publicados, y las gráficas para la API | API, app y evidencia |
-| `evidence/` | `get_evidence()`: paquetes de evidencia C1–C7 | Asistente |
+| `evidence/` | `get_evidence()`: paquetes de evidencia C1–C8 | Asistente |
 | `rag/`, `assistant/` | Base documental e índice, y el asistente | API y app |
 
 ---
@@ -65,7 +65,7 @@ data/raw/base_cards_sintetica.csv
 | Busco… | Está en |
 |---|---|
 | El modelo publicado de S1 o S3 | `models/<s1 o s3>/actual.json` dice qué versión está vigente. El modelo es `models/<salida>/<versión>/modelo.*` con su `metadata.json`. |
-| Los modelos de reserva | Los GLM de S1 (`models/s1/s1-767020790c/`) y S3 (`models/s3/s3-f8f7c31415/`), no publicados. Para usar uno, apunta `models/<salida>/actual.json` a su versión. Su `metadata.json` dice `"rol": "reserva"`. |
+| Los modelos de reserva | De S3, en orden de uso: XGBoost aditivo (`models/s3/s3-20084df2ad/`), scorecard (`models/s3/s3-d790376f20/`) y GLM (`models/s3/s3-f8f7c31415/`). De S1: GLM (`models/s1/s1-767020790c/`). No están publicados. Para usar uno: `scripts/02_modelos_prediccion/09_activar_modelo.py` ([guía](modelos_reserva.md)). Su `metadata.json` dice `"rol": "reserva"`. |
 | Métricas y explicación de un modelo | [docs/fichas/ficha_s1.md](fichas/ficha_s1.md), [ficha_s3.md](fichas/ficha_s3.md) |
 | Hallazgos y decisiones de datos | [docs/datos_fase1.md](datos_fase1.md) |
 | Decisiones de S4 y de consistencia | [docs/consistencia_fase3.md](consistencia_fase3.md) |
@@ -104,7 +104,10 @@ Las salidas sin ruta van en `reports/<fase>/`, y las gráficas en `reports/<fase
 | `03_s2_monto_total.py` | S2 = cuentas planeadas × S1, con comprobación exacta | `s2_monto_total.csv` |
 | `04_s3_linea_base.py` | Líneas base de S3: tasa por score × producto y GLM binomial; guarda el GLM como reserva | `s3_linea_base_*.csv`, `models/s3/` (reserva) |
 | `05_s3_xgboost.py` | XGBoost de S3 (monótono en el score, Optuna, calibración Platt); publica si cumple los criterios | `models/s3/`, `s3_*.csv` y gráficas |
-| `06_resumen_modelos.py` | Tabla resumen y fichas de S1 y S3, generadas desde `metadata.json` | `resumen_modelos.csv`, `docs/fichas/` |
+| `06_s3_xgboost_aditivo.py` | Reserva interpretable de S3: XGBoost de profundidad 1 (una curva exacta por variable), medida solo en validación. No publica | `s3_aditivo_*.csv`, gráfica, `models/s3/` (reserva) |
+| `07_s3_scorecard.py` | Reserva interpretable de S3: logística por categorías con tabla de puntos, medida solo en validación. No publica | `s3_scorecard_*.csv`, gráfica, `models/s3/` (reserva) |
+| `08_resumen_modelos.py` | Tabla resumen y fichas de S1 y S3 (con las reservas), generadas desde `metadata.json` | `resumen_modelos.csv`, `docs/fichas/` |
+| `09_activar_modelo.py` | Sin argumentos, lista las versiones de S1 y S3 (publicada, reservas en orden de uso y registro). Con `--salida` y `--version`, cambia la publicada | `models/<salida>/actual.json` |
 
 ### Fase 3 · Estrategia, consistencia y explicabilidad (`scripts/03_estrategia_y_explicabilidad/`)
 
@@ -155,4 +158,4 @@ Las salidas van en `reports/04c_monitoreo_y_planeacion/`. `python scripts/run_fa
 | `scripts/05b_asistente/` | Asistente (`01` a `07`: Ollama, intención, redacción, barrera numérica, chat y evaluación) y RAG (`08` a `10`: base documental, índice y recuperación) |
 | `scripts/06_cierre/` | Pruebas de extremo a extremo (`01`) y verificación de criterios (`02`) |
 
-El detalle de cada tarea, y lo que falta (Fase 2B y parte de la 6), está en [PLAN.md](../PLAN.md). Cómo levantar la interfaz: [guia_instalacion.md](guia_instalacion.md).
+El detalle de cada tarea, y lo que falta (parte de la 6), está en [PLAN.md](../PLAN.md). Cómo levantar la interfaz: [guia_instalacion.md](guia_instalacion.md).

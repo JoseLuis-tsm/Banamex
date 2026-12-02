@@ -13,7 +13,7 @@ Remuestrear vintages completas (y no filas) respeta que las cohortes de una mism
 se parecen entre sí. Semilla explícita para que el resultado se repita.
 """
 
-from typing import Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
@@ -56,6 +56,22 @@ def s3_replicas(train: pd.DataFrame, params: Dict, rounds: int, platt: Tuple[flo
         dtrain.set_weight(train["ENRACCTS"].to_numpy(float) * k)
         booster = xgb.train(params, dtrain, num_boost_round=rounds, verbose_eval=False)
         out[r] = platt_transform(booster.predict(x), a, b)
+    return out
+
+
+def s3_replicas_refit(train: pd.DataFrame, refit: Callable[[pd.DataFrame], Any], profiles: pd.DataFrame, n_replicas: int, seed: int) -> np.ndarray:
+    """Como s3_replicas, para un S3 que no es XGBoost (scorecard o GLM): reajusta con las cohortes ponderadas.
+
+    Fórmula de la réplica r: eventos y cuentas expuestas de la cohorte c se multiplican por k_r(vintage_c).
+    `refit` recibe las cohortes y devuelve un S3 con predict_rate (src/models/refit.py).
+    """
+    rng = np.random.default_rng(seed)
+    vintages = sorted(int(v) for v in train["VINTAGE"].unique())
+    out = np.empty((n_replicas, len(profiles)))
+    for r in range(n_replicas):
+        k = train["VINTAGE"].map(vintage_multiplicity(vintages, rng)).to_numpy(float)
+        weighted = train.assign(OVER30ACCTS=train["OVER30ACCTS"] * k, ENRACCTS=train["ENRACCTS"] * k)[k > 0]
+        out[r] = refit(weighted).predict_rate(profiles)
     return out
 
 

@@ -1,6 +1,6 @@
 # Ficha del modelo S1 — Línea promedio esperada
 
-> Generada por `scripts/02_modelos_prediccion/06_resumen_modelos.py` a partir de `metadata.json` y de los reportes de métricas. No editar a mano: se regenera al correr el script.
+> Generada por `scripts/02_modelos_prediccion/08_resumen_modelos.py` a partir de `metadata.json` y de los reportes de métricas. No editar a mano: se regenera al correr el script.
 
 - **Estado:** **Publicado** (models/s1/actual.json).
 - **Versión:** `s1-ec19747b9b` · **Datos (SHA-256):** `7f52a02f2a0b81de…`

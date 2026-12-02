@@ -68,3 +68,16 @@ def test_mapa_de_calor_pondera_por_cuentas(results):
     # Clasica × TMK: (0.08·20 + 0.04·30) / 50; el perfil sin tasa no cuenta.
     assert z.loc["Clasica", "TMK"] == pytest.approx((0.08 * 20 + 0.04 * 30) / 50)
     assert np.isnan(z.loc["Clasica", "Internet"]) and z.loc["Oro", "Internet"] == pytest.approx(0.20)
+
+
+def test_lote_sin_cuentas_planeadas_no_muestra_nan_ni_ceros(results):
+    empty = results.assign(cuentas_planeadas=np.nan)
+    s = et.supervision_summary(empty)
+    with_profiles = s["Perfiles"] > 0
+    assert s.loc[with_profiles, "Cuentas planeadas"].isna().all() and (s.loc[~with_profiles, "Cuentas planeadas"] == 0).all()
+    alerts = vb.alerts_table(empty)
+    assert any("Sin dato" in list(column) for column in alerts.data[0].cells["values"])
+    heat = vb.rate_heatmap(empty)
+    assert not heat.data and "cuentas planeadas" in heat.layout.annotations[0].text.replace("<br>", " ")
+    for indicator in et.INDICATORS:
+        assert not any("nan" in str(v) for v in vb.counts_chart(s, indicator).data[0].customdata[:, 0])

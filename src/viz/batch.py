@@ -41,6 +41,15 @@ QUESTIONS: Dict[str, str] = {
 GLOSSARY_KEYS: Dict[str, str] = {"Nivel de riesgo": "nivel_riesgo", "Confianza": "confianza", "Alerta de revisión": "alerta"}
 
 
+def _number(value: float) -> str:
+    """Cifra con separador de miles; vacía, "Sin dato" (las cuentas planeadas son opcionales)."""
+    return f"{value:,.0f}" if pd.notna(value) else "Sin dato"
+
+
+def _accounts_text(value: float) -> str:
+    return f"{value:,.0f} cuentas planeadas" if pd.notna(value) else "sin cuentas planeadas"
+
+
 def counts_chart(summary: pd.DataFrame, indicator: str) -> go.Figure:
     """Barras: perfiles por categoría de un indicador, con el número y el porcentaje escritos.
 
@@ -57,8 +66,8 @@ def counts_chart(summary: pd.DataFrame, indicator: str) -> go.Figure:
     fig = go.Figure(go.Bar(
         x=s["Categoría"], y=s["Perfiles"], marker_color=[colors[c] for c in s["Categoría"]],
         text=[f"{n:,} ({p:.1f}%)" for n, p in zip(s["Perfiles"], s["% de perfiles"])], textposition="outside", cliponaxis=False,
-        customdata=np.column_stack([s["Cuentas planeadas"], meaning]),
-        hovertemplate="%{x}: %{y:,} perfiles · %{customdata[0]:,.0f} cuentas planeadas<br>%{customdata[1]}<extra></extra>",
+        customdata=np.column_stack([s["Cuentas planeadas"].map(_accounts_text), meaning]),
+        hovertemplate="%{x}: %{y:,} perfiles · %{customdata[0]}<br>%{customdata[1]}<extra></extra>",
         showlegend=False,
     ))
     fig.update_yaxes(range=[0, s["Perfiles"].max() * 1.2], tickformat=",")
@@ -76,7 +85,7 @@ def alerts_table(results: pd.DataFrame, max_rows: int = 20) -> go.Figure:
     t = alerts.head(max_rows)
     columns = {"STRATEGY": VARIABLE_LABELS["STRATEGY"], "PRODUCT": VARIABLE_LABELS["PRODUCT"], "CHANNEL": VARIABLE_LABELS["CHANNEL"],
                "AGE_TAG": VARIABLE_LABELS["AGE_TAG"], "SCORE_TAG": VARIABLE_LABELS["SCORE_TAG"], "VINTAGE": "Vintage"}
-    values = [t[c].astype(str) for c in columns] + [t["tasa_impago"].map("{:.1%}".format), t["cuentas_planeadas"].map("{:,.0f}".format),
+    values = [t[c].astype(str) for c in columns] + [t["tasa_impago"].map("{:.1%}".format), t["cuentas_planeadas"].map(_number),
                                                     t["confianza"]]
     fig = go.Figure(go.Table(
         header={"values": [f"<b>{h}</b>" for h in list(columns.values()) + ["Tasa esperada", "Cuentas planeadas", "Confianza"]],
@@ -93,9 +102,15 @@ def rate_heatmap(results: pd.DataFrame, rows: str = "PRODUCT", columns: str = "C
     """Mapa de calor: tasa de impago esperada por `rows` × `columns` (por omisión, producto × canal).
 
     Fórmula por celda: tasa = Σ (tasa_impago_i × cuentas_planeadas_i) / Σ cuentas_planeadas_i,
-    sobre los perfiles de la celda que tienen tasa. Celdas sin perfiles con tasa quedan vacías.
+    sobre los perfiles de la celda que tienen tasa y cuentas. Celdas sin perfiles así quedan vacías; si
+    ninguno los tiene, la figura dice por qué.
     """
-    r = results[results["tasa_impago"].notna()].assign(_peso=lambda d: d["tasa_impago"] * d["cuentas_planeadas"])
+    title = f"¿Dónde se espera más impago? Tasa esperada por {VARIABLE_LABELS[rows].lower()} y {VARIABLE_LABELS[columns].lower()}"
+    r = results[results["tasa_impago"].notna() & (results["cuentas_planeadas"] > 0)]
+    if r.empty:
+        return message_figure(title, "No se puede calcular: la tasa se promedia por cuentas planeadas y ningún perfil con tasa las trae."
+                              if results["tasa_impago"].notna().any() else "Ningún perfil del lote tiene tasa de impago.")
+    r = r.assign(_peso=lambda d: d["tasa_impago"] * d["cuentas_planeadas"])
     g = r.groupby([rows, columns]).agg(peso=("_peso", "sum"), cuentas=("cuentas_planeadas", "sum"), perfiles=("tasa_impago", "size"))
     g["tasa"] = g["peso"] / g["cuentas"]
     rate = g["tasa"].unstack(columns)
@@ -110,8 +125,7 @@ def rate_heatmap(results: pd.DataFrame, rows: str = "PRODUCT", columns: str = "C
                       "<br>%{customdata[0]:,} perfiles · %{customdata[1]:,.0f} cuentas planeadas<extra></extra>",
     ))
     fig.update_layout(height=260 + 38 * len(rate.index))
-    style(fig, f"¿Dónde se espera más impago? Tasa esperada por {VARIABLE_LABELS[rows].lower()} y {VARIABLE_LABELS[columns].lower()}",
-          VARIABLE_LABELS[columns], VARIABLE_LABELS[rows])
+    style(fig, title, VARIABLE_LABELS[columns], VARIABLE_LABELS[rows])
     fig.update_yaxes(autorange="reversed", gridcolor=SURFACE)
     fig.update_xaxes(tickangle=-30)
     return footer(fig, ["Cada celda es el promedio de la tasa esperada de sus perfiles, ponderado por las cuentas planeadas. "

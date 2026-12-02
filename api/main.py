@@ -9,14 +9,18 @@ Seguridad y privacidad (tarea 4.6):
       no tiene autenticación porque no sale de la máquina: la única interfaz para el usuario es
       la app de Streamlit, también en localhost.
     - Archivos de hasta api.max_upload_mb (50 MB) en UTF-8; las columnas no declaradas se descartan.
-    - Los registros solo guardan conteos y tiempos, nunca el contenido de los lotes.
+    - Los registros solo guardan conteos y tiempos, nunca el contenido de los lotes. La API levantada
+      con run_api.py anota cada petición (servicio, tiempo, código, memoria y CPU) en paths.usage_log,
+      para la pestaña de desempeño (src/monitoring/usage.py).
     - Un archivo con fallas bloqueantes nunca llega al predictor.
 
 Cómo correrla (desde la raíz del repo):
     python scripts/04_app_api/run_api.py
 """
 
+import json
 import logging
+from pathlib import Path
 import math
 import time
 from typing import Any, Dict, List, Optional
@@ -27,13 +31,19 @@ from fastapi.responses import JSONResponse, Response
 
 from api import schemas
 from api.backend import ModelsNotPublished, make_predictor, observed_vs_predicted, published_models
+from src.assistant import agent
 from src.assistant.chat import answer
 from src.assistant.llm import get_settings, make_ollama_llm, model_is_available, LLMUnavailable
 from src.data import profiles, upload
 from src.evidence import get_evidence
 from src.evidence.batches import get_batch, register_batch
 from src.export.report import TITLE, executive_report, test_batch
-from src.utils import load_config
+from src.monitoring import usage
+from src.monitoring.performance import model_performance, s1_phrases, s3_phrases
+from src.monitoring.system import system_snapshot
+from src.utils import get_path, load_config
+from src.viz.performance import calibration_deciles_chart, latency_chart, levels_chart, requests_chart
+from src.history.store import HistoryStore
 
 logger = logging.getLogger("banamex.api")
 
@@ -65,10 +75,24 @@ def _summary(results: pd.DataFrame) -> Dict[str, Any]:
             "monto_total_esperado": float(totals.sum()) if len(totals) else None}
 
 
-def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None) -> FastAPI:
-    """Crea la aplicación. Parámetros opcionales para pruebas (config, predictor y llm propios)."""
+def _table(df: pd.DataFrame) -> List[Dict[str, Any]]:
+    """Tabla como lista de filas JSON (vacía si no hay tabla)."""
+    return _clean_records(df) if isinstance(df, pd.DataFrame) and not df.empty else []
+
+
+def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None, history=None,
+               chat_model=None, checkpointer=None, record_usage: bool = False) -> FastAPI:
+    """Crea la aplicación. Parámetros opcionales para pruebas (config, predictor, llm, chat_model, checkpointer).
+
+    El chat usa el agente de LangGraph (src/assistant/agent.py) si asistente.modo = "agente"; una prueba
+    que pasa solo `llm` (sin `chat_model`) usa el flujo fijo de src/assistant/chat.py.
+
+    record_usage: anota cada petición en paths.usage_log. Solo la API que se levanta (el `app` de
+    este módulo) lo hace; las pruebas y la app en el mismo proceso no, para no mezclar su uso.
+    """
     config = config or load_config()
     predictor = predictor or make_predictor(config)
+    history = history or HistoryStore.from_config(config)
     api_cfg = config.get("api", {})
     max_mb = int(api_cfg.get("max_upload_mb", 50))
     max_profiles = int(api_cfg.get("max_perfiles_por_lote", 50000))
@@ -79,6 +103,35 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
     app = FastAPI(title="Inteligencia crediticia — API local",
                   description="Servicios locales de validación, predicción, explicación, estrategias y chat. "
                               "Apoyo al análisis: nunca aprueba ni rechaza créditos.")
+
+    usage_log = get_path(config, "usage_log") if record_usage and "usage_log" in config.get("paths", {}) else None
+    usage_max_mb = float(config.get("uso", {}).get("max_mb", 20))
+
+    if usage_log is not None:
+        import psutil
+
+        process = psutil.Process()
+
+        @app.middleware("http")
+        async def _record_usage(request: Request, call_next):
+            """Anota servicio, tiempo, código, memoria y CPU de cada petición; nunca su contenido."""
+            # Qué hace: CPU de la petición = (tiempo de usuario + de sistema del proceso) al final
+            # menos al inicio. Con peticiones en paralelo se reparte mal entre ellas; sirve como orden
+            # de magnitud.
+            cpu_start = sum(process.cpu_times()[:2])
+            start, status = time.perf_counter(), 500
+            try:
+                response = await call_next(request)
+                status = response.status_code
+                return response
+            finally:
+                route = request.scope.get("route")
+                try:
+                    usage.record(usage_log, getattr(route, "path", "(ruta desconocida)"), request.method, status,
+                                 time.perf_counter() - start, sum(process.cpu_times()[:2]) - cpu_start,
+                                 process.memory_info().rss / 2 ** 20, max_mb=usage_max_mb)
+                except OSError as exc:  # el registro nunca debe tumbar un servicio
+                    logger.warning("No se pudo anotar el uso: %s", exc)
 
     @app.exception_handler(ModelsNotPublished)
     async def _models_missing(_, exc: ModelsNotPublished):
@@ -176,6 +229,16 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
         csv = ",".join(PLANTILLA_COLUMNAS) + "\n" + ",".join(f'"{ejemplo[c]}"' for c in PLANTILLA_COLUMNAS) + "\n"
         return Response(csv.encode("utf-8"), media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": "attachment; filename=plantilla_perfiles.csv"})
+
+    @app.get("/ejemplo/lote.csv")
+    def ejemplo_lote():
+        """Lote de ejemplo sintético (data/mock/lote_ejemplo_sintetico.csv; lo genera
+        scripts/04_app_api/02_generar_lote_ejemplo.py). Solo perfiles inventados, sin resultados."""
+        path = Path(get_path(config, "mock_dir")) / "lote_ejemplo_sintetico.csv"
+        if not path.exists():
+            raise HTTPException(404, detail="Falta el lote de ejemplo: corre scripts/04_app_api/02_generar_lote_ejemplo.py.")
+        return Response(path.read_bytes(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": "attachment; filename=lote_ejemplo_sintetico.csv"})
 
     @app.post("/validar", response_model=schemas.ValidacionRespuesta)
     async def validar(request: Request, tipo: str = Query("perfiles", pattern="^(perfiles|historico)$")):
@@ -282,6 +345,35 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
         batch = ruled_batch(lote_id)
         return report_response(batch, f"Lote cargado en la interfaz ({len(batch):,} {'perfil' if len(batch) == 1 else 'perfiles'}).", titulo)
 
+    # ===== Desempeño: modelos y sistema =====
+    @app.get("/desempeno/modelos")
+    def desempeno_modelos():
+        """Métricas de los modelos publicados y sus reservas, con su lectura en lenguaje llano."""
+        perf = model_performance(config)
+        s1, s3 = perf["s1"], perf["s3"]
+        for part in (s1, s3):
+            for key, value in list(part.items()):
+                if isinstance(value, pd.DataFrame):
+                    part[key] = _table(value)
+        figs = [calibration_deciles_chart(pd.DataFrame(s3.get("deciles", []))), levels_chart(pd.DataFrame(s3.get("niveles", [])))]             if s3.get("disponible") else []
+        return {"s1": s1, "s3": s3, "reservas": _table(perf["reservas"]), "comprobaciones": perf["comprobaciones"],
+                "faltantes": perf["faltantes"],
+                "frases_s1": s1_phrases(s1.get("prueba", {})), "frases_s3": s3_phrases(s3.get("metricas", {})),
+                "figuras": [json.loads(f.to_json()) for f in figs]}
+
+    @app.get("/desempeno/sistema")
+    def desempeno_sistema():
+        """Recursos de la máquina en este momento y resumen del registro de uso de la API."""
+        log_path = get_path(config, "usage_log") if "usage_log" in config.get("paths", {}) else None
+        summary = usage.summarize(usage.read_log(log_path) if log_path else pd.DataFrame(columns=usage.COLUMNS))
+        figs = [latency_chart(summary["por_servicio"]), requests_chart(summary["por_hora"])]
+        return {"recursos": system_snapshot(config),
+                "uso": {**{k: v for k, v in summary.items() if not isinstance(v, pd.DataFrame)},
+                        "por_servicio": _table(summary["por_servicio"])},
+                "registrando": usage_log is not None,
+                "registro": config["paths"].get("usage_log"),
+                "figuras": [json.loads(f.to_json()) for f in figs]}
+
     @app.get("/dominio", response_model=schemas.DominioRespuesta)
     def dominio():
         return {"combinaciones": predictor.domain(), "simulado": predictor.simulado}
@@ -324,14 +416,72 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
     def chat(entrada: schemas.ChatEntrada):
         if state["llm"] is None:
             state["llm"] = make_ollama_llm(config, seed=config["seed"])
+        settings = config.get("asistente", {})
+        use_agent = settings.get("modo", "agente") == "agente" and (chat_model is not None or llm is None)
+        if use_agent and state.get("graph") is None:
+            state["graph"] = agent.build_graph(chat_model or agent.make_chat_model(config, seed=config["seed"]),
+                                               checkpointer=checkpointer or agent.make_checkpointer(config),
+                                               max_tokens=agent.history_budget(config),
+                                               evidence_fn=evidence_for_chat, domain_fn=predictor.domain)
         start = time.perf_counter()
-        result = answer(entrada.pregunta, perfil=entrada.perfil, lote_id=entrada.lote_id, llm=state["llm"],
-                        evidence_fn=evidence_for_chat)
+        if entrada.conversacion_id and not history.exists(entrada.conversacion_id):
+            raise HTTPException(404, detail="La conversación no existe (pudo haberse borrado). Empieza una nueva.")
+        conversation_id = entrada.conversacion_id or (history.create()["id"] if entrada.guardar else None)
+
+        def fixed_flow():
+            # Flujo fijo: el turno anterior resuelve seguimientos («¿puedes darme más detalle?»).
+            previous = history.last_turn(conversation_id) if conversation_id else None
+            return answer(entrada.pregunta, perfil=entrada.perfil, lote_id=entrada.lote_id, llm=state["llm"],
+                          evidence_fn=evidence_for_chat, previous=previous)
+
+        if use_agent:
+            # Agente (LangGraph): memoria por conversación (thread_id) y herramientas de evidencia.
+            result = agent.respond(entrada.pregunta, state["graph"], thread_id=conversation_id,
+                                   perfil=entrada.perfil, lote_id=entrada.lote_id, perfiles=entrada.perfiles,
+                                   perfil_activo=entrada.perfil_activo,
+                                   max_steps=int(settings.get("max_pasos", 3)), fallback=fixed_flow)
+        else:
+            result = fixed_flow()
+        result.pop("_paquete", None)  # interno del agente: ni se responde ni se guarda
+        if entrada.guardar:
+            # Historial: se guarda el turno completo y el lote_id, nunca las filas del lote (PLAN.md 4.6).
+            history.add_turn(conversation_id, entrada.pregunta, result, perfil=entrada.perfil, lote_id=entrada.lote_id)
+            result["conversacion_id"] = conversation_id
         logger.info("chat estado=%s consulta=%s segundos=%.2f", result["estado"], result["consulta_id"],
                     time.perf_counter() - start)
         return result
 
+    # ===== Historial de conversaciones (src/history/store.py) =====
+    @app.get("/conversaciones", response_model=List[schemas.ConversacionResumen])
+    def conversaciones(limite: int = Query(50, ge=1, le=200), desde: int = Query(0, ge=0)):
+        return history.list(limit=limite, offset=desde)
+
+    @app.post("/conversaciones", response_model=schemas.ConversacionResumen)
+    def nueva_conversacion():
+        return history.create()
+
+    @app.get("/conversaciones/{conversacion_id}", response_model=schemas.ConversacionDetalle)
+    def conversacion(conversacion_id: str):
+        found = history.get(conversacion_id)
+        if found is None:
+            raise HTTPException(404, detail="La conversación no existe.")
+        return found
+
+    @app.patch("/conversaciones/{conversacion_id}", response_model=schemas.ConversacionResumen)
+    def renombrar(conversacion_id: str, cuerpo: schemas.Renombrar):
+        if not history.rename(conversacion_id, cuerpo.titulo):
+            raise HTTPException(404, detail="La conversación no existe.")
+        return next(c for c in history.list(limit=200) if c["id"] == conversacion_id)
+
+    @app.delete("/conversaciones/{conversacion_id}")
+    def borrar_conversacion(conversacion_id: str):
+        if not history.delete(conversacion_id):
+            raise HTTPException(404, detail="La conversación no existe.")
+        if state.get("graph") is not None and state["graph"].checkpointer is not None:
+            state["graph"].checkpointer.delete_thread(conversacion_id)  # también la memoria del agente
+        return {"borrada": conversacion_id}
+
     return app
 
 
-app = create_app()
+app = create_app(record_usage=True)

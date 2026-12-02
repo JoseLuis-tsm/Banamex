@@ -45,7 +45,8 @@ from src.export.files import read_batch_results, write_csv_for_people  # noqa: E
 from src.export.tables import results_table  # noqa: E402
 from src.models import registry  # noqa: E402
 from src.models.predict import load_s1  # noqa: E402
-from src.models.uncertainty import inside_share, percentile_range, s1_replicas, s3_replicas  # noqa: E402
+from src.models.refit import refit_s3  # noqa: E402
+from src.models.uncertainty import inside_share, percentile_range, s1_replicas, s3_replicas, s3_replicas_refit  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
 from src.utils.charts import save_html_page  # noqa: E402
 from src.viz.ranges import range_examples, width_by_confidence  # noqa: E402
@@ -81,10 +82,13 @@ def compute(config: dict, n_replicas: int) -> dict:
     _, m3 = registry.current(models, "s3")
     s3_train = pd.read_csv(processed / "s3_modelado.csv", encoding="utf-8")
     s3_train = s3_train[s3_train["VINTAGE"].isin(m3["vintages"]["modelo_final"])]
-    params = {**m3["hiperparametros"], "nthread": 4}
-    platt = (float(m3["calibracion"]["a"]), float(m3["calibracion"]["b"]))
     has_rate = batch["tasa_impago"].notna().to_numpy()
-    reps3 = s3_replicas(s3_train, params, int(m3["rondas"]), platt, batch.loc[has_rate], n_replicas, seed)
+    if m3.get("tipo_modelo", "xgboost") == "xgboost":
+        params = {**m3["hiperparametros"], "nthread": 4}
+        platt = (float(m3["calibracion"]["a"]), float(m3["calibracion"]["b"]))
+        reps3 = s3_replicas(s3_train, params, int(m3["rondas"]), platt, batch.loc[has_rate], n_replicas, seed)
+    else:  # una reserva activada (scorecard o GLM)
+        reps3 = s3_replicas_refit(s3_train, lambda train: refit_s3(m3, train), batch.loc[has_rate], n_replicas, seed)
 
     # S1: la tabla producto × score publicada, con sus mismas vintages y niveles de respaldo.
     s1 = load_s1(models)

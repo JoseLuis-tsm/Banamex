@@ -16,6 +16,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 
+# Orden de uso de las reservas, por tipo de modelo (decisión de Luis: el GLM es la de emergencia).
+RESERVE_USE_ORDER = ("xgboost", "scorecard", "glm")
 LIBRARIES = ["numpy", "pandas", "scikit-learn", "xgboost", "optuna", "shap", "plotly"]
 
 
@@ -91,6 +93,28 @@ def current(models_dir: Path, output: str) -> Optional[Tuple[Path, Dict[str, Any
         return None
     d = Path(models_dir) / read_json(pointer)["ruta"]
     return d, read_json(d / "metadata.json")
+
+
+def list_versions(models_dir: Path, output: str) -> pd.DataFrame:
+    """Versiones guardadas de una salida, con su papel y si su binario está en la máquina.
+
+    Columnas: version, papel ("publicado", "reserva" o "registro"), tipo_modelo, nombre, fecha,
+    binario (True si está modelo.json, que no va a git). Ordenadas: la publicada, las reservas en
+    su orden de uso (RESERVE_USE_ORDER) y las de registro.
+    """
+    found = current(models_dir, output)
+    published = found[1]["version"] if found else None
+    rows = []
+    for meta_path in sorted((Path(models_dir) / output).glob("*/metadata.json")):
+        meta = read_json(meta_path)
+        role = "publicado" if meta["version"] == published else ("reserva" if meta.get("rol") == "reserva" else "registro")
+        rows.append({"version": meta["version"], "papel": role, "tipo_modelo": meta.get("tipo_modelo", "xgboost"),
+                     "nombre": meta.get("nombre", "GLM" if meta.get("tipo_modelo") == "glm" else ""), "fecha": meta.get("fecha", ""),
+                     "binario": (meta_path.parent / "modelo.json").exists()})
+    table = pd.DataFrame(rows, columns=["version", "papel", "tipo_modelo", "nombre", "fecha", "binario"])
+    # Qué hace: llave de orden = (papel, posición del tipo en el orden de uso, fecha).
+    rank = table["papel"].map({"publicado": 0, "reserva": 1, "registro": 2}) * 10         + table["tipo_modelo"].map({k: i for i, k in enumerate(RESERVE_USE_ORDER)}).fillna(len(RESERVE_USE_ORDER))
+    return table.assign(_rank=rank).sort_values(["_rank", "fecha"]).drop(columns="_rank").reset_index(drop=True)
 
 
 def vintage_list(frame: pd.DataFrame, split: Optional[str] = None) -> List[int]:

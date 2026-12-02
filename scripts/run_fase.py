@@ -69,6 +69,7 @@ def run_script(script: Path, extra_args: List[str]) -> int:
 
 
 def parse_args() -> argparse.Namespace:
+    """Lee los argumentos de la línea de comandos."""
     parser = argparse.ArgumentParser(
         description="Corre en orden los scripts de una fase y se detiene en el primer error."
     )
@@ -81,6 +82,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    """Corre en orden los scripts de la fase pedida. Devuelve 0 si todos salieron bien."""
     args = parse_args()
     try:
         phase_dir = find_phase_dir(args.fase)

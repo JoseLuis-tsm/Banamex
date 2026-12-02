@@ -169,8 +169,11 @@ def main() -> int:
 
     try:
         results = compute(config)
-    except (ColumnFormatError, FileNotFoundError) as exc:
+    except (ColumnFormatError, FileNotFoundError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
         print(f"ERROR: {exc}")
+        return 1
+    except UnicodeDecodeError as exc:
+        print(f"ERROR: el CSV no está en UTF-8 ({exc}). Guárdalo como «CSV UTF-8» y vuelve a correr el script.")
         return 1
 
     df, info = results["df"], results["info"]

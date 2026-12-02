@@ -1,6 +1,6 @@
 # Ficha del modelo S3 — Tasa de impago esperada
 
-> Generada por `scripts/02_modelos_prediccion/06_resumen_modelos.py` a partir de `metadata.json` y de los reportes de métricas. No editar a mano: se regenera al correr el script.
+> Generada por `scripts/02_modelos_prediccion/08_resumen_modelos.py` a partir de `metadata.json` y de los reportes de métricas. No editar a mano: se regenera al correr el script.
 
 - **Estado:** **Publicado** (models/s3/actual.json).
 - **Versión:** `s3-e212982330` · **Datos (SHA-256):** `7f52a02f2a0b81de…`
@@ -51,6 +51,18 @@ Umbrales: P50 = 0.0647, P80 = 0.1023, P95 = 0.1482. Percentiles 50, 80 y 95 de l
 | Alto | 1,357 | 23,594 | 11.54% | 11.40% |
 | Crítico | 1,185 | 20,259 | 17.07% | 17.10% |
 
+## Reservas
+
+Respaldos guardados sin publicar, en el orden en que se usarían. Las métricas son **de validación**: el conjunto de prueba ya se usó una vez, y las reservas interpretables no se midieron en él. Su evaluación en prueba se hará una sola vez, con los datos reales.
+
+| orden | reserva | versión | explicación | auc | log loss | obs/pred | obs/pred DARIA 1.6 |
+|---|---|---|---|---|---|---|---|
+| 1 | XGBoost aditivo | `s3-20084df2ad` | Curva exacta por variable (`s3_aditivo_curvas.csv`) | 0.6390 | 0.271200 | 1.000 | 1.041 |
+| 2 | Scorecard | `s3-d790376f20` | Tabla de puntos (`s3_scorecard_puntos.csv`) | 0.6392 | 0.271196 | 1.000 | 1.031 |
+| 3 | GLM binomial | `s3-f8f7c31415` | Coeficientes | 0.6384 | 0.271299 | 0.976 | 0.870 |
+
+Para activar una: `python scripts/02_modelos_prediccion/09_activar_modelo.py --salida s3 --version <versión>` (guía completa en [docs/modelos_reserva.md](../modelos_reserva.md)). Con el XGBoost aditivo todo lo demás funciona igual. El scorecard y el GLM dan las tasas, pero no la explicación de la interfaz ni la del asistente (C1): son SHAP, propias de un XGBoost. Después de activar una reserva hay que volver a correr la Fase 3 y la 4C, porque sus umbrales de riesgo y su monitoreo son propios.
+
 ## Criterio de publicación
 
 En prueba: log loss ≤ y AUC ≥ los del GLM; obs/pred entre 0.95 y 1.05; tasa observada creciente por nivel de riesgo; sin violaciones de la monotonía en el score.
@@ -67,5 +79,8 @@ Resultado: **aprobado**.
 
 - DARIA 1.6 solo aparece en validación y prueba: sus métricas miden extrapolación. DARIA 2.0 no es evaluable en riesgo (solo MOB 0 y 1).
 - La mejora sobre el GLM es pequeña; el poder discriminante (AUC) es moderado en todos los modelos de la base sintética.
+- **Criterio de la propuesta:** pedía superar a la línea base en AUC, KS y Gini; el criterio aplicado es el de arriba (CLAUDE.md §7; desviación aceptada por Luis). En prueba, contra Base simple (score × producto): AUC 0.6462 vs. 0.6083 (supera), KS 0.2117 vs. 0.1761 (supera), Gini 0.2925 vs. 0.2166 (supera); contra GLM binomial: AUC 0.6462 vs. 0.6454 (supera), KS 0.2117 vs. 0.2146 (**no supera**), Gini 0.2925 vs. 0.2908 (supera).
+- **Rango de edad:** es una variable demográfica y entra al modelo (ordinal, 1 a 3). Su desempeño por grupo está en la tabla de arriba. Antes de cualquier uso real hay que confirmar con la normativa aplicable que se puede usar.
+- **Pérdida bruta y neta (GCL, NCL):** la propuesta las deja para una segunda etapa. Esta versión no las predice.
 - Los umbrales de riesgo se calculan aquí para el criterio de publicación; la Fase 3 los usa en las reglas de consistencia.
 - La herramienta no aprueba ni rechaza créditos: un riesgo Crítico solo genera una alerta de revisión. No afirma causalidad.

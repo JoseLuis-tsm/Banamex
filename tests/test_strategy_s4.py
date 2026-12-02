@@ -71,26 +71,24 @@ def test_eventos_esperados_dan_la_tasa_predicha_ponderada(s3):
     assert oro["diferencia"] == pytest.approx(0.2)
 
 
-def test_dejar_fuera_una_vintage_no_entrena_con_ella(monkeypatch):
-    import xgboost as xgb
-
-    from src.features.engineering import build_features
-    from src.models import tuning
-
+def test_dejar_fuera_una_vintage_no_entrena_con_ella():
     base = {"STRATEGY": CHAMPION, "STRATEGY_SEGMENT": "Costco", "PRODUCT": "Costco", "CHANNEL": "Costco",
             "AGE_TAG": "01| Young < 25", "SCORE_TAG": "<130"}
     rows = pd.DataFrame([{**base, "VINTAGE": v} for v in (202510, 202511, 202512)])
-    frame = pd.concat([rows, build_features(rows)], axis=1).assign(TASA_OVER30=0.1, ENRACCTS=10)
     seen = []
 
-    def fake_train(params, dtrain, num_rounds):
-        seen.append(dtrain.num_row())
-        return xgb.train({"objective": "binary:logistic"}, dtrain, num_boost_round=1)
+    class Model:
+        def predict_rate(self, dims):
+            return np.full(len(dims), 0.1)
 
-    monkeypatch.setattr(tuning, "train_booster", fake_train)
+    def refit(train):
+        seen.append(sorted(train["VINTAGE"]))
+        return Model()
+
     window = rows[rows["VINTAGE"] >= 202511].reset_index(drop=True)
-    pred = leave_one_vintage_out(frame, window, {}, 1, 1.0, 0.0)
-    assert seen == [2, 2]  # en cada vuelta entrena con las otras dos vintages
+    pred = leave_one_vintage_out(rows, window, refit)
+    # En cada vuelta entrena con las otras dos vintages, nunca con la que predice.
+    assert [len(v) for v in seen] == [2, 2] and not any(w in v for w, v in zip(sorted(window["VINTAGE"].unique()), seen))
     assert pred.notna().all() and pred.between(0, 1).all()
 
 

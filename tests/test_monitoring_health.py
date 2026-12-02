@@ -105,8 +105,12 @@ def test_monitorea_el_modelo_publicado_sin_necesitar_sus_binarios(tmp_path):
     base["SCORE_BIN"] = mh.score_bin(base)
     frame = pd.DataFrame([{**_cohorts(202601, "Costco", 90.0), "ENRACCTS": 80.0, "OVER30ACCTS": 8.0}])
     inputs = {"folder": tmp_path, "metadata": {"calibracion": {"a": 1.0, "b": 0.0}}, "base": base, "frame": frame}
-    # Ninguna vintage posterior al entrenamiento ha madurado: no se lee modelo.json (tmp_path está vacío).
-    r = script.monitor(inputs, [202601], "modelo.json", "s3-x (modelo publicado)", THRESHOLDS)
+
+    def predict(_):
+        raise AssertionError("sin vintages maduras no se debe predecir")
+
+    # Ninguna vintage posterior al entrenamiento ha madurado: no se lee el modelo (tmp_path está vacío).
+    r = script.monitor(inputs, [202601], predict, "s3-x (modelo publicado)", THRESHOLDS)
     h = r["health"].iloc[0]
     assert h["estado_calibracion"] == mh.NO_EVIDENCE and h["fraccion_raros"] == pytest.approx(0.05)
     assert h["modelo_monitoreado"] == "s3-x (modelo publicado)" and h["entrenado_hasta"] == 202601

@@ -18,11 +18,12 @@ DOC = PROJECT_ROOT / "docs" / "contratos" / "evidencia.md"
 
 # ===== Ejemplos simulados =====
 def test_hay_un_ejemplo_por_consulta_y_por_estado_especial():
-    esperados = {f"evidencia_c{i}" for i in range(1, 8)} | {"evidencia_no_evaluable", "evidencia_sin_evidencia"}
+    n = len(CONSULTAS)
+    esperados = {f"evidencia_c{i}" for i in range(1, n + 1)} | {"evidencia_no_evaluable", "evidencia_sin_evidencia"}
     assert set(MOCKS) == esperados
     assert MOCKS["evidencia_no_evaluable"]["estado"] == "no_evaluable"
     assert MOCKS["evidencia_sin_evidencia"]["estado"] == "sin_evidencia"
-    for i in range(1, 8):
+    for i in range(1, n + 1):
         assert MOCKS[f"evidencia_c{i}"]["consulta_id"] == f"C{i}"
         assert MOCKS[f"evidencia_c{i}"]["estado"] == "ok"
 
@@ -129,7 +130,7 @@ def test_get_evidence_errores_claros():
 
 
 def test_list_mock_names():
-    assert len(list_mock_names()) == 9
+    assert len(list_mock_names()) == len(CONSULTAS) + 2  # una por consulta y los dos estados especiales
 
 
 # ===== Validador con paquetes rotos a propósito =====

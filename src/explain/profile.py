@@ -82,18 +82,19 @@ def explain_profiles(profiles: pd.DataFrame, s1_model, s3_booster, with_line: np
     Devuelve: fila (posición en profiles), las 7 dimensiones y FACTOR_COLUMNS.
     """
     profiles = profiles.reset_index(drop=True)
-    values = variable_values(profiles)
+    # Listas de diccionarios en vez de .loc por fila: mismo resultado, mucho más rápido en lotes grandes.
+    values = variable_values(profiles).to_dict(orient="records")
     rows: List[dict] = []
     s1_idx = np.flatnonzero(np.asarray(with_line, dtype=bool))
     if len(s1_idx):
         dec = s1_factors.decompose(s1_model, profiles.iloc[s1_idx])
-        for i in s1_idx:
-            rows += [{"fila": i, **r} for r in s1_factors_of(dec.loc[i, VARIABLES], values.loc[i])]
+        for i, contrib in zip(s1_idx, dec[VARIABLES].to_dict(orient="records")):
+            rows += [{"fila": i, **r} for r in s1_factors_of(contrib, values[i])]
     s3_idx = np.flatnonzero(np.asarray(with_rate, dtype=bool))
     if len(s3_idx):
         grouped = shap_by_variable(s3_booster, build_features(profiles.iloc[s3_idx][cat.COHORT_COLUMNS]))
-        for i in s3_idx:
-            rows += [{"fila": i, **r} for r in s3_factors_of(grouped.loc[i, VARIABLES], values.loc[i])]
+        for i, contrib in zip(s3_idx, grouped[VARIABLES].to_dict(orient="records")):
+            rows += [{"fila": i, **r} for r in s3_factors_of(contrib, values[i])]
     factors = pd.DataFrame(rows, columns=["fila"] + FACTOR_COLUMNS)
     keys = profiles[cat.COHORT_COLUMNS].iloc[factors["fila"].to_numpy()].reset_index(drop=True)
     out = pd.concat([factors[["fila"]], keys, factors[FACTOR_COLUMNS]], axis=1)

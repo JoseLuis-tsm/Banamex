@@ -1,10 +1,12 @@
 """Pruebas de src/utils: lector de configuración y set_seed()."""
 
+import io
 import random
+import sys
 
 import numpy as np
 
-from src.utils import PROJECT_ROOT, get_path, load_config, set_seed
+from src.utils import PROJECT_ROOT, get_path, load_config, set_seed, use_utf8_output
 
 
 def test_load_config_valores_clave():
@@ -34,3 +36,13 @@ def test_set_seed_reproduce_numeros():
 
 def test_set_seed_devuelve_semilla():
     assert set_seed(7) == 7
+
+
+def test_la_salida_pasa_a_utf8(monkeypatch):
+    # Como al redirigir la salida en Windows: sin el ajuste, "→" lanza UnicodeEncodeError.
+    buffer = io.BytesIO()
+    stream = io.TextIOWrapper(buffer, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", stream)
+    use_utf8_output()
+    print("→ ≥ ñ", flush=True)
+    assert buffer.getvalue().decode("utf-8").strip() == "→ ≥ ñ"

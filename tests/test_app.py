@@ -29,7 +29,8 @@ def _button(at, label):
 
 
 @pytest.mark.parametrize("page", [None, "views/perfil.py", "views/lote.py", "views/reporte.py", "views/estrategias.py",
-                                  "views/asistente.py", "views/monitoreo.py", "views/ayuda.py", "views/historico.py"])
+                                  "views/asistente.py", "views/monitoreo.py", "views/desempeno.py", "views/ayuda.py",
+                                  "views/historico.py"])
 def test_cada_pagina_carga(page):
     _app(page)
 
@@ -68,3 +69,53 @@ def test_reporte_del_lote_de_la_sesion():
     report = at.session_state["reporte"]
     # Con los modelos reales hay reporte; en modo simulado, un error claro.
     assert (report and report["html"].startswith(b"<!DOCTYPE html>")) or at.error[0].value.startswith("No se pudo generar el reporte")
+
+
+def test_evaluar_perfil_desde_csv():
+    import pandas as pd
+    at = _app("views/perfil.py")
+    assert any(t.label.endswith("Subir un CSV") for t in at.tabs)
+    # AppTest no simula la carga de archivos: se prueba la llamada que hace la pestaña.
+    from app.client import ApiClient
+    body = ApiClient().predecir_csv(pd.DataFrame([{"estrategia": "r.Reca champ", "segmento_estrategia": "Costco",
+                                                   "producto": "Costco", "canal": "Costco",
+                                                   "rango_edad": "02| Young 25-30", "rango_score": "141-150"}]
+                                                 ).to_csv(index=False).encode("utf-8"))
+    assert body[0] and body[1]["resultados"][0]["estado"] == "ok"
+
+
+def test_historial_de_conversaciones():
+    at = _app("views/asistente.py")
+    _button(at, "¿Qué significa GCL?").click().run()
+    assert not at.exception
+    conv = at.session_state["conversacion_id"]
+    assert conv
+    assert any(b.key == f"conv_{conv}" and b.label == "¿Qué significa GCL?" for b in at.button)
+    _button(at, "Nueva conversación").click().run()
+    assert at.session_state["conversacion_id"] is None and at.session_state["chat"] == []
+    next(b for b in at.button if b.key == f"conv_{conv}").click().run()
+    assert not at.exception
+    assert at.session_state["conversacion_id"] == conv and len(at.session_state["chat"]) == 1
+    next(b for b in at.button if b.key == f"borrar_{conv}").click().run()
+    assert not at.exception and at.session_state["conversacion_id"] is None
+    assert f"conv_{conv}" not in [b.key for b in at.button]
+
+
+def test_pregunta_interrumpida_se_recupera_del_historial():
+    at = _app("views/asistente.py")
+    _button(at, "¿Qué significa GCL?").click().run()
+    conv = at.session_state["conversacion_id"]
+    # Como si la espera se hubiera cortado: la API ya guardó el turno, la página no lo vio.
+    at.session_state["chat"] = []
+    at.session_state["en_curso"] = {"q": "¿Qué significa GCL?", "estado": "enviando"}
+    at.run()
+    assert not at.exception and "en_curso" not in at.session_state
+    assert at.session_state["conversacion_id"] == conv and len(at.session_state["chat"]) == 1
+
+
+def test_mientras_espera_los_controles_estan_desactivados():
+    at = _app("views/asistente.py")
+    at.session_state["en_curso"] = {"q": "hola", "estado": "pendiente"}
+    at.run()
+    # Al terminar esa pasada ya llegó la respuesta (modelo falso): todo vuelve a activarse.
+    assert "en_curso" not in at.session_state and at.session_state["chat"][-1][0] == "hola"

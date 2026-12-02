@@ -19,6 +19,7 @@ Además:
 - **Explica cada resultado:** qué características del perfil suben o bajan la línea y la tasa, en frases.
 - **Clasifica el riesgo** en Bajo, Medio, Alto o Crítico, siempre con color y con texto. Lo Crítico genera una alerta de revisión.
 - **Vigila al propio modelo:** dice si sigue estimando bien con las vintages nuevas o si conviene reentrenarlo.
+- **Muestra su desempeño:** una pestaña con las métricas de cada modelo (en frases para no especialistas), los modelos de respaldo y lo que usa la herramienta en la computadora: CPU, memoria, GPU, modelo de lenguaje y tiempos de respuesta.
 - **Planea colocaciones:** compara escenarios de cartera (cuánto crédito y cuánto impago implica cada mezcla de perfiles).
 - **Lee temprano** las vintages que aún no cumplen 6 meses, contra lo habitual a su misma edad.
 - **Muestra la incertidumbre:** un rango para cada línea y cada tasa.
@@ -54,7 +55,7 @@ El detalle está en las fichas de los modelos: [S1](docs/fichas/ficha_s1.md) y [
 | Comparación de estrategias (S4), reglas de consistencia y explicaciones | ✅ |
 | Gráficas para no especialistas y exportaciones CSV | ✅ |
 | Monitoreo del modelo, planeador de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo | ✅ |
-| Modelos de respaldo más interpretables | Planeado |
+| Modelos de respaldo más interpretables | ✅ |
 | Interfaz (Streamlit) y servicios locales (FastAPI) | ✅ |
 | Evidencia para el asistente | ✅ |
 | Asistente en lenguaje natural con RAG (Llama 3.1 8B con Ollama, local) | ✅ |
@@ -137,6 +138,17 @@ S1 es una tabla de promedios y se reconstruye a partir de los datos. Sin los arc
 
 `python scripts/run_fase.py 2` vuelve a entrenar los modelos, incluida la búsqueda de hiperparámetros. **Puede dar un S3 distinto del publicado:** en otra máquina, pequeñas diferencias numéricas pueden cambiar el resultado de la búsqueda. Si el modelo nuevo cumple los criterios, `models/s3/actual.json` pasa a apuntar a él. Para reproducir los resultados de este documento, usa los modelos publicados.
 
+### Modelos de reserva
+
+Además de los publicados hay modelos de respaldo ya entrenados: para S3, un XGBoost aditivo, un scorecard y un GLM; para S1, un GLM. Se activan con un script, sin volver a entrenar:
+
+```bash
+python scripts/02_modelos_prediccion/09_activar_modelo.py                                     # ver cuáles hay y cuál está publicado
+python scripts/02_modelos_prediccion/09_activar_modelo.py --salida s3 --version s3-20084df2ad  # activar una
+```
+
+Cuándo conviene usar uno, qué hay que volver a correr y qué cambia con cada uno: [docs/modelos_reserva.md](docs/modelos_reserva.md).
+
 ### Sobre los scripts
 
 - `run_fase.py` se detiene en el primer error y dice cómo continuar (`--desde NN`).
@@ -194,7 +206,7 @@ Qué hace cada script, qué lee y qué escribe: [docs/pipeline.md](docs/pipeline
 - **Honesto con la incertidumbre:** confianza según cuántas cuentas parecidas hay en la historia, rangos por perfil y estados explícitos ("no evaluable", "fuera de dominio", "sin evidencia suficiente") en lugar de cifras de relleno.
 - **Local:** solo librerías abiertas de Python; el modelo de lenguaje corre en la propia máquina.
 
-Las decisiones de cada fase, con su evidencia, están en [docs/](docs/README.md).
+Las decisiones de cada fase, con su evidencia, están en [docs/](docs/README.md). Cómo encajan las piezas, con diagramas: [docs/arquitectura.md](docs/arquitectura.md); la propuesta para llevarla a un servidor del banco: [docs/despliegue.md](docs/despliegue.md).
 
 ---
 

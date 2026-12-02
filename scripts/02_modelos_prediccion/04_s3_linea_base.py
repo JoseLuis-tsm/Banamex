@@ -36,7 +36,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse  # noqa: E402
 
-import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 
@@ -45,6 +44,7 @@ from src.models import registry  # noqa: E402
 from src.models.baselines import RatioBaseline  # noqa: E402
 from src.models.glm import LinearGLM, save_reserve  # noqa: E402
 from src.models.metrics import calibration_by_decile, metrics_table, rate_metrics, risk_thresholds  # noqa: E402
+from src.models.s3_training import expand_binomial  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
 
 GLM_CS = [0.01, 0.1, 1.0, 10.0, 100.0]
@@ -66,21 +66,9 @@ def parse_args() -> argparse.Namespace:
 
 
 # ===== 2. Cálculo =====
-def expand_binomial(part: pd.DataFrame):
-    """Duplica cada cohorte: (x, y=1, peso=OVER30ACCTS) y (x, y=0, peso=ENRACCTS − OVER30ACCTS)."""
-    x = part[feature_columns()].to_numpy()
-    events = part["OVER30ACCTS"].to_numpy(dtype=float)
-    non_events = part["ENRACCTS"].to_numpy(dtype=float) - events
-    X = np.vstack([x, x])
-    y = np.concatenate([np.ones(len(part)), np.zeros(len(part))])
-    w = np.concatenate([events, non_events])
-    keep = w > 0
-    return X[keep], y[keep], w[keep]
-
-
 def fit_glm(train: pd.DataFrame, c: float) -> LogisticRegression:
     """GLM binomial: logit P(Over30) = β₀ + Σ βⱼ·xⱼ, ajustado en registros expandidos."""
-    X, y, w = expand_binomial(train)
+    X, y, w = expand_binomial(train[feature_columns()].to_numpy(), train["OVER30ACCTS"].to_numpy(), train["ENRACCTS"].to_numpy())
     return LogisticRegression(C=c, max_iter=5000).fit(X, y, sample_weight=w)
 
 

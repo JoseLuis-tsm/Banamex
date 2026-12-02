@@ -20,7 +20,8 @@
     "chroma_dir": "data/chroma",
     "reports_dir": "reports",
     "scratch_dir": "scratch",
-    "scripts_dir": "scripts"
+    "scripts_dir": "scripts",
+    "usage_log": "logs/uso_api.csv"
   },
   "monitoreo": {
     "obs_pred_estable": [0.95, 1.05],
@@ -32,6 +33,9 @@
     "min_expuestas": 1000,
     "min_vintages_referencia": 5
   },
+  "uso": {
+    "max_mb": 20
+  },
   "rangos": {
     "replicas": 200
   },
@@ -39,6 +43,14 @@
   "prediction_mode": "real",
   "api": {"host": "127.0.0.1", "port": 8000, "max_upload_mb": 50, "max_perfiles_por_lote": 50000},
   "app": {"host": "127.0.0.1", "port": 8501, "api_url": "http://127.0.0.1:8000"},
+  "historial": {"database_url": "sqlite:///data/historial/conversaciones.db"},
+  "asistente": {
+    "modo": "agente",
+    "max_pasos": 3,
+    "turnos_historial": 6,
+    "num_ctx": 8192,
+    "fraccion_historial": 0.4
+  },
   "ollama": {
     "host": "http://localhost:11434",
     "model": "llama3.1:8b",

@@ -93,6 +93,7 @@ def compute(config: dict) -> dict:
 
 # ===== 3. Guardado =====
 def save_results(results: dict, config: dict) -> list:
+    """Guarda las frases de S3 y S1 y la verificación de la nota de no causalidad."""
     reports = get_path(config, "reports_dir") / "03_estrategia_y_explicabilidad"
     outputs = [(results["phrases"], reports / "shap_s3_frases_prueba.csv"), (results["phrases_s1"], reports / "shap_s1_frases_prueba.csv"),
                (results["notes"], reports / "shap_verificacion_nota.csv")]

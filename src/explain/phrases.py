@@ -23,10 +23,11 @@ DOWN_TEMPLATE = "{label} «{value}»: el modelo lo asocia con una tasa estimada 
 
 def top_factors(contrib: pd.Series, n: int = TOP_N) -> Dict[str, List[str]]:
     """Variables con mayor contribución positiva y negativa (hasta n de cada una)."""
-    c = contrib[contrib.abs() > MIN_ABS]
-    up = c[c > 0].sort_values(ascending=False).head(n).index.tolist()
-    down = c[c < 0].sort_values().head(n).index.tolist()
-    return {"suben": up, "bajan": down}
+    # Python simple y no pandas: se llama una vez por perfil y los lotes llegan a 50,000.
+    items = [(v, float(c)) for v, c in contrib.items() if abs(c) > MIN_ABS]
+    up = sorted((x for x in items if x[1] > 0), key=lambda x: -x[1])[:n]
+    down = sorted((x for x in items if x[1] < 0), key=lambda x: x[1])[:n]
+    return {"suben": [v for v, _ in up], "bajan": [v for v, _ in down]}
 
 
 def reading_phrases(contrib: pd.Series, values: pd.Series, n: int = TOP_N) -> Dict[str, object]:

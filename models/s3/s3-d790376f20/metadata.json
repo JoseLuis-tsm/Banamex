@@ -1,0 +1,970 @@
+{
+  "salida": "s3",
+  "version": "s3-d790376f20",
+  "fecha": "2026-12-01T03:28:03+00:00",
+  "versiones_librerias": {
+    "python": "3.12.6",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.7.2",
+    "xgboost": "3.2.0",
+    "optuna": "5.1.0",
+    "shap": "0.49.1",
+    "plotly": "7.2.0"
+  },
+  "rol": "reserva",
+  "como_activar": "Modelo de reserva, no publicado. Para usarlo, apunta models/s3/actual.json a s3-d790376f20 (o cárgalo con load_s3(models_dir, 's3-d790376f20')). Se explica con su tabla de puntos; las gráficas SHAP de la interfaz son del XGBoost y no aplican.",
+  "tipo_modelo": "scorecard",
+  "nombre": "Scorecard",
+  "descripcion": "S3 (reserva): tasa acumulada de Over30 a 6 meses. Regresión logística por categorías con tabla de puntos.",
+  "formula": "tasa = sigmoid(a * (b0 + suma(bj * xj)) + b)",
+  "variables": [
+    "STRATEGY__14_Recalibration_1_0",
+    "STRATEGY__15_Recalibration_2_0",
+    "STRATEGY__r_Reca_champ",
+    "STRATEGY__DARIA_1_6",
+    "STRATEGY__DARIA_2_0",
+    "STRATEGY_SEGMENT__Brands_NonPayroll_OffUs_LE",
+    "STRATEGY_SEGMENT__Brands_NonPayroll_OnUs",
+    "STRATEGY_SEGMENT__Brands_Payroll_OffUs_LE",
+    "STRATEGY_SEGMENT__Brands_Payroll_OnUs",
+    "STRATEGY_SEGMENT__Costco",
+    "STRATEGY_SEGMENT__HomeDepot_Affinity",
+    "STRATEGY_SEGMENT__Priority_Affluent",
+    "STRATEGY_SEGMENT__AAC_Off_Us_Non_Payroll",
+    "STRATEGY_SEGMENT__AAC_Off_Us_Payroll",
+    "STRATEGY_SEGMENT__AAC_On_Us",
+    "STRATEGY_SEGMENT__Affinity",
+    "STRATEGY_SEGMENT__Affluent",
+    "STRATEGY_SEGMENT__Costco_Young_31",
+    "STRATEGY_SEGMENT__Costco_Non_LE",
+    "STRATEGY_SEGMENT__Costco_LE",
+    "STRATEGY_SEGMENT__Home_Depot_Young_31",
+    "STRATEGY_SEGMENT__Home_Depot_LE",
+    "STRATEGY_SEGMENT__Home_Depot_Non_LE",
+    "STRATEGY_SEGMENT__LE_Commun_NTR",
+    "STRATEGY_SEGMENT__LE_Inq_Only_No_Hit",
+    "STRATEGY_SEGMENT__LE_Thin",
+    "STRATEGY_SEGMENT__Priority_Qualified",
+    "STRATEGY_SEGMENT__Young_25",
+    "STRATEGY_SEGMENT__Young_25_30",
+    "PRODUCT__Affinity",
+    "PRODUCT__Clasica",
+    "PRODUCT__Conquista",
+    "PRODUCT__Costco",
+    "PRODUCT__Descubre",
+    "PRODUCT__Explora",
+    "PRODUCT__Home_Depot",
+    "PRODUCT__Joy",
+    "PRODUCT__Oro",
+    "PRODUCT__Platinum",
+    "PRODUCT__Teleton",
+    "PRODUCT__Beyond",
+    "CHANNEL__Aeropuerto",
+    "CHANNEL__Affinity",
+    "CHANNEL__Beyond_Prestige",
+    "CHANNEL__Branch",
+    "CHANNEL__Costco",
+    "CHANNEL__F2F",
+    "CHANNEL__Home_Depot",
+    "CHANNEL__Internet",
+    "CHANNEL__One_Click",
+    "CHANNEL__Others",
+    "CHANNEL__TMK",
+    "CHANNEL__Turismo",
+    "AGE_TAG__01_Young_25",
+    "AGE_TAG__02_Young_25_30",
+    "AGE_TAG__03_Mature_30",
+    "BOOKING_MONTH__1",
+    "BOOKING_MONTH__2",
+    "BOOKING_MONTH__3",
+    "BOOKING_MONTH__4",
+    "BOOKING_MONTH__5",
+    "BOOKING_MONTH__6",
+    "BOOKING_MONTH__7",
+    "BOOKING_MONTH__8",
+    "BOOKING_MONTH__9",
+    "BOOKING_MONTH__10",
+    "BOOKING_MONTH__11",
+    "BOOKING_MONTH__12",
+    "SCORE__POS_0.143",
+    "SCORE__POS_0.286",
+    "SCORE__POS_0.429",
+    "SCORE__POS_0.571",
+    "SCORE__POS_0.714",
+    "SCORE__POS_0.857",
+    "SCORE__POS_1.000"
+  ],
+  "hiperparametros": {
+    "C": 0.003,
+    "elegido_en": "validacion (log loss ponderado)",
+    "cortes_fusionados": []
+  },
+  "objetivo": "TASA_OVER30 = OVER30ACCTS / ENRACCTS en MOB = 6 (OVER30ACCTS acumulado)",
+  "peso": "ENRACCTS",
+  "restriccion_monotona": {
+    "variable": "SCORE_POSICION",
+    "sentido": "decreciente",
+    "violaciones_en_perfiles_de_validacion": 0
+  },
+  "vintages": {
+    "entrenamiento": [
+      202401,
+      202402,
+      202403,
+      202404,
+      202405,
+      202406,
+      202407,
+      202408,
+      202409,
+      202410,
+      202411,
+      202412,
+      202501,
+      202502,
+      202503,
+      202504,
+      202505,
+      202506,
+      202507,
+      202508
+    ],
+    "validacion": [
+      202509,
+      202510,
+      202511
+    ],
+    "prueba": [
+      202512,
+      202601,
+      202602,
+      202603
+    ],
+    "modelo_final": [
+      202401,
+      202402,
+      202403,
+      202404,
+      202405,
+      202406,
+      202407,
+      202408,
+      202409,
+      202410,
+      202411,
+      202412,
+      202501,
+      202502,
+      202503,
+      202504,
+      202505,
+      202506,
+      202507,
+      202508,
+      202509,
+      202510,
+      202511,
+      202512,
+      202601,
+      202602,
+      202603
+    ]
+  },
+  "calibracion": {
+    "metodo": "Platt",
+    "formula": "p_cal = sigmoid(a * logit(p) + b)",
+    "a": 1.016617270622006,
+    "b": 0.03097788945987566,
+    "ajustada_en": "validacion",
+    "obs_pred_modelo_final_en_muestra": 1.0073858818329242,
+    "modelo_final": "Reutiliza a y b del modelo de evaluación, como el S3 publicado."
+  },
+  "umbrales_riesgo": {
+    "p50": 0.06393064368700647,
+    "p80": 0.10081197275171223,
+    "p95": 0.1478715085788107,
+    "definicion": "Percentiles 50, 80 y 95 de la tasa predicha calibrada de esta reserva en entrenamiento, ponderados por ENRACCTS. Bajo ≤ P50 < Medio ≤ P80 < Alto ≤ P95 < Crítico."
+  },
+  "metricas": {
+    "validacion": {
+      "auc": 0.6392393499501311,
+      "ks": 0.19919362661978185,
+      "gini": 0.2784786999002622,
+      "log_loss": 0.2711958467838847,
+      "brier": 0.07271715500914581,
+      "tasa_observada": 0.08070585842148088,
+      "tasa_predicha": 0.08070060301345994,
+      "obs_pred": 1.0000651222893595,
+      "peso": 98320.0,
+      "filas": 5968.0
+    },
+    "validacion_por_estrategia": {
+      "DARIA 1.6": {
+        "auc": 0.6338047554733834,
+        "ks": 0.19761928764410336,
+        "gini": 0.2676095109467669,
+        "log_loss": 0.35011266273099584,
+        "brier": 0.10119362494047095,
+        "tasa_observada": 0.11715707485936824,
+        "tasa_predicha": 0.11362771663482735,
+        "obs_pred": 1.0310607158980711,
+        "peso": 9244.0,
+        "filas": 600.0
+      },
+      "r.Reca champ": {
+        "auc": 0.6326950680949919,
+        "ks": 0.19045534150612964,
+        "gini": 0.26539013618998375,
+        "log_loss": 0.263006131859381,
+        "brier": 0.06976196519320021,
+        "tasa_observada": 0.07692307692307693,
+        "tasa_predicha": 0.07728354074847363,
+        "obs_pred": 0.9953358267244785,
+        "peso": 89076.0,
+        "filas": 5368.0
+      }
+    },
+    "validacion_por_edad": {
+      "01| Young < 25": {
+        "auc": 0.626946038183267,
+        "ks": 0.1831929761861989,
+        "gini": 0.253892076366534,
+        "log_loss": 0.26814842876744904,
+        "brier": 0.0713838764644098,
+        "tasa_observada": 0.0787188966892369,
+        "tasa_predicha": 0.07902035849735028,
+        "obs_pred": 0.9961850108776273,
+        "peso": 24073.0,
+        "filas": 1463.0
+      },
+      "02| Young 25-30": {
+        "auc": 0.642702056850043,
+        "ks": 0.2058952249364865,
+        "gini": 0.285404113700086,
+        "log_loss": 0.2715337911200393,
+        "brier": 0.07292086398533992,
+        "tasa_observada": 0.08104256310466741,
+        "tasa_predicha": 0.08087545473034032,
+        "obs_pred": 1.002066243397138,
+        "peso": 36487.0,
+        "filas": 2177.0
+      },
+      "03| Mature >30": {
+        "auc": 0.6431133876974151,
+        "ks": 0.2052016089056365,
+        "gini": 0.2862267753948302,
+        "log_loss": 0.2728121052297635,
+        "brier": 0.07337031403968175,
+        "tasa_observada": 0.08164724576271186,
+        "tasa_predicha": 0.08160284643619546,
+        "obs_pred": 1.0005440904141882,
+        "peso": 37760.0,
+        "filas": 2328.0
+      }
+    },
+    "prueba": null,
+    "nota": "Métricas del modelo ajustado solo con entrenamiento y calibrado en validación, medidas en validación. El conjunto de prueba no se usó: ya se evaluó una vez en la Fase 2. La evaluación en prueba se hará una sola vez, con los datos reales."
+  },
+  "base_sintetica": true,
+  "explicacion": {
+    "tipo": "tabla de puntos",
+    "puntos_que_duplican_no_impago": 20,
+    "mayor_error_de_la_tabla": 1.942890293094024e-16,
+    "tabla_de_puntos": [
+      {
+        "variable": "Puntos base",
+        "familia": "",
+        "valor": "",
+        "coeficiente": -1.418058,
+        "puntos": 40.7,
+        "con_historia": true
+      },
+      {
+        "variable": "Estrategia",
+        "familia": "",
+        "valor": "14.Recalibration 1.0",
+        "coeficiente": -0.017092,
+        "puntos": 0.5,
+        "con_historia": true
+      },
+      {
+        "variable": "Estrategia",
+        "familia": "",
+        "valor": "15.Recalibration 2.0",
+        "coeficiente": -0.030153,
+        "puntos": 0.88,
+        "con_historia": true
+      },
+      {
+        "variable": "Estrategia",
+        "familia": "",
+        "valor": "r.Reca champ",
+        "coeficiente": -0.02986,
+        "puntos": 0.88,
+        "con_historia": true
+      },
+      {
+        "variable": "Estrategia",
+        "familia": "",
+        "valor": "DARIA 1.6",
+        "coeficiente": -0.026235,
+        "puntos": 0.77,
+        "con_historia": true
+      },
+      {
+        "variable": "Estrategia",
+        "familia": "",
+        "valor": "DARIA 2.0",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": false
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Brands-NonPayroll-OffUs&LE",
+        "coeficiente": 0.193484,
+        "puntos": -5.68,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Brands-NonPayroll-OnUs",
+        "coeficiente": -0.0326,
+        "puntos": 0.96,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Brands-Payroll-OffUs&LE",
+        "coeficiente": 0.199171,
+        "puntos": -5.84,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Brands-Payroll-OnUs",
+        "coeficiente": -0.026991,
+        "puntos": 0.79,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Costco",
+        "coeficiente": -0.129086,
+        "puntos": 3.79,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "HomeDepot & Affinity",
+        "coeficiente": -0.016628,
+        "puntos": 0.49,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Priority & Affluent",
+        "coeficiente": -0.264454,
+        "puntos": 7.76,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "AAC Off Us Non-Payroll",
+        "coeficiente": 0.109894,
+        "puntos": -3.22,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "AAC Off Us Payroll",
+        "coeficiente": -0.100313,
+        "puntos": 2.94,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "AAC On Us",
+        "coeficiente": -0.175018,
+        "puntos": 5.13,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Affinity",
+        "coeficiente": -0.154612,
+        "puntos": 4.54,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Affluent",
+        "coeficiente": -0.211812,
+        "puntos": 6.21,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Costco - Young <31",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": false
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Costco - Non-LE",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": false
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Costco - LE",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": false
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Home Depot - Young <31",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": false
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Home Depot - LE",
+        "coeficiente": -0.002346,
+        "puntos": 0.07,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Home Depot - Non-LE",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": false
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "LE Commun. & NTR",
+        "coeficiente": 0.099935,
+        "puntos": -2.93,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "LE Inq Only & No Hit",
+        "coeficiente": 0.2539,
+        "puntos": -7.45,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "LE Thin",
+        "coeficiente": 0.2099,
+        "puntos": -6.16,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Priority Qualified",
+        "coeficiente": -0.178098,
+        "puntos": 5.22,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Young < 25",
+        "coeficiente": 0.08942,
+        "puntos": -2.62,
+        "con_historia": true
+      },
+      {
+        "variable": "Segmento",
+        "familia": "",
+        "valor": "Young 25-30",
+        "coeficiente": 0.032915,
+        "puntos": -0.97,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Affinity",
+        "coeficiente": -0.056316,
+        "puntos": 1.65,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Clasica",
+        "coeficiente": 0.028287,
+        "puntos": -0.83,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Conquista",
+        "coeficiente": 0.003774,
+        "puntos": -0.11,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Costco",
+        "coeficiente": -0.017577,
+        "puntos": 0.52,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Descubre",
+        "coeficiente": 0.026692,
+        "puntos": -0.78,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Explora",
+        "coeficiente": 0.027591,
+        "puntos": -0.81,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Home Depot",
+        "coeficiente": -0.049516,
+        "puntos": 1.45,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Joy",
+        "coeficiente": 0.010447,
+        "puntos": -0.31,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Oro",
+        "coeficiente": -0.033709,
+        "puntos": 0.99,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Platinum",
+        "coeficiente": -0.028968,
+        "puntos": 0.85,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Teleton",
+        "coeficiente": 0.019278,
+        "puntos": -0.57,
+        "con_historia": true
+      },
+      {
+        "variable": "Producto",
+        "familia": "",
+        "valor": "Beyond",
+        "coeficiente": -0.033323,
+        "puntos": 0.98,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Aeropuerto",
+        "coeficiente": -0.017847,
+        "puntos": 0.52,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Affinity",
+        "coeficiente": -0.000847,
+        "puntos": 0.02,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Beyond/Prestige",
+        "coeficiente": -0.00669,
+        "puntos": 0.2,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Branch",
+        "coeficiente": -0.010429,
+        "puntos": 0.31,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Costco",
+        "coeficiente": -0.011358,
+        "puntos": 0.33,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "F2F",
+        "coeficiente": -0.008128,
+        "puntos": 0.24,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Home Depot",
+        "coeficiente": -0.02493,
+        "puntos": 0.73,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Internet",
+        "coeficiente": -0.00044,
+        "puntos": 0.01,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "One Click",
+        "coeficiente": -0.010399,
+        "puntos": 0.31,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Others",
+        "coeficiente": -0.000827,
+        "puntos": 0.02,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "TMK",
+        "coeficiente": -0.010788,
+        "puntos": 0.32,
+        "con_historia": true
+      },
+      {
+        "variable": "Canal",
+        "familia": "",
+        "valor": "Turismo",
+        "coeficiente": -0.000656,
+        "puntos": 0.02,
+        "con_historia": true
+      },
+      {
+        "variable": "Edad",
+        "familia": "",
+        "valor": "01| Young < 25",
+        "coeficiente": -0.033071,
+        "puntos": 0.97,
+        "con_historia": true
+      },
+      {
+        "variable": "Edad",
+        "familia": "",
+        "valor": "02| Young 25-30",
+        "coeficiente": -0.035644,
+        "puntos": 1.05,
+        "con_historia": true
+      },
+      {
+        "variable": "Edad",
+        "familia": "",
+        "valor": "03| Mature >30",
+        "coeficiente": -0.034624,
+        "puntos": 1.02,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "1",
+        "coeficiente": 0.009151,
+        "puntos": -0.27,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "2",
+        "coeficiente": -0.016091,
+        "puntos": 0.47,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "3",
+        "coeficiente": -0.016531,
+        "puntos": 0.48,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "4",
+        "coeficiente": -0.019777,
+        "puntos": 0.58,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "5",
+        "coeficiente": -0.018149,
+        "puntos": 0.53,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "6",
+        "coeficiente": -0.00997,
+        "puntos": 0.29,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "7",
+        "coeficiente": -0.028522,
+        "puntos": 0.84,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "8",
+        "coeficiente": -0.009036,
+        "puntos": 0.27,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "9",
+        "coeficiente": 0.010867,
+        "puntos": -0.32,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "10",
+        "coeficiente": -0.012478,
+        "puntos": 0.37,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "11",
+        "coeficiente": 0.000648,
+        "puntos": -0.02,
+        "con_historia": true
+      },
+      {
+        "variable": "Mes de booking",
+        "familia": "",
+        "valor": "12",
+        "coeficiente": 0.006549,
+        "puntos": -0.19,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "Recalibration",
+        "valor": "<130",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "Recalibration",
+        "valor": "130-140",
+        "coeficiente": -0.278975,
+        "puntos": 8.18,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "Recalibration",
+        "valor": "141-150",
+        "coeficiente": -0.616141,
+        "puntos": 18.07,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "Recalibration",
+        "valor": "151-160",
+        "coeficiente": -0.910431,
+        "puntos": 26.71,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "Recalibration",
+        "valor": "161-170",
+        "coeficiente": -1.177207,
+        "puntos": 34.53,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "Recalibration",
+        "valor": "171-180",
+        "coeficiente": -1.42891,
+        "puntos": 41.91,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "Recalibration",
+        "valor": "181-190",
+        "coeficiente": -1.740843,
+        "puntos": 51.06,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "Recalibration",
+        "valor": "190+",
+        "coeficiente": -2.051941,
+        "puntos": 60.19,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "a.<=154",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "b.155-159",
+        "coeficiente": 0.0,
+        "puntos": -0.0,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "c.160-164",
+        "coeficiente": -0.278975,
+        "puntos": 8.18,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "d.165-169",
+        "coeficiente": -0.616141,
+        "puntos": 18.07,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "e.170-174",
+        "coeficiente": -0.910431,
+        "puntos": 26.71,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "f.175-189",
+        "coeficiente": -1.177207,
+        "puntos": 34.53,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "g.190-199",
+        "coeficiente": -1.42891,
+        "puntos": 41.91,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "h.200-204",
+        "coeficiente": -1.740843,
+        "puntos": 51.06,
+        "con_historia": true
+      },
+      {
+        "variable": "Score",
+        "familia": "DARIA",
+        "valor": "i.205+",
+        "coeficiente": -2.051941,
+        "puntos": 60.19,
+        "con_historia": true
+      }
+    ]
+  },
+  "datos_sha256": "7f52a02f2a0b81debf40d0af1c69125fae7075acff68257f1e0a6b85e30ab20b",
+  "semilla": 42,
+  "archivos": {
+    "modelo": "modelo.json"
+  }
+}

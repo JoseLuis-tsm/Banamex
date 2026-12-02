@@ -3,6 +3,8 @@
 > Contexto permanente para Claude Code. Léelo completo al iniciar cada sesión.
 > - Plan de trabajo y avance: `PLAN.md`
 > - Presentación del proyecto para gente externa (qué es, resultados, instalación y cómo reproducirlo): `README.md`
+> - Arquitectura (con diagramas) y propuesta de despliegue: `docs/arquitectura.md` y `docs/despliegue.md`
+> - Modelos de reserva y cómo activarlos: `docs/modelos_reserva.md`
 > - Scripts por fase y dónde está cada cosa: `docs/pipeline.md`; reparto, git y convenciones del equipo: `docs/contribuir.md`
 > - Propuesta original: `docs/Propuesta_Tecnica.pdf`
 > - Diccionario de variables: `data/contracts/diccionario_variables.csv`
@@ -38,17 +40,19 @@ Los modelos se entrenan **una sola vez, fuera de línea**, con las vintages 2024
 
 Dos personas trabajan **en paralelo** en el mismo repo:
 
-| Persona | Frente | Carpetas propias |
+| Persona | Frente | Carpetas que atiende |
 |---|---|---|
 | **Luis** | Fases 0 a 4C: datos, modelos (S1, S2, S3, S4), consistencia, SHAP, interpretabilidad y exportación, monitoreo y planeación | `scripts/01_datos`, `02_modelos_prediccion`, `03_estrategia_y_explicabilidad`, `04b_interpretabilidad`, `04c_monitoreo_y_planeacion`; `src/data` (salvo `profiles.py` y `upload.py`), `features`, `models`, `strategy`, `consistency`, `explain`, `viz`, `export`, `monitoring`; `data/contracts`; `models/` |
-| **Ernesto** | De la Fase 5 en adelante: evidencia (C1–C7), RAG, agente (clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación) y cierre (Fase 6). También la inferencia que usan la API y la app (`src/serving`) | `scripts/05a_evidencia`, `05b_asistente`, `06_cierre`; `src/evidence`, `assistant`, `rag`, `serving`, y `profiles.py` y `upload.py` de `src/data`; `data/mock`, `eval`, `knowledge`, `chroma` |
+| **Ernesto** | De la Fase 5 en adelante: evidencia (C1–C8), RAG, agente (clasificador de intención, redacción, barrera numérica, flujo del chat y su evaluación) y cierre (Fase 6). También la inferencia que usan la API y la app (`src/serving`) | `scripts/05a_evidencia`, `05b_asistente`, `06_cierre`; `src/evidence`, `assistant`, `rag`, `serving`, y `profiles.py` y `upload.py` de `src/data`; `data/mock`, `eval`, `knowledge`, `chroma` |
 | **Ambos** | App y API (Fase 4, hechas por Ernesto), contratos, documentación y configuración | `api/`, `app/`, `scripts/04_app_api`, `docs/`, `README.md`, `CLAUDE.md`, `PLAN.md`, `requirements/`, `configs/`, `tests/` (los de contrato) |
 
-Reglas del reparto:
+El reparto sirve para **no tropezarse**, no es una prohibición: cualquiera puede trabajar en lo de la otra persona si hace falta.
 
-- **Al iniciar una sesión, si no sabes con quién hablas, pregunta** si es Luis o Ernesto, y trabaja solo en el frente de esa persona.
-- **No edites las carpetas propias de la otra persona.** Si tu tarea lo necesita, propón el cambio y dime a quién hay que pedírselo.
-- **Cada persona decide sola dentro de su frente.** No mandes a revisión de la otra persona las decisiones de un frente. Se dividieron la carga para trabajar en paralelo, y lo que choque al unir los trabajos se resuelve en ese momento.
+- **Al iniciar una sesión, si no sabes con quién hablas, pregunta** si es Luis o Ernesto.
+- **Cada fase tiene un responsable, el de la tabla:** 0 a 4C y 2B, Luis (la 4C la definió y la trabajó Luis); de la 5 en adelante, Ernesto. La Fase 4 y la fila "Ambos" son compartidas. Ser responsable es decidir cálculos, umbrales, reglas y alcance de esa fase; no impide que la otra persona ayude.
+- **Trabajar en algo de la otra persona:** se puede cuando me lo indiquen o la tarea lo necesite. Dime antes qué vas a tocar, cambia solo lo necesario, sin revertir ni redefinir sus decisiones, y refléjalo en `PLAN.md`, que es donde se ve qué hizo cada quién.
+- **No repartas ni inventes acuerdos.** Antes de escribir "por acordar con", "ambos" o "[L+E]", revisa la tabla. Que una parte lea las salidas de otra fase no la hace responsable de esa fase.
+- **Cada persona decide sola dentro de su frente.** No mandes a revisión de la otra persona las decisiones de un frente; lo que choque al unir los trabajos se resuelve en ese momento.
 - Los dos frentes se hablan **solo por contratos** (`docs/contratos/`): el formato del paquete de evidencia y el del servicio de chat. Si una decisión de tu frente cambia lo que el contrato describe, actualiza el contrato y avísame en una línea qué cambió.
 - La evidencia es real (`evidence_mode = "real"` en `configs/config.json`). Los **ejemplos simulados** (`data/mock/`) siguen disponibles con `evidence_mode = "mock"`.
 
@@ -61,7 +65,7 @@ Reglas del reparto:
   - Fase 3 (S4, consistencia y explicabilidad) terminada y revisada.
   - Fase 4B (interpretabilidad y exportación) terminada: gráficas interactivas para no especialistas y exportaciones CSV.
   - Fase 4C (monitoreo, planeación de colocación, lectura temprana, rangos de incertidumbre y reporte ejecutivo) terminada.
-  - Fase 2B (reservas interpretables de S3) por hacer.
+  - Fase 2B (reservas interpretables de S3: XGBoost aditivo y scorecard) terminada.
 - **Ernesto:**
   - Fase 5B (agente y RAG) terminada con evidencia real: el asistente cumple los criterios con `llama3.1:8b` y los modelos publicados, y dibuja gráficas con las cifras del paquete.
   - Fase 4 (API y app) en modo real, con las gráficas, exportaciones, planeador y monitoreo de la 4B y la 4C integrados (`src/serving/figures.py`).
@@ -78,7 +82,7 @@ Reglas del reparto:
    - `base.txt`: pandas, numpy, scikit-learn, plotly (+ herramientas mínimas de desarrollo: pytest).
    - `ml.txt`: lo anterior + xgboost, shap, optuna.
    - `lock.txt`: versiones fijadas de base + ml que instalan desde Python 3.10; es lo que se instala normalmente.
-   - `app.txt` (se crea en la Fase 4): streamlit, fastapi, pydantic.
+   - `app.txt` (se crea en la Fase 4): streamlit, fastapi, pydantic y psutil (recursos de la máquina para la pestaña de desempeño; aprobado por Luis).
    - `assistant.txt` (se crea en la Fase 5): chromadb, ollama (el paquete de Python es solo el cliente; **Ollama es un programa aparte** que se instala en la máquina).
    - Al crear una capa nueva, sus versiones se agregan a `lock.txt`.
    - **Pandera no se usa.** Las validaciones se escriben con pandas puro.
@@ -88,7 +92,7 @@ Reglas del reparto:
 4. **Docker es una posibilidad, no un supuesto.** Nada puede depender de Docker: todo debe correr con `python -m venv` + `pip install -r requirements/...`.
 5. **Todo es código en scripts de Python (`.py`), no notebooks.** El repo no tiene archivos `.ipynb`. Cada paso es un script que se corre **completo** desde la raíz del repo (ver §9).
 6. **Semilla 42** en todo lo aleatorio. `set_seed()` fija Python y NumPy; XGBoost y Optuna **no** tienen semilla global, así que se les pasa la semilla como parámetro explícito.
-7. **Datos fuera de git:** `data/raw/`, `data/processed/`, `data/chroma/`, `reports/`, `scratch/` y los binarios de `models/` van en `.gitignore`. Nunca subas el CSV de datos. De `models/` sí se suben `metadata.json` y `actual.json`.
+7. **Datos fuera de git:** `data/raw/`, `data/processed/`, `data/chroma/`, `reports/`, `scratch/`, `logs/` y los binarios de `models/` van en `.gitignore`. Nunca subas el CSV de datos. De `models/` sí se suben `metadata.json` y `actual.json`.
 8. **Formatos sin dependencias extra:** tablas en **CSV** (no parquet: `pyarrow` no está en el plan), parámetros en **JSON** (`configs/config.json`; no YAML: `pyyaml` no está en el plan) y gráficas en **HTML** con `fig.write_html()` (no PNG: haría falta `kaleido`).
 9. **Sin fuga de información:**
    - La partición es **temporal por vintage**, nunca aleatoria por fila.
@@ -175,7 +179,7 @@ Las columnas de **resultado** solo construyen objetivos; **nunca son variables d
 
 El validador devuelve un reporte legible: qué falló, en qué fila y qué hacer. Sale con código de error si hay fallas bloqueantes.
 
-- *Bloquean la carga:* llave repetida; columna faltante; valor nulo en una columna del contrato; categoría fuera de catálogo; estrategia que no corresponde a su vintage; MOB mayor al posible para su vintage; valor fuera del rango del diccionario; `NCLAMTS ≠ GCLAMTS − RECOVERYAMTS`; `EXPENSES_TOTAL ≠ ACQ + VAR + FIX`; `EXPENSES_ACQ ≠ 0` con MOB ≠ 0. (Las igualdades se comparan con una tolerancia numérica pequeña.)
+- *Bloquean la carga:* llave repetida; columna faltante o repetida; archivo sin filas; vintage con un mes que no existe; valor nulo en una columna del contrato; categoría fuera de catálogo; estrategia que no corresponde a su vintage; MOB mayor al posible para su vintage; valor fuera del rango del diccionario; `NCLAMTS ≠ GCLAMTS − RECOVERYAMTS`; `EXPENSES_TOTAL ≠ ACQ + VAR + FIX`; `EXPENSES_ACQ ≠ 0` con MOB ≠ 0. (Las igualdades se comparan con una tolerancia numérica pequeña.)
 - *Solo avisan:* `OVER30ACCTS > ENRACCTS`; una columna acumulada (`OVER30ACCTS`, `REVENUE`) que baja al subir el MOB dentro de una cohorte; columnas no declaradas en el diccionario (se descartan).
 
 **Detalle del diccionario:** dos valores de catálogo traen un espacio al final (`"Brands-NonPayroll-OffUs&LE "` y `"AAC Off Us Non-Payroll "`), y los datos también. Al cargar se aplica `.str.strip()` a todas las dimensiones, y `src/data/catalog.py` guarda los valores sin espacios.
@@ -255,7 +259,8 @@ Para AUC y calibración, cada fila aporta tantos eventos como cuentas en Over30 
 ├── models/                        # <salida>/<versión>/{modelo.*, metadata.json} y actual.json
 ├── reports/                       # tablas y gráficas generadas por los scripts (NO git)
 ├── api/  app/                     # FastAPI y Streamlit
-├── docs/                          # propuesta, contratos/, fichas/, decisiones por fase, manuales
+├── docs/                          # propuesta, arquitectura, despliegue, contratos/, fichas/, decisiones por fase, manuales
+├── logs/                          # registro de uso de la API (NO git)
 ├── scratch/                       # pruebas personales: scratch/luis/, scratch/ernesto/ (NO git)
 └── tests/
 ```
@@ -339,7 +344,9 @@ Cada decisión tiene su evidencia en el documento que se indica.
 **Modelos** (`docs/fichas/`)
 - S1 publicado = línea base simple (producto × score), porque el XGBoost no cumplió el criterio. El XGBoost queda guardado como registro.
 - S3 publicado = XGBoost con calibración Platt. Los umbrales de riesgo son percentiles de la tasa predicha en entrenamiento (desviación aprobada, §7).
+- **KS de S3:** la propuesta pedía superar a la línea base en AUC, KS y Gini. S3 supera a la base simple en las tres y al GLM en AUC y Gini, no en KS (0.2117 contra 0.2146, en prueba). Luis acepta la desviación: el criterio es el de §7 y no se reentrena, porque sería elegir mirando la prueba (`docs/fichas/ficha_s3.md`).
 - **Reservas:** los GLM de S1 (Gamma) y S3 (binomial) se guardan como modelos de reserva de emergencia: `rol: "reserva"` en su `metadata.json`, sin publicar. Los principales son los publicados; una reserva se activa apuntando `actual.json` a su versión.
+- **Reservas interpretables de S3** (Fase 2B): XGBoost aditivo (`s3-20084df2ad`, curva exacta por variable) y scorecard (`s3-d790376f20`, tabla de puntos). Van antes que el GLM binomial, que queda como reserva de emergencia. Se eligieron y midieron solo en validación; su prueba se hará una vez, con los datos reales. SHAP sirve con el aditivo, no con el scorecard ni el GLM.
 
 **Estrategia y consistencia** (`docs/consistencia_fase3.md`)
 - S4 compara r.Reca champ contra DARIA 1.6 solo en el **soporte común**; fuera de él, "Sin evidencia". DARIA 2.0: "No evaluable en riesgo".
@@ -368,6 +375,7 @@ Cada decisión tiene su evidencia en el documento que se indica.
 - **Planeador:** las cuentas en Over30 se expresan "de cada 1,000 cuentas expuestas" y no se estiman cuentas expuestas (decisión de Luis, opción A). Los perfiles sin tasa y los que no traen cuentas planeadas se reportan aparte y no se imputan.
 - **Lectura temprana:** O/E de la vintage contra el Over30 que tenía, a su misma edad, el mismo grupo producto × score en las vintages maduras de la estrategia, leído contra su rango habitual (percentiles 5 a 95). Se usa producto × score porque, por perfil completo, las cohortes son muy chicas y el O/E sale sesgado.
 - **Rangos:** percentiles 5 y 95 de un bootstrap por vintage (200 réplicas) de los modelos publicados. Miden la variabilidad del modelo, no dónde caerá la tasa real.
+- **Desempeño (pestaña de la app):** métricas de prueba de los modelos publicados (de su `metadata.json`, con la comparación de `reports/` si existe), reservas y comprobaciones; recursos de la máquina (psutil, `nvidia-smi` y la API local de Ollama) y registro de uso de la API en `logs/uso_api.csv`, fuera de git. El registro anota servicio, tiempo, código, CPU y memoria por petición, nunca el contenido; solo lo escribe la API levantada con `run_api.py`.
 
 **Asistente** (Fase 5, frente de Ernesto)
 - Embeddings locales de Chroma con Ollama (`nomic-embed-text`).
