@@ -137,6 +137,17 @@ S1 es una tabla de promedios y se reconstruye a partir de los datos. Sin los arc
 
 `python scripts/run_fase.py 2` vuelve a entrenar los modelos, incluida la búsqueda de hiperparámetros. **Puede dar un S3 distinto del publicado:** en otra máquina, pequeñas diferencias numéricas pueden cambiar el resultado de la búsqueda. Si el modelo nuevo cumple los criterios, `models/s3/actual.json` pasa a apuntar a él. Para reproducir los resultados de este documento, usa los modelos publicados.
 
+### Modelos de reserva
+
+Además de los publicados hay modelos de respaldo ya entrenados: para S3, un XGBoost aditivo, un scorecard y un GLM; para S1, un GLM. Se activan con un script, sin volver a entrenar:
+
+```bash
+python scripts/02_modelos_prediccion/09_activar_modelo.py                                     # ver cuáles hay y cuál está publicado
+python scripts/02_modelos_prediccion/09_activar_modelo.py --salida s3 --version s3-20084df2ad  # activar una
+```
+
+Cuándo conviene usar uno, qué hay que volver a correr y qué cambia con cada uno: [docs/modelos_reserva.md](docs/modelos_reserva.md).
+
 ### Sobre los scripts
 
 - `run_fase.py` se detiene en el primer error y dice cómo continuar (`--desde NN`).

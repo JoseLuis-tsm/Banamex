@@ -61,7 +61,7 @@ Respaldos guardados sin publicar, en el orden en que se usarían. Las métricas 
 | 2 | Scorecard | `s3-d790376f20` | Tabla de puntos (`s3_scorecard_puntos.csv`) | 0.6392 | 0.271196 | 1.000 | 1.031 |
 | 3 | GLM binomial | `s3-f8f7c31415` | Coeficientes | 0.6384 | 0.271299 | 0.976 | 0.870 |
 
-Para activar una, apunta `models/s3/actual.json` a su versión (`"version"` y `"ruta"`). Con el XGBoost aditivo todo lo demás funciona igual. El scorecard y el GLM dan las tasas, pero no la explicación de la interfaz ni la del asistente (C1): son SHAP, propias de un XGBoost. Después de activar una reserva hay que volver a correr la Fase 3 y la 4C, porque sus umbrales de riesgo y su monitoreo son propios.
+Para activar una: `python scripts/02_modelos_prediccion/09_activar_modelo.py --salida s3 --version <versión>` (guía completa en [docs/modelos_reserva.md](../modelos_reserva.md)). Con el XGBoost aditivo todo lo demás funciona igual. El scorecard y el GLM dan las tasas, pero no la explicación de la interfaz ni la del asistente (C1): son SHAP, propias de un XGBoost. Después de activar una reserva hay que volver a correr la Fase 3 y la 4C, porque sus umbrales de riesgo y su monitoreo son propios.
 
 ## Criterio de publicación
 

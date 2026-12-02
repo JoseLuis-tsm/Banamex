@@ -124,6 +124,7 @@ Métricas y criterios en [docs/fichas/ficha_s1.md](docs/fichas/ficha_s1.md) y [f
   - *Resultado:* aprobado y publicado (`s3-e212982330`).
   - *Umbrales de riesgo:* percentiles de la tasa predicha en entrenamiento, guardados en su `metadata.json`.
 - [x] **`08_resumen_modelos.py`** — tabla resumen y fichas generadas desde `metadata.json` (antes `06`; corre al final para incluir las reservas).
+- [x] **`09_activar_modelo.py`** — lista las versiones guardadas y cambia la publicada (activar una reserva o volver al original), sin editar `actual.json` a mano. Guía: [docs/modelos_reserva.md](docs/modelos_reserva.md).
 
 ### Fase 3 — Estrategia, consistencia y explicabilidad `[L]` ✅ (`scripts/03_estrategia_y_explicabilidad/`)
 

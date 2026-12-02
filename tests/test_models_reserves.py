@@ -174,3 +174,22 @@ def test_rangos_de_una_reserva_se_repiten_con_la_misma_semilla():
     meta = {"tipo_modelo": "scorecard", "hiperparametros": {"C": 1.0}, "calibracion": {"a": 1.0, "b": 0.0}}
     runs = [s3_replicas_refit(frame, lambda t: refit_s3(meta, t), frame.head(5), 3, 42) for _ in range(2)]
     assert runs[0].shape == (3, 5) and np.array_equal(*runs)
+
+
+# ===== Versiones guardadas (09_activar_modelo.py) =====
+def test_list_versions_ordena_publicado_reservas_y_registro(tmp_path):
+    for version, extra in [("s3-glm", {"tipo_modelo": "glm", "rol": "reserva"}), ("s3-pub", {"tipo_modelo": "xgboost"}),
+                           ("s3-card", {"tipo_modelo": "scorecard", "rol": "reserva", "nombre": "Scorecard"}),
+                           ("s3-add", {"tipo_modelo": "xgboost", "rol": "reserva", "nombre": "XGBoost aditivo"}),
+                           ("s3-viejo", {"tipo_modelo": "xgboost"})]:
+        folder = registry.version_dir(tmp_path, "s3", version)
+        registry.write_json(folder / "metadata.json", {"version": version, "fecha": "2026", **extra})
+        if version != "s3-card":
+            registry.write_json(folder / "modelo.json", {})
+    registry.publish(tmp_path, "s3", "s3-pub")
+    table = registry.list_versions(tmp_path, "s3")
+    assert list(table["version"]) == ["s3-pub", "s3-add", "s3-card", "s3-glm", "s3-viejo"]
+    assert list(table["papel"]) == ["publicado", "reserva", "reserva", "reserva", "registro"]
+    assert table.set_index("version").loc["s3-glm", "nombre"] == "GLM"
+    assert not table.set_index("version").loc["s3-card", "binario"]
+    assert registry.list_versions(tmp_path, "s1").empty

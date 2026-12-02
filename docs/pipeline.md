@@ -65,7 +65,7 @@ data/raw/base_cards_sintetica.csv
 | Busco… | Está en |
 |---|---|
 | El modelo publicado de S1 o S3 | `models/<s1 o s3>/actual.json` dice qué versión está vigente. El modelo es `models/<salida>/<versión>/modelo.*` con su `metadata.json`. |
-| Los modelos de reserva | De S3, en orden de uso: XGBoost aditivo (`models/s3/s3-20084df2ad/`), scorecard (`models/s3/s3-d790376f20/`) y GLM (`models/s3/s3-f8f7c31415/`). De S1: GLM (`models/s1/s1-767020790c/`). No están publicados. Para usar uno, apunta `models/<salida>/actual.json` a su versión. Su `metadata.json` dice `"rol": "reserva"`. |
+| Los modelos de reserva | De S3, en orden de uso: XGBoost aditivo (`models/s3/s3-20084df2ad/`), scorecard (`models/s3/s3-d790376f20/`) y GLM (`models/s3/s3-f8f7c31415/`). De S1: GLM (`models/s1/s1-767020790c/`). No están publicados. Para usar uno: `scripts/02_modelos_prediccion/09_activar_modelo.py` ([guía](modelos_reserva.md)). Su `metadata.json` dice `"rol": "reserva"`. |
 | Métricas y explicación de un modelo | [docs/fichas/ficha_s1.md](fichas/ficha_s1.md), [ficha_s3.md](fichas/ficha_s3.md) |
 | Hallazgos y decisiones de datos | [docs/datos_fase1.md](datos_fase1.md) |
 | Decisiones de S4 y de consistencia | [docs/consistencia_fase3.md](consistencia_fase3.md) |
@@ -107,6 +107,7 @@ Las salidas sin ruta van en `reports/<fase>/`, y las gráficas en `reports/<fase
 | `06_s3_xgboost_aditivo.py` | Reserva interpretable de S3: XGBoost de profundidad 1 (una curva exacta por variable), medida solo en validación. No publica | `s3_aditivo_*.csv`, gráfica, `models/s3/` (reserva) |
 | `07_s3_scorecard.py` | Reserva interpretable de S3: logística por categorías con tabla de puntos, medida solo en validación. No publica | `s3_scorecard_*.csv`, gráfica, `models/s3/` (reserva) |
 | `08_resumen_modelos.py` | Tabla resumen y fichas de S1 y S3 (con las reservas), generadas desde `metadata.json` | `resumen_modelos.csv`, `docs/fichas/` |
+| `09_activar_modelo.py` | Sin argumentos, lista las versiones de S1 y S3 (publicada, reservas en orden de uso y registro). Con `--salida` y `--version`, cambia la publicada | `models/<salida>/actual.json` |
 
 ### Fase 3 · Estrategia, consistencia y explicabilidad (`scripts/03_estrategia_y_explicabilidad/`)
 
