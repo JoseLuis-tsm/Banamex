@@ -4,6 +4,10 @@
 > **Cómo se comparó:** el mismo agente (LangGraph), la misma evidencia real y las mismas 79 preguntas de `data/eval/preguntas_evaluacion.csv`, con `scripts/05b_asistente/07_evaluar_asistente.py --flujo agente`; solo cambia el modelo (`OLLAMA_MODEL`). Resultados en `reports/05b_asistente/comparacion_modelos/` (fuera de git).
 > **Responsable:** Ernesto (frente del asistente).
 
+![Por qué llama3.1:8b](diagramas/eleccion_modelo.png)
+
+*Lámina para presentación: [diagramas/eleccion_modelo.svg](diagramas/eleccion_modelo.svg) (editable) y su PNG en 3840×2160.*
+
 ## Por qué un modelo pequeño basta
 
 El diseño no depende de que el modelo sea muy capaz: el modelo **elige herramientas y redacta**. Las cifras salen de las herramientas de evidencia, los parámetros se validan contra los catálogos, la barrera numérica revisa el texto final y el agente se abstiene si no hay evidencia (CLAUDE.md §4.13). Por eso basta un modelo que corra **local** (CLAUDE.md §4.3: ningún dato sale de la máquina), que llame herramientas, que escriba en español claro y que responda rápido en una computadora sin GPU dedicada.
