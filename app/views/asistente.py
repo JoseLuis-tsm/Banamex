@@ -15,6 +15,7 @@ from datetime import datetime
 import streamlit as st
 
 from app.client import ApiError
+from src.data import profiles
 from app.ui import card, chart_from_spec, get_client, page_header, profile_title
 
 page_header("Asistente", "Cifras verificadas en español, con gráficas hechas con los mismos datos.", compact=True)
@@ -245,6 +246,20 @@ with col_chat, card("panel_chat"):
                 st.rerun()
         else:
             st.caption("Todavía no hay un perfil calculado.")
+        # Perfiles del lote cargado: se elige uno por su id y se agrega con ese nombre.
+        filas_lote = [r for r in (st.session_state.get("resultados") or []) if r.get("id_perfil")]
+        if filas_lote:
+            st.divider()
+            etiquetas = {r["id_perfil"]: f"{r['id_perfil']}: {profile_title(r)}" for r in filas_lote}
+            elegidos = st.multiselect(f"Del lote cargado ({len(filas_lote)} perfiles)", list(etiquetas),
+                                      format_func=etiquetas.get, key="perfiles_del_lote", max_selections=8)
+            if st.button("Agregar del lote", icon=":material/upload_file:", key="agregar_del_lote",
+                         disabled=not elegidos or len(nombres) >= 8):
+                por_id = {r["id_perfil"]: r for r in filas_lote}
+                for pid in elegidos[: 8 - len(nombres)]:
+                    pendientes[pid] = {k: por_id[pid][k] for k in profiles.PERFIL_CLAVES}
+                st.session_state["perfil_activo_pendiente"] = elegidos[0]
+                st.rerun()
         st.page_link("views/perfil.py", label="Crear o calcular uno en «Evaluar un perfil»", icon=":material/calculate:")
         st.caption("También puedes escribirlo: «guarda A: r.Reca champ, Costco por Costco, 25 a 30, score 141-150» o "
                    "«crea B igual que A pero mayores de 30».")
