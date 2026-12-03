@@ -303,7 +303,13 @@ def _profile_tools(evidence_fn: Callable[..., Dict[str, Any]],
     def comparar_perfiles(state: Dict[str, Any], tool_call_id: str, config: RunnableConfig,
                           nombres: Optional[List[str]] = None) -> ToolMessage:
         perfiles, _, lote_id = _session(state, config)
-        names = [n for n in (nombres or []) if _clean({"n": n})] or list(perfiles.keys())
+        names = [n for n in (nombres or []) if _clean({"n": n})]
+        if not names and lote_id:
+            # El modelo a veces llama sin nombres: se toman los id_perfil del lote que nombra la pregunta («P003»).
+            import re
+            last = next((m.content for m in reversed(state.get("messages", [])) if isinstance(m, HumanMessage)), "")
+            names = list(dict.fromkeys(re.findall(r"\bP\d{2,4}\b", last.upper())))
+        names = names or list(perfiles.keys())
         paquete, errors = profile_set.compare(names, perfiles, lote_id, evidence_fn)
         if errors and _asks_for_all(state) and 2 <= len(perfiles) <= profile_set.MAX_COMPARAR \
                 and not any(profile_set.find(n, perfiles, lote_id)[1] for n in names):
