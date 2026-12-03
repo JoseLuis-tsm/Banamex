@@ -5,6 +5,10 @@
 > **Responsable:** Ernesto (frente de la API, la app y el asistente). Lo que toque los artefactos de Luis se acuerda con él.
 > **Regla que se mantiene:** nada puede depender de Docker (CLAUDE.md §4.4). Todo debe seguir corriendo con `python -m venv` + `pip install`; Docker es una forma más de levantarlo.
 
+![Cómo crece la herramienta](diagramas/escalabilidad.png)
+
+*Diagrama para presentación: [diagramas/escalabilidad.svg](diagramas/escalabilidad.svg) (editable) y su PNG en 3840×2160.*
+
 ---
 
 ## 1. Punto de partida

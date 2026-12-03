@@ -13,6 +13,7 @@
 | [guia_instalacion.md](guia_instalacion.md) · [manual_usuario.md](manual_usuario.md) | Cómo instalar y levantar la API y la interfaz, y cómo usarla |
 | [revision_seguridad.md](revision_seguridad.md) · [prueba_usabilidad.md](prueba_usabilidad.md) | Revisión de seguridad y protocolo de la prueba con personas |
 | [plan_escalabilidad.md](plan_escalabilidad.md) | Plan (no implementado) para escalar: historial de conversaciones, contenedores, varias copias de la API y cambio del modelo de lenguaje por un servicio administrado |
+| [eleccion_modelo.md](eleccion_modelo.md) | Por qué el asistente usa llama3.1:8b: comparación medida contra qwen3.5:9b con las 79 preguntas de evaluación |
 | [contribuir.md](contribuir.md) | Cómo trabaja el equipo: reparto, flujo de git y convenciones |
 | [Propuesta_Tecnica.pdf](Propuesta_Tecnica.pdf) | La propuesta técnica original del reto |
 

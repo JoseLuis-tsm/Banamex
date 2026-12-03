@@ -81,6 +81,12 @@ def run_eval(df: pd.DataFrame, llm: Optional[LLM], evidence_fn: Callable[..., Di
         unsupported: List[str] = []
         paquete = result.get("_paquete") or (used[-1] if used else None)
         if result["estado"] == "respondida" and paquete:
+            perfil_usado = (paquete.get("parametros") or {}).get("perfil")
+            if isinstance(perfil_usado, dict):
+                # Como la barrera del agente: los números de los valores del perfil («25-30 años», «score
+                # 141-150») salen del catálogo, no son cifras (los fragmentos de C7 los permiten).
+                paquete = {**paquete, "consulta_id": "C7", "fragmentos": list(paquete.get("fragmentos") or []) + [
+                    {"fuente": "perfil", "texto": " ".join(str(v) for v in perfil_usado.values())}]}
             unsupported = guard.check(result["respuesta"], paquete).cifras_sin_respaldo
             # Los números que escribió el usuario («junio de 2024») no son cifras del asistente.
             asked = {guard.parse_number(t) for t in guard.NUMBER_RE.findall(row["pregunta"])}

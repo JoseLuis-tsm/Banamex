@@ -43,7 +43,7 @@ from langgraph.prebuilt import InjectedState, tools_condition
 from langgraph.types import Command
 from pydantic import BaseModel, Field, create_model
 
-from src.assistant import guard, profile_set, templates
+from src.assistant import guard, model_tools, profile_set, templates
 from src.assistant.charts import chart_for, wants_chart
 from src.assistant.intent import looks_like_injection, resolve_parameters
 from src.assistant.text import find_vintage
@@ -122,7 +122,8 @@ Conversas en español claro con personal del banco sin formación técnica, y re
 Qué puedes hacer (con tus herramientas): explicar el riesgo de atraso de un perfil y qué lo explica; decir cómo se \
 relaciona una variable con el impago; comparar dos productos, canales, segmentos, estrategias, edades o scores; decir \
 qué estrategia conviene a un perfil; mostrar la evolución de una vintage; resumir el lote cargado; definir términos \
-del glosario; y decir qué tan bien funcionan los modelos o cuántos recursos usa la herramienta. Puedes pedir gráficas: la interfaz dibuja la de la última herramienta. Puedes manejar varios perfiles con nombre en la \
+del glosario; decir qué tan bien funcionan los modelos o cuántos recursos usa la herramienta; explicar cómo funciona cada \
+modelo (S1 línea, S2 monto, S3 tasa de impago, S4 estrategia) y revisar para un perfil sus reglas de consistencia. Puedes pedir gráficas: la interfaz dibuja la de la última herramienta. Puedes manejar varios perfiles con nombre en la \
 misma conversación: crearlos o cambiarlos con fijar_perfil («A: Costco por Aeropuerto», «B igual que A pero mayores \
 de 30»), verlos con listar_perfiles y compararlos con comparar_perfiles. Los nombres de perfil se buscan sin distinguir mayúsculas ni la \
 palabra «perfil» («C» y «Perfil C» son el mismo); nunca digas que un perfil no existe sin haber llamado una herramienta. Si una pregunta pide varias cosas («crea A, crea B igual que A y compáralos», \
@@ -302,7 +303,13 @@ def _profile_tools(evidence_fn: Callable[..., Dict[str, Any]],
     def comparar_perfiles(state: Dict[str, Any], tool_call_id: str, config: RunnableConfig,
                           nombres: Optional[List[str]] = None) -> ToolMessage:
         perfiles, _, lote_id = _session(state, config)
-        names = [n for n in (nombres or []) if _clean({"n": n})] or list(perfiles.keys())
+        names = [n for n in (nombres or []) if _clean({"n": n})]
+        if not names and lote_id:
+            # El modelo a veces llama sin nombres: se toman los id_perfil del lote que nombra la pregunta («P003»).
+            import re
+            last = next((m.content for m in reversed(state.get("messages", [])) if isinstance(m, HumanMessage)), "")
+            names = list(dict.fromkeys(re.findall(r"\bP\d{2,4}\b", last.upper())))
+        names = names or list(perfiles.keys())
         paquete, errors = profile_set.compare(names, perfiles, lote_id, evidence_fn)
         if errors and _asks_for_all(state) and 2 <= len(perfiles) <= profile_set.MAX_COMPARAR \
                 and not any(profile_set.find(n, perfiles, lote_id)[1] for n in names):
@@ -343,10 +350,70 @@ def _profile_tools(evidence_fn: Callable[..., Dict[str, Any]],
     ]
 
 
+def _model_tools() -> List[StructuredTool]:
+    """Herramientas sobre los modelos: cómo funciona cada uno y qué reglas de consistencia pasó un perfil."""
+    from src.utils import load_config
+
+    def record(name: str, paquete: Dict[str, Any], params: Dict[str, Any], tool_call_id: str) -> ToolMessage:
+        rec = {"herramienta": name, "consulta_id": None, "funcion": paquete["funcion"], "parametros": params,
+               "paquete": paquete if paquete["estado"] == "ok" else {**paquete}}
+        return _tool_message(_for_model(paquete), rec, tool_call_id, name)
+
+    def como_funciona_modelo(state: Dict[str, Any], tool_call_id: str, config: RunnableConfig,
+                             modelo: Optional[str] = None) -> ToolMessage:
+        paquete = model_tools.explain_model(modelo, load_config())
+        return record("como_funciona_modelo", paquete, {"modelo": paquete["parametros"]["modelo"]}, tool_call_id)
+
+    def reglas_de_perfil(state: Dict[str, Any], tool_call_id: str, config: RunnableConfig, perfil: Optional[str] = None,
+                         cuentas_planeadas: Optional[Union[int, str]] = None, **fields: Any) -> ToolMessage:
+        perfiles, activo, lote_id = _session(state, config)
+        args = _clean({"perfil": perfil, "cuentas_planeadas": cuentas_planeadas, **fields})
+        nombre = args.pop("perfil", None)
+        base = perfiles.get(activo) if activo else None
+        if nombre:
+            _, base = profile_set.find(nombre, perfiles, lote_id)
+            if base is None:
+                paquete = model_tools._package("assistant.profile_rules", "sin_evidencia", {"perfil": nombre},
+                                               f"No hay un perfil llamado «{nombre}» en esta conversación. "
+                                               f"{profile_set.available(perfiles)}")
+                return record("reglas_de_perfil", paquete, {"perfil": nombre}, tool_call_id)
+        cuentas = args.pop("cuentas_planeadas", None)
+        params, errors = resolve_parameters("C1", "", {**args, "consulta_id": "C1"}, base, lote_id)
+        if errors:
+            paquete = model_tools._package("assistant.profile_rules", "sin_evidencia", params, " ".join(errors))
+        else:
+            try:
+                cuentas = int(str(cuentas).replace(",", "")) if cuentas not in (None, "") else None
+            except ValueError:
+                cuentas = None
+            paquete = model_tools.profile_rules(params["perfil"], load_config(), cuentas=cuentas)
+        return record("reglas_de_perfil", paquete, paquete["parametros"], tool_call_id)
+
+    perfil_props = {"perfil": _NOMBRE_PERFIL, **_PERFIL_PROPS,
+                    "cuentas_planeadas": {"type": "integer", "description": "Cuentas planeadas (opcional; activa S2)."}}
+    return [
+        StructuredTool.from_function(
+            func=como_funciona_modelo, name="como_funciona_modelo",
+            description="Explica cómo funciona un modelo de la herramienta: qué estima, con qué datos y variables, "
+                        "cómo se validó, sus métricas de prueba y sus límites. modelo: S1 (línea promedio), S2 (monto "
+                        "total), S3 (tasa de impago), S4 (estrategia sugerida) o «reglas» (reglas de consistencia).",
+            args_schema=_args_model("como_funciona_modelo", {"properties": {"modelo": {
+                "type": "string", "description": "S1, S2, S3, S4 o reglas."}}})),
+        StructuredTool.from_function(
+            func=reglas_de_perfil, name="reglas_de_perfil",
+            description="Revisa y explica, para UN perfil, cómo se validaron las reglas de consistencia de cada modelo "
+                        "(dominio de S1 y S3, estrategia evaluable, tasa entre 0 y 1, nivel según umbrales, alerta, "
+                        "confianza por cuentas similares, S2 = cuentas × línea, estado, versiones y si S4 puede "
+                        "comparar). Úsala para «¿cómo se validaron las reglas de consistencia para este perfil?». Sin "
+                        "argumentos usa el perfil activo.",
+            args_schema=_args_model("reglas_de_perfil", {"properties": perfil_props})),
+    ]
+
+
 def make_tools(evidence_fn: Callable[..., Dict[str, Any]] = get_evidence,
                domain_fn: Optional[Callable[[], List[Dict[str, Any]]]] = None) -> List[StructuredTool]:
     return ([_make_tool(name, desc, params, evidence_fn) for name, (_, desc, params) in HERRAMIENTAS.items()]
-            + _profile_tools(evidence_fn, domain_fn))
+            + _profile_tools(evidence_fn, domain_fn) + _model_tools())
 
 
 def _run(call: Dict[str, Any], perfil, lote_id, evidence_fn) -> Dict[str, Any]:
@@ -729,6 +796,8 @@ def _subject(call: Dict[str, Any]) -> List[str]:
     """Palabras que deben aparecer en el texto para dar por cubierta la parte de una herramienta."""
     p = call.get("parametros") or {}
     cid = call.get("consulta_id")
+    if call.get("funcion") == "assistant.explain_model":
+        return [str(p.get("modelo"))] if p.get("modelo") else []
     if call.get("funcion") == "assistant.compare_profiles":
         return [str(n) for n in p.get("nombres", [])]
     if cid == "C7":
@@ -808,7 +877,7 @@ def _finish(graph, config) -> Dict[str, Any]:
     out["_paquete"] = (ok[-1]["paquete"] if ok else None)
     if main:
         paquete = main["paquete"] or {}
-        out.update(consulta_id=main["consulta_id"], funcion=funcion(main) if main["consulta_id"] else None,
+        out.update(consulta_id=main["consulta_id"], funcion=funcion(main),
                    parametros=main["parametros"], versiones=paquete.get("versiones", {}),
                    estado_evidencia=paquete.get("estado"), simulado=bool(paquete.get("simulado")))
 

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Herramientas del asistente para presentación (src/assistant/agent.py). Paleta de marca. -->
+  <defs>
+    <style>
+      text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #0F2733; }
+      .t1 { font-size: 54px; font-weight: 700; fill: #003449; letter-spacing: -1px; }
+      .t2 { font-size: 26px; fill: #4F6875; }
+      .g  { font-size: 27px; font-weight: 700; fill: #003449; }
+      .n  { font-size: 26px; font-weight: 700; fill: #003449; }
+      .it { font-size: 23px; font-weight: 700; }
+      .d  { font-size: 20px; fill: #4F6875; }
+      .f  { font-size: 28px; font-weight: 700; fill: #FFFFFF; }
+      .fs { font-size: 21px; fill: #B9E6EE; }
+    </style>
+    <filter id="sombra" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#003449" flood-opacity="0.10"/>
+    </filter>
+    <marker id="flecha" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#85D4E1"/>
+    </marker>
+  </defs>
+
+  <rect width="1920" height="1080" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1920" height="14" fill="#003449"/>
+  <rect x="0" y="14" width="1920" height="6" fill="#85D4E1"/>
+
+  <text x="100" y="128" class="t1">13 herramientas del asistente</text>
+  <text x="100" y="176" class="t2">El asistente conversa y, para cada cifra o definición, usa una de estas herramientas.</text>
+
+  <!-- Tarjeta 1: perfil -->
+  <g transform="translate(100,222)">
+    <rect width="400" height="580" rx="22" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2" filter="url(#sombra)"/>
+    <rect width="400" height="10" rx="5" fill="#85D4E1"/>
+    <circle cx="52" cy="74" r="28" fill="#DCEFF3"/>
+    <circle cx="52" cy="64" r="9" fill="#003449"/><path d="M36,90 C36,78 44,74 52,74 C60,74 68,78 68,90 Z" fill="#003449"/>
+    <text x="96" y="70" class="g">Un perfil</text>
+    <rect x="330" y="50" width="50" height="34" rx="17" fill="#DCEFF3"/><text x="355" y="75" class="n" text-anchor="middle">3</text>
+    <text x="32" y="170" class="it">Riesgo y sus factores</text>
+    <text x="32" y="200" class="d">Tasa de atraso, nivel y qué</text>
+    <text x="32" y="226" class="d">características la suben o bajan</text>
+    <text x="32" y="300" class="it">Estrategia sugerida</text>
+    <text x="32" y="330" class="d">Qué estrategia de adquisición</text>
+    <text x="32" y="356" class="d">tiene menos atrasos</text>
+    <text x="32" y="430" class="it">Reglas de consistencia</text>
+    <text x="32" y="460" class="d">Cómo se validó el perfil en</text>
+    <text x="32" y="486" class="d">cada modelo</text>
+  </g>
+
+  <!-- Tarjeta 2: cartera -->
+  <g transform="translate(540,222)">
+    <rect width="400" height="580" rx="22" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2" filter="url(#sombra)"/>
+    <rect width="400" height="10" rx="5" fill="#85D4E1"/>
+    <circle cx="52" cy="74" r="28" fill="#DCEFF3"/>
+    <rect x="38" y="76" width="7" height="14" rx="2" fill="#003449"/><rect x="49" y="66" width="7" height="24" rx="2" fill="#003449"/><rect x="60" y="58" width="7" height="32" rx="2" fill="#1C97AD"/>
+    <text x="96" y="70" class="g">La cartera</text>
+    <rect x="330" y="50" width="50" height="34" rx="17" fill="#DCEFF3"/><text x="355" y="75" class="n" text-anchor="middle">4</text>
+    <text x="32" y="170" class="it">Efecto de una variable</text>
+    <text x="32" y="200" class="d">Canal, edad o score contra el impago</text>
+    <text x="32" y="280" class="it">Comparar grupos</text>
+    <text x="32" y="310" class="d">Dos productos, canales o</text>
+    <text x="32" y="336" class="d">estrategias, lado a lado</text>
+    <text x="32" y="416" class="it">Evolución de una vintage</text>
+    <text x="32" y="446" class="d">Curva de atrasos mes a mes</text>
+    <text x="32" y="526" class="it">Resumen del lote</text>
+    <text x="32" y="556" class="d">Riesgo y montos del archivo</text>
+  </g>
+
+  <!-- Tarjeta 3: varios perfiles -->
+  <g transform="translate(980,222)">
+    <rect width="400" height="580" rx="22" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2" filter="url(#sombra)"/>
+    <rect width="400" height="10" rx="5" fill="#85D4E1"/>
+    <circle cx="52" cy="74" r="28" fill="#DCEFF3"/>
+    <text x="40" y="84" style="font-size:22px;font-weight:700;fill:#003449">A</text><text x="54" y="84" style="font-size:22px;font-weight:700;fill:#1C97AD">B</text>
+    <text x="96" y="70" class="g">Varios perfiles</text>
+    <rect x="330" y="50" width="50" height="34" rx="17" fill="#DCEFF3"/><text x="355" y="75" class="n" text-anchor="middle">3</text>
+    <text x="32" y="170" class="it">Guardar con nombre</text>
+    <text x="32" y="200" class="d">«A», «B igual que A pero</text>
+    <text x="32" y="226" class="d">mayores de 30», o del lote</text>
+    <text x="32" y="300" class="it">Ver los perfiles</text>
+    <text x="32" y="330" class="d">Cuáles hay y cuál está activo</text>
+    <text x="32" y="410" class="it">Comparar de 2 a 5</text>
+    <text x="32" y="440" class="d">Diferencias ya calculadas,</text>
+    <text x="32" y="466" class="d">con gráfica</text>
+  </g>
+
+  <!-- Tarjeta 4: entender la herramienta -->
+  <g transform="translate(1420,222)">
+    <rect width="400" height="580" rx="22" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2" filter="url(#sombra)"/>
+    <rect width="400" height="10" rx="5" fill="#85D4E1"/>
+    <circle cx="52" cy="74" r="28" fill="#DCEFF3"/>
+    <path d="M38,60 H60 L68,68 V92 H38 Z" fill="#FFFFFF" stroke="#003449" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M45,74 H61 M45,82 H57" stroke="#003449" stroke-width="3" stroke-linecap="round"/>
+    <text x="96" y="70" class="g">La herramienta</text>
+    <rect x="330" y="50" width="50" height="34" rx="17" fill="#DCEFF3"/><text x="355" y="75" class="n" text-anchor="middle">3</text>
+    <text x="32" y="170" class="it">Glosario</text>
+    <text x="32" y="200" class="d">Over30, MOB, GCL… o la</text>
+    <text x="32" y="226" class="d">lista completa</text>
+    <text x="32" y="300" class="it">Cómo funciona cada modelo</text>
+    <text x="32" y="330" class="d">S1 línea, S2 monto, S3 riesgo,</text>
+    <text x="32" y="356" class="d">S4 estrategia y las reglas</text>
+    <text x="32" y="430" class="it">Desempeño</text>
+    <text x="32" y="460" class="d">Qué tan bien estiman los modelos</text>
+    <text x="32" y="486" class="d">y cuántos recursos usa</text>
+  </g>
+
+  <!-- Flujo -->
+  <rect x="100" y="846" width="1720" height="150" rx="22" fill="#003449"/>
+  <rect x="100" y="986" width="1720" height="10" rx="5" fill="#85D4E1"/>
+  <text x="150" y="912" class="f">1 · El asistente elige</text>
+  <text x="150" y="948" class="fs">la herramienta según la pregunta</text>
+  <line x1="590" y1="918" x2="690" y2="918" stroke="#85D4E1" stroke-width="5" marker-end="url(#flecha)"/>
+  <text x="720" y="912" class="f">2 · La herramienta calcula</text>
+  <text x="720" y="948" class="fs">con los modelos publicados</text>
+  <line x1="1170" y1="918" x2="1270" y2="918" stroke="#85D4E1" stroke-width="5" marker-end="url(#flecha)"/>
+  <text x="1300" y="912" class="f">3 · Una barrera revisa cada cifra</text>
+  <text x="1300" y="948" class="fs">si no hay evidencia, lo dice</text>
+</svg>
