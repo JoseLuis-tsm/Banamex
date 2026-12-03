@@ -28,7 +28,7 @@
 
   <!-- Título -->
   <text x="100" y="128" class="t1">Cómo crece la herramienta</text>
-  <text x="100" y="176" class="t2">Mismo código, mismas reglas de certeza. Cada pieza se multiplica por separado.</text>
+  <text x="100" y="176" class="t2">Si llega más gente, se agregan copias de la pieza que lo necesite. Si una falla, las demás siguen.</text>
 
   <!-- Personas -->
   <g transform="translate(100,400)">
@@ -47,17 +47,17 @@
   </g>
   <rect x="368" y="348" width="300" height="10" rx="5" fill="#85D4E1"/>
   <text x="400" y="412" class="h">Interfaz</text>
-  <text x="400" y="448" class="s">Streamlit</text>
-  <text x="400" y="510" class="s">Varias copias, cada</text>
-  <text x="400" y="538" class="s">usuario en la suya</text>
+  <text x="400" y="448" class="s">Se abre en el navegador</text>
+  <text x="400" y="510" class="s">Unas cuantas copias</text>
+  <text x="400" y="538" class="s">atienden a todos</text>
 
   <!-- Flecha personas -> interfaz -->
   <line x1="268" y1="480" x2="352" y2="480" stroke="#1C97AD" stroke-width="5" marker-end="url(#flecha)"/>
 
   <!-- Red interna -->
   <rect x="770" y="250" width="1050" height="600" rx="28" fill="#EEF4F6" stroke="#1C97AD" stroke-width="3" stroke-dasharray="14 12"/>
-  <rect x="800" y="230" width="470" height="44" rx="22" fill="#1C97AD"/>
-  <text x="1035" y="259" class="tag w" text-anchor="middle">RED INTERNA · SIN PUERTOS PÚBLICOS</text>
+  <rect x="800" y="230" width="560" height="44" rx="22" fill="#1C97AD"/>
+  <text x="1080" y="259" class="tag w" text-anchor="middle">DENTRO DEL BANCO · NO SE VE DESDE INTERNET</text>
 
   <!-- Flecha interfaz -> balanceador -> API -->
   <line x1="690" y1="480" x2="822" y2="480" stroke="#1C97AD" stroke-width="5" marker-end="url(#flecha)"/>
@@ -65,7 +65,8 @@
   <path d="M854,480 L882,464 M854,480 L882,480 M854,480 L882,496" stroke="#003449" stroke-width="3" stroke-linecap="round"/>
   <circle cx="852" cy="480" r="6" fill="#003449"/>
   <circle cx="884" cy="464" r="5" fill="#1C97AD"/><circle cx="884" cy="480" r="5" fill="#1C97AD"/><circle cx="884" cy="496" r="5" fill="#1C97AD"/>
-  <text x="868" y="550" class="phs" text-anchor="middle">balanceador</text>
+  <text x="868" y="550" class="phs" text-anchor="middle">reparte</text>
+  <text x="868" y="572" class="phs" text-anchor="middle">el trabajo</text>
   <line x1="902" y1="480" x2="954" y2="480" stroke="#1C97AD" stroke-width="5" marker-end="url(#flecha)"/>
 
   <!-- API + agente: copias apiladas (la pieza principal, en petróleo) -->
@@ -79,7 +80,7 @@
   <text x="1004" y="434" class="s wa">FastAPI · LangGraph</text>
   <text x="1004" y="486" class="s wa">8 consultas verificadas</text>
   <text x="1004" y="516" class="s wa">y barrera de cifras</text>
-  <text x="1004" y="568" class="s w">Varias copias iguales</text>
+  <text x="1004" y="568" class="s w">Se agregan copias si crece</text>
 
   <!-- Modelos de solo lectura -->
   <rect x="970" y="676" width="340" height="120" rx="16" fill="#FFFFFF" stroke="#D3E3E8" stroke-width="2"/>
@@ -133,21 +134,21 @@
   <g transform="translate(444,952)">
     <rect width="320" height="84" rx="16" fill="#DCEFF3"/>
     <text x="24" y="36" class="ph">E2 · Lotes persistentes</text>
-    <text x="24" y="64" class="phs">en la base de datos</text>
+    <text x="24" y="64" class="phs">los archivos subidos se guardan</text>
   </g>
   <g transform="translate(788,952)">
     <rect width="320" height="84" rx="16" fill="#DCEFF3"/>
     <text x="24" y="36" class="ph">E3 · Contenedores</text>
-    <text x="24" y="64" class="phs">Docker Compose</text>
+    <text x="24" y="64" class="phs">se instala igual en cualquier servidor</text>
   </g>
   <g transform="translate(1132,952)">
     <rect width="320" height="84" rx="16" fill="#DCEFF3"/>
     <text x="24" y="36" class="ph">E4 · Varias copias</text>
-    <text x="24" y="64" class="phs">balanceador y GPU</text>
+    <text x="24" y="64" class="phs">más copias y GPU según el uso</text>
   </g>
   <g transform="translate(1476,952)">
     <rect width="320" height="84" rx="16" fill="#FFFFFF" stroke="#1C97AD" stroke-width="2" stroke-dasharray="8 6"/>
     <text x="24" y="36" class="ph">E5 · Modelo administrado</text>
-    <text x="24" y="64" class="phs">opcional: Bedrock</text>
+    <text x="24" y="64" class="phs">opcional: IA en la nube</text>
   </g>
 </svg>
