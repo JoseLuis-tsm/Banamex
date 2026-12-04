@@ -68,8 +68,8 @@ def real_config(tmp_path_factory):
         config["paths"][key] = str(tmp / key)
     models, processed = get_path(config, "models_dir"), get_path(config, "processed_dir")
     reports = get_path(config, "reports_dir") / "03_estrategia_y_explicabilidad"
-    processed.mkdir(parents=True)
-    reports.mkdir(parents=True)
+    processed.mkdir(parents=True, exist_ok=True)
+    reports.mkdir(parents=True, exist_ok=True)
 
     df = _cohorts()
     feats = build_features(df)

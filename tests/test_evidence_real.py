@@ -409,7 +409,7 @@ def real_config(tmp_path):
 def write_inputs(config):
     """Escribe a mano el histórico estándar (insumo de C3 y C5)."""
     processed = get_path(config, "processed_dir")
-    processed.mkdir(parents=True)
+    processed.mkdir(parents=True, exist_ok=True)
     pd.concat([HISTORY, EVOLUTION]).to_csv(processed / inputs.HISTORY_FILE, index=False, encoding="utf-8")
 
 
