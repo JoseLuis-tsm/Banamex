@@ -161,7 +161,7 @@ def test_perfiles_coinciden_con_catalog_validate_profile():
     casos = [PERFIL_A, PERFIL_B, {**PERFIL_A, "producto": "X"}, {**PERFIL_B, "rango_score": "190+"},
              {**PERFIL_A, "segmento_estrategia": "Affluent"}, {**PERFIL_B, "canal": "Costco"}]
     for caso in casos:
-        clean, findings, _ = _profiles([caso])
+        clean, _, _ = _profiles([caso])
         assert (clean is None) == bool(profiles.validate_profile(caso)), caso
 
 
@@ -217,7 +217,7 @@ def test_historico_valido_minimo():
 def test_historico_con_alias_dummi_se_renombra_a_reales():
     alias = {real: a for a, real in v._alias_map().items()}
     rows = [{alias.get(k, k): val for k, val in r.items()} for r in _history_rows()]
-    clean, findings, _ = _history(rows)
+    clean, _, _ = _history(rows)
     assert clean is not None and list(clean.columns) == cat.ALL_COLUMNS
     assert v.detect_column_naming(list(rows[0])) == "alias dummiN"
 

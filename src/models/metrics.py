@@ -1,4 +1,4 @@
-"""Métricas ponderadas de S1 (regresión de la línea) y S3 (tasa de Over30), CLAUDE.md §7.
+"""Métricas ponderadas de S1 (regresión de la línea) y S3 (tasa de Over30), docs/especificacion.md §5.
 
 S1: cada cohorte pesa ACCOUNTS. S3: cada cohorte aporta tantos eventos como cuentas en
 Over30 (OVER30ACCTS) y tantos no eventos como cuentas expuestas restantes
@@ -114,7 +114,7 @@ RISK_PERCENTILES = [0.50, 0.80, 0.95]
 
 
 def risk_thresholds(rate: np.ndarray, weights: np.ndarray) -> Dict[str, float]:
-    """Umbrales de riesgo: percentiles 50, 80 y 95 ponderados de la tasa (CLAUDE.md §7)."""
+    """Umbrales de riesgo: percentiles 50, 80 y 95 ponderados de la tasa (docs/especificacion.md §5)."""
     p50, p80, p95 = weighted_quantiles(rate, weights, RISK_PERCENTILES)
     return {"p50": float(p50), "p80": float(p80), "p95": float(p95)}
 

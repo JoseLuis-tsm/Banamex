@@ -6,11 +6,11 @@ Entrada común:
     STRATEGY, STRATEGY_SEGMENT, PRODUCT, CHANNEL, AGE_TAG, SCORE_TAG, MOB, ENRACCTS,
     OVER30ACCTS, …).
 
-Tasa de Over30 a H meses (S3, CLAUDE.md §6):
+Tasa de Over30 a H meses (S3, docs/especificacion.md §4):
     tasa = Σ OVER30ACCTS / Σ ENRACCTS sobre las filas con MOB = H. Como OVER30ACCTS es
     acumulado, es la tasa acumulada de Over30 hasta el MOB H.
 
-Pregunta abierta (CLAUDE.md §6 y §12, punto 4):
+Pregunta abierta (docs/especificacion.md §4 y §6, punto 4):
     El numerador es acumulado y el denominador (ENRACCTS, cuentas con saldo) es el vigente
     en ese MOB, así que puede haber cohortes con OVER30ACCTS > ENRACCTS. Si la Fase 1 muestra
     que es frecuente y se decide usar ACCOUNTS como denominador, basta cambiar

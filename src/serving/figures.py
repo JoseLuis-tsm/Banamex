@@ -1,4 +1,4 @@
-"""Gráficas y exportaciones de las Fases 4B y 4C, armadas con las funciones de Luis para la API.
+"""Gráficas y exportaciones de las Fases 4B y 4C, armadas con las funciones de src/viz/ para la API.
 
 Qué hace:
     Toma lotes evaluados por src/serving/engine.py (formato de apply_rules, nombres reales) y las
@@ -140,7 +140,7 @@ class Figures:
         else:
             out["salud_motivo"] = ("Falta reports/04c_monitoreo_y_planeacion/salud_modelo.csv. Lo genera "
                                    "scripts/04c_monitoreo_y_planeacion/01_monitoreo_modelo.py, que necesita el "
-                                   "modelo_evaluacion.json de S3 (pídelo a Luis; no se reentrena).")
+                                   "modelo_evaluacion.json de S3 (se crea con la Fase 2).")
         early = _csv(folder / "lectura_temprana.csv")
         out["lectura_temprana"] = [to_json(early_chart(early))] if early is not None else []
         ranges = _csv(folder / "rangos_lote.csv")

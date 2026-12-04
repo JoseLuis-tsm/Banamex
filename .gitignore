@@ -1,18 +1,11 @@
-# Datos: nunca van a git (se conserva solo la carpeta)
-data/raw/*
-!data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
+# Datos: nunca van a git
+data/raw/
+data/processed/
 data/chroma/
 data/historial/
 
-# Salidas generadas y pruebas personales (se conserva solo la carpeta)
-reports/*
-!reports/.gitkeep
-scratch/*
-!scratch/.gitkeep
-
-# Registro de uso de la API (sin contenido de los lotes, pero es de cada máquina)
+# Salidas que generan los scripts y la API
+reports/
 logs/
 
 # Modelos: solo se versionan metadata.json y actual.json
@@ -20,11 +13,15 @@ models/**
 !models/**/
 !models/**/metadata.json
 !models/**/actual.json
-!models/.gitkeep
 models/**/modelo.*
 
-# Configuración personal de Claude Code (la compartida es .claude/settings.json)
-.claude/settings.local.json
+# Archivos de trabajo del equipo que desarrolló el proyecto
+CLAUDE.md
+PLAN.md
+docs/contribuir.md
+scripts/_plantilla.py
+.claude/
+scratch/
 
 # Entorno y cachés de Python
 .venv/

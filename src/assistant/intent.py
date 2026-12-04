@@ -16,7 +16,6 @@ Devuelve un Intent: consulta_id (o None si no está soportada), parámetros list
 get_evidence() y errores de parámetros (si hay errores, el chat se abstiene).
 """
 
-import json
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
@@ -421,9 +420,3 @@ def classify(question: str, llm: Optional[LLM] = None, session_profile: Optional
                       respuesta_modelo=llm_data)
     params, errors = resolve_parameters(cid, question, llm_data, session_profile, session_batch)
     return Intent(cid, params, errors, origin, respuesta_modelo=llm_data)
-
-
-def intent_as_json(intent: Intent) -> str:
-    """Representación JSON compacta del Intent (para reportes)."""
-    return json.dumps({"consulta_id": intent.consulta_id, "parametros": intent.parametros,
-                       "errores": intent.errores, "origen": intent.origen}, ensure_ascii=False)

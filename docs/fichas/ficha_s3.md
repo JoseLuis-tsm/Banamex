@@ -79,7 +79,7 @@ Resultado: **aprobado**.
 
 - DARIA 1.6 solo aparece en validación y prueba: sus métricas miden extrapolación. DARIA 2.0 no es evaluable en riesgo (solo MOB 0 y 1).
 - La mejora sobre el GLM es pequeña; el poder discriminante (AUC) es moderado en todos los modelos de la base sintética.
-- **Criterio de la propuesta:** pedía superar a la línea base en AUC, KS y Gini; el criterio aplicado es el de arriba (CLAUDE.md §7; desviación aceptada por Luis). En prueba, contra Base simple (score × producto): AUC 0.6462 vs. 0.6083 (supera), KS 0.2117 vs. 0.1761 (supera), Gini 0.2925 vs. 0.2166 (supera); contra GLM binomial: AUC 0.6462 vs. 0.6454 (supera), KS 0.2117 vs. 0.2146 (**no supera**), Gini 0.2925 vs. 0.2908 (supera).
+- **Criterio de la propuesta:** pedía superar a la línea base en AUC, KS y Gini; el criterio aplicado es el de arriba (docs/especificacion.md §5; desviación aceptada). En prueba, contra Base simple (score × producto): AUC 0.6462 vs. 0.6083 (supera), KS 0.2117 vs. 0.1761 (supera), Gini 0.2925 vs. 0.2166 (supera); contra GLM binomial: AUC 0.6462 vs. 0.6454 (supera), KS 0.2117 vs. 0.2146 (**no supera**), Gini 0.2925 vs. 0.2908 (supera).
 - **Rango de edad:** es una variable demográfica y entra al modelo (ordinal, 1 a 3). Su desempeño por grupo está en la tabla de arriba. Antes de cualquier uso real hay que confirmar con la normativa aplicable que se puede usar.
 - **Pérdida bruta y neta (GCL, NCL):** la propuesta las deja para una segunda etapa. Esta versión no las predice.
 - Los umbrales de riesgo se calculan aquí para el criterio de publicación; la Fase 3 los usa en las reglas de consistencia.

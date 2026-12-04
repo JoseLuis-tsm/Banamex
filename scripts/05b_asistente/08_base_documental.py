@@ -2,13 +2,13 @@
 
 Objetivo:
     Revisar que los documentos de data/knowledge/*.md estén listos para el índice: que
-    cada término del glosario de CLAUDE.md (§13) y cada tema de la Fase 5A tenga su
+    cada término del glosario de docs/especificacion.md (§7) y cada tema de la evidencia tenga su
     documento, y que ningún fragmento esté vacío, sea demasiado largo, repita id o nombre
     de búsqueda, ni afirme causalidad.
 
 Entradas:
     - data/knowledge/*.md (ruta "knowledge_dir" de configs/config.json).
-    - CLAUDE.md, sección "## 13. Glosario mínimo" (términos obligatorios).
+    - docs/especificacion.md, sección "## 7. Glosario" (términos obligatorios).
     - src/rag/chunking.py: load_fragments, validate_fragments, term_aliases, parse_glossary_terms.
 
 Salidas:
@@ -45,7 +45,7 @@ from src.rag.chunking import (  # noqa: E402
 )
 from src.utils import PROJECT_ROOT, get_path, load_config, set_seed  # noqa: E402
 
-# Temas que pide la Fase 5A (PLAN.md) además del glosario de CLAUDE.md. Cada uno debe ser
+# Temas que debe cubrir la base documental además del glosario de docs/especificacion.md. Cada uno debe ser
 # el nombre de búsqueda de algún fragmento.
 REQUIRED_TOPICS = [
     "Over30", "MOB", "vintage", "booking", "cohorte", "perfil", "GCL", "NCL", "recuperación",
@@ -62,7 +62,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "01 — Valida y divide en fragmentos data/knowledge/*.md; comprueba que cada término "
-            "del glosario de CLAUDE.md tenga documento y que no haya lenguaje causal. "
+            "del glosario de docs/especificacion.md tenga documento y que no haya lenguaje causal. "
             "Escribe reports/05b_asistente/rag/fragmentos.csv."
         )
     )
@@ -94,12 +94,12 @@ def compute(config: dict) -> dict:
     if not documents:
         errors.append(f"No hay documentos .md en {knowledge_dir}.")
 
-    # Qué hace: lee los términos del glosario mínimo directamente de CLAUDE.md, así la regla
+    # Qué hace: lee los términos del glosario directamente de docs/especificacion.md, así la regla
     # sigue al glosario si se agrega un término. Por qué: es la condición de "listo" de la fase.
-    claude_md = (PROJECT_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude_md = (PROJECT_ROOT / "docs" / "especificacion.md").read_text(encoding="utf-8")
     glossary = parse_glossary_terms(claude_md)
     if not glossary:
-        errors.append("No se encontraron términos en la sección 13 (glosario) de CLAUDE.md.")
+        errors.append("No se encontraron términos en la sección Glosario de docs/especificacion.md.")
 
     return {
         "documentos": documents,
@@ -149,7 +149,7 @@ def main() -> int:
     print("Resumen de la base documental:")
     print(f"  Documentos: {len(results['documentos'])}   Fragmentos: {len(results['fragmentos'])}")
     print(f"  Hash de la base documental: {results['hash']}")
-    print(f"  Términos del glosario de CLAUDE.md: {len(results['glosario'])} "
+    print(f"  Términos del glosario de docs/especificacion.md: {len(results['glosario'])} "
           f"({len(results['glosario']) - len(results['faltan_glosario'])} con documento)")
     print(f"  Temas de la Fase 5A: {len(REQUIRED_TOPICS)} "
           f"({len(REQUIRED_TOPICS) - len(results['faltan_temas'])} con documento)")

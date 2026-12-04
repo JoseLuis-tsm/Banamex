@@ -246,7 +246,7 @@ def profile_result(row: Dict[str, Any], show_factors: bool = True, key: str = ""
     if not show_factors:
         return
     # Ficha de la 4B (src/viz/profile.py). En modo simulado, las gráficas propias de la app.
-    if luis_profile_sheet(row, key):
+    if profile_sheet(row, key):
         return
     thr = thresholds()
     if thr:
@@ -299,7 +299,7 @@ def strategy_result(result: Dict[str, Any], key: str = "") -> None:
             "los dos métodos apuntan al mismo lado.")
 
 
-# ===== Figuras de la 4B/4C (armadas en la API con src/viz de Luis) =====
+# ===== Figuras de la 4B/4C (armadas en la API con src/viz) =====
 def plotly_figures(figs: List[Dict[str, Any]], key: str) -> None:
     """Dibuja figuras de Plotly recibidas como JSON desde la API."""
     import json
@@ -310,7 +310,7 @@ def plotly_figures(figs: List[Dict[str, Any]], key: str) -> None:
                         key=f"{key}_{i}")
 
 
-def luis_profile_sheet(row: Dict[str, Any], key: str) -> bool:
+def profile_sheet(row: Dict[str, Any], key: str) -> bool:
     """Ficha del perfil de la Fase 4B (semáforo, línea comparada, factores y tabla). False si no hay modo real."""
     perfil = {k: row[k] for k in profiles.PERFIL_CLAVES}
     if _is_set(row.get("vintage")):

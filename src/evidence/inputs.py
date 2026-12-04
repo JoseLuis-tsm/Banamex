@@ -15,13 +15,11 @@ Formato esperado de los archivos de las Fases 2 y 3:
 
 import functools
 import hashlib
-import json
 from pathlib import Path
-from typing import Any, Dict, Iterable, Optional
+from typing import Any, Dict, Iterable
 
 import pandas as pd
 
-from src.data import profiles
 from src.utils import PROJECT_ROOT, get_path
 
 # ===== Archivos de insumo (en data/processed/ salvo los modelos) =====
@@ -32,7 +30,7 @@ GENERATED_BY = {
     HISTORY_FILE: "lo genera la Fase 1 (scripts/01_datos/01_carga_y_diccionario.py)",
 }
 
-# Columnas mínimas del histórico estándar (nombres reales, CLAUDE.md §5).
+# Columnas mínimas del histórico estándar (nombres reales, docs/especificacion.md §3).
 HISTORY_COLUMNS = ["VINTAGE", "STRATEGY", "STRATEGY_SEGMENT", "PRODUCT", "CHANNEL", "AGE_TAG", "SCORE_TAG",
                    "MOB", "ENRACCTS", "OVER30ACCTS"]
 
@@ -77,7 +75,7 @@ def file_sha256(path: Path) -> str:
 
 
 def data_sha256(config: Dict[str, Any]) -> str:
-    """Versión de los datos del histórico: SHA-256 del CSV crudo (CLAUDE.md §7).
+    """Versión de los datos del histórico: SHA-256 del CSV crudo (docs/especificacion.md §5).
 
     Si el CSV crudo (data/raw/base_cards_sintetica.csv) no está pero sí la base estándar,
     devuelve el SHA-256 de base_estandar.csv (en ese caso no coincide con el datos_sha256
@@ -104,7 +102,7 @@ def load_history(config: Dict[str, Any]) -> pd.DataFrame:
     """Lee el DataFrame estándar del histórico (data/processed/base_estandar.csv).
 
     Formato: una fila por cohorte (VINTAGE, STRATEGY, STRATEGY_SEGMENT, PRODUCT, CHANNEL,
-    AGE_TAG, SCORE_TAG) y MOB, con los nombres reales de columna (CLAUDE.md §5).
+    AGE_TAG, SCORE_TAG) y MOB, con los nombres reales de columna (docs/especificacion.md §3).
 
     Devuelve:
         Copia del DataFrame (la lectura se guarda en caché mientras el archivo no cambie).

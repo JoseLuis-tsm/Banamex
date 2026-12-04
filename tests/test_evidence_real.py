@@ -409,7 +409,7 @@ def real_config(tmp_path):
 def write_inputs(config):
     """Escribe a mano el histórico estándar (insumo de C3 y C5)."""
     processed = get_path(config, "processed_dir")
-    processed.mkdir(parents=True)
+    processed.mkdir(parents=True, exist_ok=True)
     pd.concat([HISTORY, EVOLUTION]).to_csv(processed / inputs.HISTORY_FILE, index=False, encoding="utf-8")
 
 
@@ -478,7 +478,7 @@ def test_textos_copiados_coinciden_con_la_fase_3():
 def test_modo_mock_no_cambia():
     config = copy.deepcopy(load_config())
     config["evidence_mode"] = "mock"
-    for nombre, mock in MOCKS.items():
+    for mock in MOCKS.values():
         assert _get_evidence(mock["consulta_id"], mock["parametros"], config) == mock
 
 

@@ -4,7 +4,7 @@ Referencia técnica de cómo se construye cada resultado: qué script corre, qu�
 
 Todos los scripts se corren **desde la raíz del repositorio** con el entorno activado, por ejemplo `python scripts/01_datos/01_carga_y_diccionario.py`. Cada uno:
 - acepta `--help` y `--sin-graficas`;
-- da el mismo resultado si se repite en la misma máquina (semilla 42); en otra, volver a entrenar S3 puede dar un modelo distinto (ver el [README](../README.md#reproducir-los-resultados));
+- da el mismo resultado si se repite en la misma máquina (semilla 42); en otra, volver a entrenar S3 puede dar un modelo distinto (ver la [guía de instalación](guia_instalacion.md), sección 6);
 - imprime al final un resumen y los archivos que escribió;
 - sale con código distinto de 0 si algo bloqueante falla.
 
@@ -158,4 +158,4 @@ Las salidas van en `reports/04c_monitoreo_y_planeacion/`. `python scripts/run_fa
 | `scripts/05b_asistente/` | Asistente (`01` a `07`: Ollama, intención, redacción, barrera numérica, chat y evaluación) y RAG (`08` a `10`: base documental, índice y recuperación) |
 | `scripts/06_cierre/` | Pruebas de extremo a extremo (`01`) y verificación de criterios (`02`) |
 
-El detalle de cada tarea, y lo que falta (parte de la 6), está en [PLAN.md](../PLAN.md). Cómo levantar la interfaz: [guia_instalacion.md](guia_instalacion.md).
+Qué define cada salida y con qué criterio se evalúa: [especificacion.md](especificacion.md). Cómo levantar la interfaz: [guia_instalacion.md](guia_instalacion.md).

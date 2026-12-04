@@ -21,7 +21,7 @@ TEXT_DIMENSIONS: List[str] = ["STRATEGY", "STRATEGY_SEGMENT", "PRODUCT", "CHANNE
 # Volumen y exposición: sirven de pesos y denominadores, nunca de variables de entrada.
 VOLUME_COLUMNS: List[str] = ["ACCOUNTS", "CREDITLINESAMTS", "ENRACCTS", "ENRAMTS"]
 
-# Resultado: solo construyen objetivos, nunca son variables de entrada (CLAUDE.md §5).
+# Resultado: solo construyen objetivos, nunca son variables de entrada (docs/especificacion.md §3).
 RESULT_COLUMNS: List[str] = [
     "OVER30ACCTS", "OVER30AMTS", "GCLAMTS", "NCLAMTS", "RECOVERYAMTS", "REVENUE",
     "EXPENSES_ACQ", "EXPENSES_ECM_VAR", "EXPENSES_ECM_FIX", "EXPENSES_TOTAL",

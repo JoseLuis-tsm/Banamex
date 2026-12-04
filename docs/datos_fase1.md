@@ -35,7 +35,7 @@
   - `NCLAMTS = GCLAMTS − RECOVERYAMTS` se cumple en todas las filas; la diferencia máxima es del orden de 1e-10.
   - `EXPENSES_TOTAL` es exactamente la suma de sus tres componentes.
   - `EXPENSES_ACQ` vale 0 en todo MOB distinto de 0.
-- **Regla agregada: `valor_nulo` (bloqueante; confirmada por el equipo).** Ninguna columna del contrato admite vacíos y el rango del diccionario no se puede comprobar sobre un nulo. Es una alarma: detiene la carga para que alguien revise la fila; no rellena ni descarta nada. Ya está en CLAUDE.md §5.
+- **Regla agregada: `valor_nulo` (bloqueante; confirmada por el equipo).** Ninguna columna del contrato admite vacíos y el rango del diccionario no se puede comprobar sobre un nulo. Es una alarma: detiene la carga para que alguien revise la fila; no rellena ni descarta nada. Ya está en docs/especificacion.md §3.
 - **Regla extendida: valores no enteros.** Para los conteos y la línea (`VINTAGE`, `MOB`, `ACCOUNTS`, `CREDITLINESAMTS`, `ENRACCTS`, `OVER30ACCTS`), un valor no entero cuenta como "fuera de rango", porque el diccionario dice "número entero".
 - **Archivos que no se pueden usar.** También bloquean: un archivo sin filas, una columna repetida (los espacios a los lados no cuentan) y una vintage con un mes que no existe (202413 cae en el rango del diccionario, pero no es una fecha). Un texto en una columna numérica sale como «fuera de rango» y el reporte continúa.
 - **Tolerancia de las igualdades:** |a − b| ≤ 1e-6 + 1e-9·|b|.
@@ -67,7 +67,7 @@ Consecuencia: `ACCOUNTS` es el número de cuentas colocadas y no cambia con el M
 ## 7. Denominador de S3 (pregunta abierta 4)
 
 - En MOB = 6, `OVER30ACCTS > ENRACCTS` ocurre en **0 de 52,835 cohortes (0.00%)**, y tampoco en ningún otro MOB.
-- **Decisión:** se mantiene `ENRACCTS` como denominador, tal como dice CLAUDE.md §6. No hace falta la propuesta de usar `ACCOUNTS`.
+- **Decisión:** se mantiene `ENRACCTS` como denominador, tal como dice docs/especificacion.md §4. No hace falta la propuesta de usar `ACCOUNTS`.
 - **Referencia:**
   - La tasa ponderada a 6 meses es **0.0792 sobre `ENRACCTS`** y **0.0651 sobre `ACCOUNTS`**.
   - En MOB = 6, `ENRACCTS` es en promedio el 82% de `ACCOUNTS`. En MOB = 0 es solo el 32%, porque muchas cuentas todavía no tienen saldo.
@@ -109,6 +109,6 @@ Consecuencia: `ACCOUNTS` es el número de cuentas colocadas y no cambia con el M
 
 1. `valor_nulo` queda como regla bloqueante (§4).
 2. El diccionario es la fuente de verdad (exacto al 100%). Cuando la base sintética no lo refleja, manda el diccionario. `REVENUE` y `EXPENSES_TOTAL` son de las cuentas en Over30, y la discrepancia de la base sintética solo se documenta (§6).
-3. S4 compara r.Reca champ y DARIA 1.6 solo en el **soporte común**. Los perfiles sin cuentas en ambas estrategias, como Costco y Beyond, salen como "sin evidencia". Ya está en PLAN.md, Fase 3, `01_ventana_aleatoria.py`.
+3. S4 compara r.Reca champ y DARIA 1.6 solo en el **soporte común**. Los perfiles sin cuentas en ambas estrategias, como Costco y Beyond, salen como "sin evidencia". Lo aplica `scripts/03_estrategia_y_explicabilidad/01_ventana_aleatoria.py`.
 4. Escala del score, `GCLAMTS` en MOB 1 y cohortes pequeñas de S3 (§8, §9, §10): se sigue el plan tal como está, sin cambios. Si aparecen problemas en la Fase 2, se regresa a esta fase.
 5. Ningún dato se descarta de la base. `data/processed/base_estandar.csv` conserva las 1,089,833 filas, y los conjuntos de modelado son subconjuntos derivados.

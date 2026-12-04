@@ -12,7 +12,7 @@ def require_loopback(host: str) -> str:
     """Devuelve el host si es de loopback (127.0.0.0/8, ::1 o 'localhost'); si no, termina con error.
 
     Por qué: la regla del proyecto es que todo corre local y solo la interfaz queda expuesta en
-    localhost (PLAN.md 4.6). Escuchar en 0.0.0.0 o en una IP de red haría la API alcanzable desde
+    localhost (docs/revision_seguridad.md). Escuchar en 0.0.0.0 o en una IP de red haría la API alcanzable desde
     otras máquinas, y la API no tiene autenticación.
     """
     if host == "localhost":

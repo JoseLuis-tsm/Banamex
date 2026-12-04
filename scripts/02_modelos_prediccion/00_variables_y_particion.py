@@ -1,7 +1,7 @@
 """00 — Variables de entrada y partición temporal.
 
 Objetivo:
-    Construir las variables de entrada de S1 y S3 (CLAUDE.md §7), asignar cada vintage a
+    Construir las variables de entrada de S1 y S3 (docs/especificacion.md §5), asignar cada vintage a
     entrenamiento, validación o prueba y comprobar que no hay fuga de información.
 
 Entradas:
@@ -18,7 +18,7 @@ Cómo correrlo (desde la raíz del repo):
     python scripts/02_modelos_prediccion/00_variables_y_particion.py
 
 Listo cuando:
-    La prueba de fuga pasa y el número de vintages por conjunto coincide con CLAUDE.md §7
+    La prueba de fuga pasa y el número de vintages por conjunto coincide con docs/especificacion.md §5
     (20 / 3 / 4 para S3; 20 / 3 / 10 para S1). Si no, sale con código 1.
 """
 
@@ -32,14 +32,23 @@ import argparse  # noqa: E402
 
 import pandas as pd  # noqa: E402
 
+from src.data import catalog as cat  # noqa: E402
 from src.features.engineering import SPLIT_COLUMN, TEST, TRAIN, VALIDATION, feature_columns, model_frame  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
 
-# Vintages esperadas por conjunto (CLAUDE.md §7).
-EXPECTED_VINTAGES = {
-    "S1": {TRAIN: 20, VALIDATION: 3, TEST: 10},
-    "S3": {TRAIN: 20, VALIDATION: 3, TEST: 4},
-}
+# Conjunto de la partición -> su clave en config["split"] (S1 usa una prueba más larga).
+SPLIT_KEYS = {"S1": {TRAIN: "train", VALIDATION: "validation", TEST: "test_s1"},
+              "S3": {TRAIN: "train", VALIDATION: "validation", TEST: "test"}}
+
+
+def expected_vintages(split: dict, output: str) -> dict:
+    """Vintages esperadas por conjunto: los meses entre start y end de config["split"], inclusive.
+
+    Fórmula: n = índice(end) − índice(start) + 1, con índice(AAAAMM) = año·12 + mes
+    (cat.vintage_to_index). Si los datos no traen todos esos meses, el script lo marca.
+    """
+    return {name: cat.vintage_to_index(split[key]["end"]) - cat.vintage_to_index(split[key]["start"]) + 1
+            for name, key in SPLIT_KEYS[output].items()}
 
 
 # ===== 1. Argumentos =====
@@ -56,7 +65,7 @@ def parse_args() -> argparse.Namespace:
 
 
 # ===== 2. Cálculo =====
-def split_summary(frame: pd.DataFrame, output: str, weight: str) -> pd.DataFrame:
+def split_summary(frame: pd.DataFrame, output: str, weight: str, split: dict) -> pd.DataFrame:
     """Vintages (primera, última, cuántas), filas y peso total por conjunto."""
     t = frame.groupby(SPLIT_COLUMN).agg(
         vintage_inicial=("VINTAGE", "min"), vintage_final=("VINTAGE", "max"),
@@ -64,7 +73,7 @@ def split_summary(frame: pd.DataFrame, output: str, weight: str) -> pd.DataFrame
     ).reindex([TRAIN, VALIDATION, TEST]).reset_index()
     t.insert(0, "salida", output)
     t["peso_columna"] = weight
-    t["vintages_esperadas"] = t[SPLIT_COLUMN].map(EXPECTED_VINTAGES[output])
+    t["vintages_esperadas"] = t[SPLIT_COLUMN].map(expected_vintages(split, output))
     return t
 
 
@@ -78,7 +87,8 @@ def compute(config: dict) -> dict:
     # S1 usa test_s1 (hasta 202609) porque la línea se observa desde MOB = 0.
     s1_frame, s1_problems = model_frame(s1, config["split"], "test_s1")
     s3_frame, s3_problems = model_frame(s3, config["split"], "test")
-    summary = pd.concat([split_summary(s1_frame, "S1", "ACCOUNTS"), split_summary(s3_frame, "S3", "ENRACCTS")], ignore_index=True)
+    summary = pd.concat([split_summary(s1_frame, "S1", "ACCOUNTS", config["split"]),
+                         split_summary(s3_frame, "S3", "ENRACCTS", config["split"])], ignore_index=True)
     return {
         "s1": s1_frame, "s3": s3_frame, "summary": summary,
         "problems": {"S1": s1_problems, "S3": s3_problems},

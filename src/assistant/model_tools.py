@@ -7,7 +7,7 @@
 
 2. profile_rules(perfil): revisa para UN perfil las reglas de consistencia de cada modelo, con las
    mismas funciones que la herramienta usa al predecir (src/consistency/rules.py: apply_rules y
-   check_rules, de Luis) y explica cada una con los valores de ese perfil: dominio de S1 y de S3,
+   check_rules) y explica cada una con los valores de ese perfil: dominio de S1 y de S3,
    estrategia evaluable, tasa recortada a [0, 1], nivel según los umbrales, alerta, confianza por
    cuentas similares, S2 = cuentas × línea, estado y versiones; y si S4 puede comparar estrategias.
 

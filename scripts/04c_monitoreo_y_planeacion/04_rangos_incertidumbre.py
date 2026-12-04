@@ -5,7 +5,7 @@ Objetivo:
     percentiles 5 y 95 de un bootstrap por vintage (src/models/uncertainty.py). Cada réplica
     remuestrea con reemplazo las vintages del modelo publicado y lo vuelve a ajustar igual.
     El rango mide la variabilidad del modelo entre vintages, no dónde caerá la tasa real.
-    Los perfiles sin línea o sin tasa no reciben rango (CLAUDE.md §4.13).
+    Los perfiles sin línea o sin tasa no reciben rango (docs/especificacion.md §2.12).
 
     Después agrega los rangos a la exportación de resultados (src/export/tables.py).
 

@@ -1,7 +1,7 @@
 """Glosario de la interfaz: definición breve, en español llano, de cada término que ve el usuario.
 
 Lo usan los textos al pasar el cursor de las gráficas (hover_text) y la app (Fase 4, 4.5).
-Las definiciones siguen al diccionario de datos y a CLAUDE.md §13; no usan lenguaje causal.
+Las definiciones siguen al diccionario de datos y a docs/especificacion.md §7; no usan lenguaje causal.
 """
 
 import textwrap

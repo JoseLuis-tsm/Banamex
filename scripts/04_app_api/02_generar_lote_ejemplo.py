@@ -1,4 +1,4 @@
-"""02 — Generar el lote de ejemplo sintético para la demo (pedido por Ernesto; CLAUDE.md §4.11).
+"""02 — Generar el lote de ejemplo sintético para la demo (docs/especificacion.md §2.11).
 
 Objetivo:
     Crear un CSV de perfiles de adquisición inventados (no son clientes ni resultados) para

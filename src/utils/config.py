@@ -40,7 +40,14 @@ def get_path(config: Dict[str, Any], key: str) -> Path:
         config: configuración cargada con load_config().
         key: nombre de la ruta (por ejemplo "raw_data" o "models_dir").
 
+    Las carpetas (claves que terminan en "_dir") se crean si no existen: el repositorio no trae
+    data/processed/, reports/ ni las demás carpetas de salida, y cada script debe poder correr en
+    una copia recién clonada.
+
     Devuelve:
         Ruta absoluta (Path). Lanza KeyError si la clave no existe.
     """
-    return PROJECT_ROOT / config["paths"][key]
+    path = PROJECT_ROOT / config["paths"][key]
+    if key.endswith("_dir"):
+        path.mkdir(parents=True, exist_ok=True)
+    return path

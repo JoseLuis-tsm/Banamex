@@ -2,12 +2,11 @@
 
 > **Estado:** plan. Está implementada la fase E1 (historial de conversaciones y memoria del agente, en local con SQLite). Las fases E2 a E5 están solo escritas.
 > **Qué describe:** cómo pasar de la instalación local actual (un proceso de API, uno de interfaz y Ollama en la misma computadora) a contenedores que se puedan replicar, y cómo cambiar el modelo de lenguaje por un servicio administrado (por ejemplo Amazon Bedrock).
-> **Responsable:** Ernesto (frente de la API, la app y el asistente). Lo que toque los artefactos de Luis se acuerda con él.
-> **Regla que se mantiene:** nada puede depender de Docker (CLAUDE.md §4.4). Todo debe seguir corriendo con `python -m venv` + `pip install`; Docker es una forma más de levantarlo.
+> **Regla que se mantiene:** nada puede depender de Docker (docs/especificacion.md §2.4). Todo debe seguir corriendo con `python -m venv` + `pip install`; Docker es una forma más de levantarlo.
 
 ![Cómo crece la herramienta](diagramas/escalabilidad.png)
 
-*Diagrama para presentación: [diagramas/escalabilidad.svg](diagramas/escalabilidad.svg) (editable) y su PNG en 3840×2160.*
+*Versión editable: [diagramas/escalabilidad.svg](diagramas/escalabilidad.svg).*
 
 ---
 
@@ -22,7 +21,7 @@
 | Historial que ve la interfaz | SQLAlchemy con SQLite (`data/historial/conversaciones.db`, `src/history/store.py`) | Igual: un archivo local |
 | Modelo de lenguaje | Ollama local (`llama3.1:8b`), de 6 a 10 s por respuesta del agente (una o dos llamadas al modelo) | Es el cuello de botella: una sola instancia y sin GPU |
 | Base documental | Chroma persistente en `data/chroma/` | Un archivo local: varias copias no deben escribirlo a la vez |
-| Modelos y reportes | Archivos de Luis en `models/`, `data/processed/`, `reports/` | Solo lectura; no limitan, pero hay que llevarlos a cada copia |
+| Modelos y reportes | Archivos en `models/`, `data/processed/`, `reports/` | Solo lectura; no limitan, pero hay que llevarlos a cada copia |
 
 ## 2. Cómo está armado el asistente
 
@@ -49,9 +48,9 @@ Son dos cosas distintas que se guardan juntas:
 | Memoria del agente (checkpointer de LangGraph) | Lo que el modelo recuerda: mensajes, llamadas y resultados de herramientas, el resumen de lo compactado y los perfiles con nombre de la conversación (`perfiles`, `perfil_activo`; solo campos del catálogo) | `data/historial/agente.db` (`SqliteSaver`) | `PostgresSaver` (`langgraph-checkpoint-postgres`) en la misma base |
 
 - **Servicios de la API:** `POST /chat` con `conversacion_id` (sin ella crea una); `GET/POST /conversaciones`; `GET/PATCH/DELETE /conversaciones/{id}`. Borrar una conversación borra también su memoria (`delete_thread`).
-- **Privacidad (PLAN.md 4.6):** se guarda el `lote_id`, nunca las filas del lote. Las herramientas solo devuelven resúmenes del lote.
+- **Privacidad ([revision_seguridad.md](revision_seguridad.md)):** se guarda el `lote_id`, nunca las filas del lote. Las herramientas solo devuelven resúmenes del lote.
 - **Esquema:** las tablas del historial se crean al iniciar (`create_all`); el checkpointer crea las suyas. Las migraciones (Alembic) solo hacen falta si cambia el esquema con conversaciones que haya que conservar.
-- **Dependencias:** `psycopg` y `langgraph-checkpoint-postgres`, solo en la fase de contenedores (psycopg ya aprobado por Ernesto; el checkpointer de Postgres pide visto bueno, CLAUDE.md §4.2).
+- **Dependencias:** `psycopg` y `langgraph-checkpoint-postgres`, solo en la fase de contenedores (psycopg ya aprobado; el checkpointer de Postgres pide visto bueno, docs/especificacion.md §2.2).
 
 ## 4. Contenedores (Docker Compose)
 
@@ -63,10 +62,10 @@ Son dos cosas distintas que se guardan juntas:
 | `ollama` | `llama3.1:8b` y `nomic-embed-text` | Una o más; idealmente con GPU | No |
 | `chroma` | Chroma en modo servidor (si hay varias copias de `api`) | Una | No |
 
-**Reglas de seguridad** (las de CLAUDE.md y la revisión de seguridad):
+**Reglas de seguridad** (las de [especificacion.md](especificacion.md) y la [revisión de seguridad](revision_seguridad.md)):
 - Solo la interfaz se publica, y solo en `127.0.0.1` (`ports: ["127.0.0.1:8501:8501"]`). Base de datos, API, Ollama y Chroma usan la red interna del Compose y no publican puertos.
 - Contraseñas en un `.env` fuera de git, referenciadas como `${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}`; ningún archivo versionado lleva credenciales.
-- Los modelos, `data/processed/` y `reports/` de Luis se montan como volúmenes de **solo lectura** en `api`, no se copian a la imagen.
+- Los modelos, `data/processed/` y `reports/` se montan como volúmenes de **solo lectura** en `api`, no se copian a la imagen.
 - Las imágenes parten de `python:3.10-slim` e instalan `requirements/lock.txt`; XGBoost necesita `libgomp1` en Linux.
 - Sin trazas externas: `LANGSMITH_TRACING=false` (el agente ya lo fuerza).
 
@@ -88,9 +87,9 @@ Con LangGraph el cambio se reduce a pasar otro modelo de chat al grafo.
 **No cambian:** las ocho herramientas y su validación, la barrera numérica, la regla de certeza, la herramienta de gráficas, la memoria, los contratos ni la interfaz.
 
 **Antes de cambiar, hay que decidir:**
-- **«Todo local» (CLAUDE.md §4.3).** Con un servicio administrado, preguntas, conversación y paquetes de evidencia salen de la máquina. Lo decide el equipo y, con datos reales, el banco: región, residencia de datos y si se usan datos sintéticos o reales.
+- **«Todo local» (docs/especificacion.md §2.3).** Con un servicio administrado, preguntas, conversación y paquetes de evidencia salen de la máquina. Lo decide el equipo y, con datos reales, el banco: región, residencia de datos y si se usan datos sintéticos o reales.
 - **Credenciales.** Rol de IAM (firma SigV4), nunca llaves en archivos ni variables versionadas. En contenedores, el rol de la tarea o del nodo.
-- **Dependencias nuevas:** `langchain-aws` y `boto3` (piden visto bueno, CLAUDE.md §4.2).
+- **Dependencias nuevas:** `langchain-aws` y `boto3` (piden visto bueno, docs/especificacion.md §2.2).
 - **Costo y latencia** por llamada, comparados con Ollama. El agente hace una o dos llamadas por pregunta, más una para compactar de vez en cuando.
 - **Volver a medir** el asistente con `scripts/05b_asistente/07_evaluar_asistente.py --flujo agente`: los criterios del plan se cumplen por modelo. Un modelo más grande debería resolver mejor las referencias («¿cuál de los dos?») que `llama3.1:8b`.
 

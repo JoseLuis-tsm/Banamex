@@ -46,3 +46,11 @@ def test_la_salida_pasa_a_utf8(monkeypatch):
     use_utf8_output()
     print("→ ≥ ñ", flush=True)
     assert buffer.getvalue().decode("utf-8").strip() == "→ ≥ ñ"
+
+
+def test_get_path_crea_las_carpetas_de_salida(tmp_path, monkeypatch):
+    import src.utils.config as config_module
+    monkeypatch.setattr(config_module, "PROJECT_ROOT", tmp_path)
+    config = {"paths": {"reports_dir": "reports/nuevo", "raw_data": "data/raw/x.csv"}}
+    assert config_module.get_path(config, "reports_dir").is_dir()
+    assert not config_module.get_path(config, "raw_data").exists()  # un archivo no se crea

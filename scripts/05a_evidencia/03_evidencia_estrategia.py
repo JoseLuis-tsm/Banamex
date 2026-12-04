@@ -34,7 +34,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse  # noqa: E402
 
-from src.data import profiles  # noqa: E402
 from src.evidence.contract import ESTADOS  # noqa: E402
 from src.serving.engine import get_engine  # noqa: E402
 from src.evidence.service import real_evidence  # noqa: E402

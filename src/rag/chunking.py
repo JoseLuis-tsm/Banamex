@@ -251,7 +251,7 @@ def knowledge_hash(knowledge_dir: Union[str, Path], length: int = 12) -> str:
 
 
 def parse_glossary_terms(claude_md: str) -> List[str]:
-    """Extrae los términos del glosario mínimo (sección "## 13.") de CLAUDE.md.
+    """Extrae los términos del glosario (la sección "## N. Glosario") de docs/especificacion.md.
 
     Toma cada "**Término:**" de la sección, quita lo que va entre paréntesis y separa
     los términos compuestos con "/" ("GCL / NCL" -> "GCL", "NCL").
@@ -259,7 +259,7 @@ def parse_glossary_terms(claude_md: str) -> List[str]:
     Devuelve:
         Lista de términos sin repetir, en el orden del glosario.
     """
-    match = re.search(r"^## 13\..*?$(.*?)(?=^## |\Z)", claude_md, flags=re.M | re.S)
+    match = re.search(r"^## \d+\. Glosario.*?$(.*?)(?=^## |\Z)", claude_md, flags=re.M | re.S)
     if not match:
         return []
     terms = []

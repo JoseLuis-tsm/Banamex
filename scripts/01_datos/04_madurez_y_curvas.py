@@ -48,8 +48,18 @@ from src.data.load import load_standard  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
 from src.utils.charts import STRATEGY_COLORS, save_html, style  # noqa: E402
 
-# Vintages maduras esperadas a H = 6 con corte 202609 (CLAUDE.md §5).
-EXPECTED_MATURE_FIRST, EXPECTED_MATURE_LAST, EXPECTED_MATURE_N = 202401, 202603, 27
+
+
+def expected_mature(first: int, cutoff: int, horizon: int) -> list:
+    """Vintages maduras esperadas: de la primera del catálogo a la que cumple `horizon` meses al corte.
+
+    Fórmula: una vintage v es madura si índice(cutoff) − índice(v) ≥ H (cat.max_mob ≥ H).
+    """
+    out, v = [], first
+    while cat.vintage_to_index(cutoff) - cat.vintage_to_index(v) >= horizon:
+        out.append(v)
+        v = v + 1 if v % 100 < 12 else (v // 100 + 1) * 100 + 1
+    return out
 
 # Proporción de OVER30ACCTS > ENRACCTS en MOB = H a partir de la cual se propone otro denominador.
 FREQUENT_THRESHOLD = 0.01
@@ -198,15 +208,16 @@ def main() -> int:
         written += make_charts(results, config)
 
     mature, h = results["mature"], results["horizon"]
-    ok_mature = (len(mature) == EXPECTED_MATURE_N and mature[0] == EXPECTED_MATURE_FIRST and mature[-1] == EXPECTED_MATURE_LAST)
+    expected = expected_mature(cat.VINTAGE_MIN, config["data_cutoff_vintage"], h)
+    ok_mature = list(mature) == expected
     print(f"Madurez a H = {h}:")
-    print(f"  Vintages maduras: {len(mature)} ({mature[0]} a {mature[-1]}) → {'como se esperaba' if ok_mature else 'NO coincide con 202401–202603 (27)'}")
+    print(f"  Vintages maduras: {len(mature)} ({mature[0]} a {mature[-1]}) → {'como se esperaba' if ok_mature else f'NO coincide con {expected[0]}–{expected[-1]} ({len(expected)})' if expected else 'NO coincide: con este corte no hay vintages maduras'}")
 
     ex = results["exceeds"]
     total = ex[ex["STRATEGY"] == "Total"].iloc[0]
     print(f"OVER30ACCTS > ENRACCTS en MOB = {h}: {int(total['cohortes_over30_mayor_enr']):,} de {int(total['cohortes']):,} cohortes ({total['proporcion']:.2%})")
     if total["proporcion"] >= FREQUENT_THRESHOLD:
-        print("  Es frecuente: hay que decidir si el denominador de S3 pasa a ACCOUNTS (ver CLAUDE.md §6).")
+        print("  Es frecuente: hay que decidir si el denominador de S3 pasa a ACCOUNTS (ver docs/especificacion.md §4).")
     else:
         print("  No es frecuente: se mantiene ENRACCTS como denominador de S3.")
     print(f"  Tasa ponderada en MOB = {h}: {results['rate_enr']:.4f} sobre ENRACCTS; {results['rate_accounts']:.4f} sobre ACCOUNTS (referencia)")

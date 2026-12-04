@@ -17,25 +17,25 @@ Espacio en disco: unos 6 GB libres para los modelos de Ollama (`llama3.1:8b` pes
 macOS / Linux:
 
 ```bash
-git clone <url-del-repo> && cd Banamex
+git clone https://github.com/JoseLuis-tsm/Banamex.git && cd Banamex
 python3.10 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -r requirements/base.txt -r requirements/app.txt -r requirements/assistant.txt
+pip install -r requirements/lock.txt
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone <url-del-repo>; cd Banamex
+git clone https://github.com/JoseLuis-tsm/Banamex.git; cd Banamex
 py -3.10 -m venv .venv
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned   # solo la primera vez
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements/base.txt -r requirements/app.txt -r requirements/assistant.txt
+pip install -r requirements/lock.txt
 ```
 
-Para el **modo real** (y para correr las Fases 2 y 3) agrega `-r requirements/ml.txt` (XGBoost, SHAP, Optuna). En macOS, XGBoost necesita OpenMP: `brew install libomp`.
+`requirements/lock.txt` instala todas las capas (`base`, `ml`, `app` y `assistant`) con las versiones exactas con que se probó. En macOS, XGBoost necesita OpenMP: `brew install libomp`.
 
 Comprueba la instalación:
 
@@ -83,7 +83,7 @@ En `configs/config.json`:
 - `prediction_mode`: `"mock"` usa resultados de ejemplo (la interfaz lo avisa en un recuadro amarillo); `"real"` usa los modelos publicados en `models/` y las salidas de las Fases 2 y 3 (`src/serving/engine.py`).
 - `evidence_mode`: `"mock"` usa los paquetes de `data/mock/`; `"real"` usa las funciones de evidencia de `src/evidence/` (Fase 5A).
 
-**Antes de pasar a `"real"`:** los binarios de los modelos (`models/**/modelo.json`), `data/processed/` y `reports/` no van a git. **No vuelvas a entrenar** (`run_fase.py 2`): Optuna no da los mismos hiperparámetros en otra máquina y se publicaría otro modelo distinto del que aprobó Luis. Copia de la máquina de Luis los `modelo.json` de las versiones publicadas (`models/s1/actual.json` y `models/s3/actual.json`) y las salidas de las Fases 2 y 3 (`data/processed/` y `reports/03_estrategia_y_explicabilidad/`). La Fase 1 (limpieza, determinista) sí se puede correr con el CSV en `data/raw/`. Si falta algo, la API responde 503 con la lista exacta de archivos.
+**Antes de pasar a `"real"`:** los binarios de los modelos (`models/**/modelo.json`), `data/processed/` y `reports/` no van a git. Hay dos caminos: **con datos nuevos**, corre el pipeline completo (Fases 1 a 4C, ver el [README](../README.md)) para entrenar y publicar los modelos; **para reproducir los modelos publicados**, no vuelvas a entrenar (Optuna puede dar otros hiperparámetros en otra máquina): copia los `modelo.json` de las versiones publicadas desde la máquina donde se entrenaron y corre `scripts/04_app_api/01_restaurar_modelos_publicados.py`. Si falta algo, la API responde 503 con la lista exacta de archivos.
 
 ## 7. Comprobación final
 

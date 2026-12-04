@@ -1,7 +1,7 @@
 # Contrato: servicio de chat
 
-> **Estado:** en uso por los dos frentes. Cada frente decide lo suyo: si un cambio altera lo que aquí se describe, actualiza este documento y avisa al otro (CLAUDE.md §2).
-> **Lado que implementa:** Ernesto (`src/assistant/agent.py`, agente de LangGraph; `src/assistant/chat.py`, flujo fijo de respaldo; Fase 5B). **Lados que lo usan:** la API (`api/`) y la app (`app/`), Fase 4.
+> **Estado:** en uso. Si un cambio en el código altera lo que aquí se describe, este documento se actualiza junto con él (las pruebas comparan sus ejemplos con `data/mock/`).
+> **Lado que implementa:** el asistente (`src/assistant/agent.py`, agente de LangGraph; `src/assistant/chat.py`, flujo fijo de respaldo; Fase 5B). **Lados que lo usan:** la API (`api/`) y la app (`app/`), Fase 4.
 > **Depende de:** [evidencia.md](evidencia.md) (formato del paquete de evidencia).
 
 El chat es un agente conversacional (LangGraph): recibe una pregunta en español dentro de una conversación, recuerda los turnos anteriores y decide si contesta directo (saludos, qué puede hacer) o si llama a una o varias herramientas, una por consulta del catálogo (C1 a C8). Las cifras solo salen de las herramientas, y la barrera numérica revisa el texto final. **Nunca** calcula cifras por su cuenta. Si el modelo de lenguaje no responde, la API usa el flujo fijo (clasificador por reglas y respuesta de plantilla), con el mismo formato de salida.
@@ -87,7 +87,7 @@ El chat es un agente conversacional (LangGraph): recibe una pregunta en español
 | `conversacion` | El agente contestó sin herramientas: saludos, qué puede hacer, cómo usar la herramienta, aclaraciones, o una respuesta con cifras que ya estaban en la conversación (pasan por la barrera contra los resultados anteriores). | El texto del agente. Si traía cifras sin respaldo, se cambia a `no_soportada`. |
 | `no_soportada` | El clasificador no ubica la pregunta con certeza en una consulta del catálogo (incluidas las ambiguas, las que piden algo que la herramienta no hace y los intentos de inyección de instrucciones). | Un mensaje breve y la lista `consultas_disponibles`. |
 
-**Regla de certeza (CLAUDE.md §4.13):** el asistente no alucina. Ante la duda, se abstiene con su motivo; abstenerse bien cuenta como una respuesta correcta y adivinar nunca. Una cifra con confianza Baja sí se puede dar, con su confianza escrita junto. Si el monitoreo marca el modelo publicado como "Revisar" (no "Reentrenar"), el asistente responde y agrega un aviso con el motivo.
+**Regla de certeza (docs/especificacion.md §2.12):** el asistente no alucina. Ante la duda, se abstiene con su motivo; abstenerse bien cuenta como una respuesta correcta y adivinar nunca. Una cifra con confianza Baja sí se puede dar, con su confianza escrita junto. Si el monitoreo marca el modelo publicado como "Revisar" (no "Reentrenar"), el asistente responde y agrega un aviso con el motivo.
 
 ---
 
@@ -139,8 +139,8 @@ El chat es un agente conversacional (LangGraph): recibe una pregunta en español
 
 ---
 
-## 5. Pendiente de acordar
+## 5. Decisiones
 
-- Si la respuesta incluye las `tablas` del paquete para que la app las muestre, o solo el texto.
-- El tiempo máximo de espera de Ollama (`ollama.timeout_seconds` en `configs/config.json`) y qué responde el chat si se agota.
-- ~~Si se guarda un historial de la conversación.~~ **Decidido:** sí, en la API (`src/history/store.py`, SQLite local por ahora; PostgreSQL con contenedores). Se guarda cada turno con la respuesta completa (incluida la gráfica), el perfil en uso y el `lote_id`, **nunca las filas del lote**. Servicios: `GET/POST /conversaciones`, `GET/PATCH/DELETE /conversaciones/{id}`.
+- La respuesta trae el texto, la gráfica (si la consulta la tiene) y de dónde salió (función, parámetros y versiones); las `tablas` del paquete no se mandan a la interfaz.
+- Si Ollama no responde dentro de `ollama.timeout_seconds` (`configs/config.json`), el chat contesta con el flujo fijo: clasificador por reglas y respuesta de plantilla con los datos verificados.
+- El historial se guarda en la API (`src/history/store.py`, SQLite local). Cada turno guarda la respuesta completa (incluida la gráfica), el perfil en uso y el `lote_id`, **nunca las filas del lote**. Servicios: `GET/POST /conversaciones`, `GET/PATCH/DELETE /conversaciones/{id}`.

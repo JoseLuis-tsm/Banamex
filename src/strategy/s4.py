@@ -1,7 +1,7 @@
 """S4: comparación de estrategias por perfil en la ventana de asignación aleatoria.
 
 Perfil de comparación = PRODUCT × CHANNEL × AGE_TAG: las dimensiones que comparten las dos
-familias (CLAUDE.md §5). El segmento y el score no se usan para definir el perfil porque
+familias (docs/especificacion.md §3). El segmento y el score no se usan para definir el perfil porque
 cada familia tiene los suyos.
 
 Diferencia = tasa(DARIA 1.6) − tasa(r.Reca champ). Positiva: DARIA tiene más impago en ese

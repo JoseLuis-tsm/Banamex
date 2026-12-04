@@ -7,7 +7,7 @@ Tres medidas por vintage, cada una con su estado (Estable, Revisar o Reentrenar)
 - Perfiles raros: fracción de cuentas en combinaciones (familia, segmento, producto, canal)
   que el entrenamiento no tiene (fuera de dominio, src/consistency/rules.py).
 El estado de la vintage es el peor de los tres. Si una medida no tiene datos suficientes,
-sale "Sin evidencia suficiente" con su motivo (CLAUDE.md §4.13), nunca un valor de relleno.
+sale "Sin evidencia suficiente" con su motivo (docs/especificacion.md §2.12), nunca un valor de relleno.
 
 Solo reporta; no reentrena ni activa reservas.
 """

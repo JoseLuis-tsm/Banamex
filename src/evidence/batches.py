@@ -5,7 +5,7 @@ Qué guarda:
     RESULT_COLUMNS (las de salida de api/schemas.py, tarea 4.1).
 
 Por qué en memoria y no en disco:
-    Los registros no deben guardar el contenido de los lotes (PLAN.md 4.6). El lote vive
+    Los registros no deben guardar el contenido de los lotes (docs/revision_seguridad.md). El lote vive
     mientras corre la API; al cerrarla se pierde.
 """
 

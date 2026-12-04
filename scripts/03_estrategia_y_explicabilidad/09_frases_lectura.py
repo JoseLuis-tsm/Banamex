@@ -82,7 +82,7 @@ def compute(config: dict) -> dict:
     c1 = t1[[SHAP_PREFIX + v for v in VARIABLES]].set_axis(VARIABLES, axis=1)
     phrases_s1, causal_s1 = phrases_for(t1, c1, s1_factors.reading_phrases, s1_factors.as_text)
 
-    # Qué hace: busca la nota en el HTML de cada gráfica SHAP. Por qué: CLAUDE.md pide que
+    # Qué hace: busca la nota en el HTML de cada gráfica SHAP. Por qué: la especificación pide que
     # toda vista con SHAP la lleve; se verifica sobre los archivos, no sobre el código.
     charts = sorted((get_path(config, "reports_dir") / "03_estrategia_y_explicabilidad" / "graficas").glob("shap_*.html"))
     # Plotly guarda el texto en JSON con los acentos escapados (ó): se busca en ambas formas.
