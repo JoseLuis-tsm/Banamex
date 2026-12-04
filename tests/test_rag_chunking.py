@@ -118,8 +118,8 @@ def test_base_documental_real_es_valida():
         assert len(titulos) == 1, doc["fuente"]
 
 
-def test_glosario_de_claude_md_cubierto_por_la_base_documental():
-    terms = parse_glossary_terms((PROJECT_ROOT / "CLAUDE.md").read_text(encoding="utf-8"))
+def test_glosario_de_la_especificacion_cubierto_por_la_base_documental():
+    terms = parse_glossary_terms((PROJECT_ROOT / "docs" / "especificacion.md").read_text(encoding="utf-8"))
     assert {"Booking", "Vintage", "MOB", "Over30", "GCL", "NCL", "Cuentas expuestas", "DARIA"} <= set(terms)
     frags = load_fragments(get_path(load_config(), "knowledge_dir"))
     known = {lexical_key(a) for f in frags for a in term_aliases(f)}

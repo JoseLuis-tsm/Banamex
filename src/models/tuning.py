@@ -1,4 +1,4 @@
-"""Búsqueda de hiperparámetros de XGBoost con Optuna (configuración común, CLAUDE.md §7).
+"""Búsqueda de hiperparámetros de XGBoost con Optuna (configuración común, docs/especificacion.md §5).
 
 Optuna con 50 pruebas, muestreador TPE con semilla 42, parada temprana de 50 rondas sobre
 validación y árboles poco profundos (profundidad 2 a 4: hay pocas vintages). XGBoost y

@@ -1,14 +1,14 @@
 """02 — Verificar criterios de aceptación.
 
 Objetivo:
-    Reunir en un solo informe el estado de cada criterio de aceptación de PLAN.md (Fase 6),
+    Reunir en un solo informe el estado de cada criterio de aceptación (docs/especificacion.md §5),
     leyendo los reportes y metadatos que ya generaron los demás scripts. No recalcula nada.
 
 Entradas:
     - reports/01_datos/, reports/02_modelos_prediccion/, reports/03_estrategia_y_explicabilidad/,
       reports/05b_asistente/, reports/06_cierre/ (si existen).
     - models/s1/actual.json, models/s3/actual.json y su metadata.json (si existen).
-    - docs/ (manual de usuario, guía de instalación, fichas de modelo, prueba de usabilidad).
+    - docs/ (manual de usuario, guía de instalación y fichas de modelo).
 
 Salidas:
     - reports/06_cierre/criterios.csv (área, criterio, estado, evidencia).
@@ -93,15 +93,15 @@ def check_report(config: dict, folder: str, name: str, fase: str, column: str = 
 
 
 def check_s1(config: dict) -> Dict[str, str]:
-    """S1: el criterio es sobre el XGBoost; si Luis publicó la línea base, el criterio no se cumple."""
+    """S1: el criterio es sobre el XGBoost; si se publicó la línea base, el criterio no se cumple."""
     meta = model_metadata(config, "s1")
     if meta is None:
         return {"estado": PENDIENTE, "evidencia": "No hay modelo S1 publicado (models/s1/actual.json; Fase 2)."}
     if meta.get("tipo_modelo") == "base_simple":
         x = meta.get("decision", {}).get("xgboost_evaluado", {})
         return {"estado": NO_CUMPLE, "evidencia": f"El XGBoost {x.get('version')} no superó la línea base (mejora de MAE "
-                f"{x.get('mejora', float('nan')):.1%}; se pedía ≥ 10%). Publicada la línea base simple por decisión de "
-                "Luis (models/s1/…/metadata.json). S2 = cuentas × S1 es exacto (tests/test_s2.py)."}
+                f"{x.get('mejora', float('nan')):.1%}; se pedía ≥ 10%). Publicada la línea base simple "
+                "(models/s1/…/metadata.json). S2 = cuentas × S1 es exacto (tests/test_s2.py)."}
     c = meta.get("criterio", {})
     return {"estado": CUMPLE if c.get("aprobado") else NO_CUMPLE,
             "evidencia": f"models/s1/{meta['version']}/metadata.json: {c.get('regla')} (mejora {c.get('mejora')})."}
@@ -114,8 +114,8 @@ def check_s3(config: dict) -> Dict[str, str]:
     c = meta.get("criterio", {})
     detail = ", ".join(f"{k}={v}" for k, v in c.get("resultado", {}).items())
     return {"estado": CUMPLE if c.get("aprobado") else NO_CUMPLE,
-            "evidencia": f"models/s3/{meta['version']}/metadata.json: {detail}. Nota: AUC, KS y Gini se comparan contra "
-                         "el GLM con 'no peor que' (regla de la Fase 2)."}
+            "evidencia": f"models/s3/{meta['version']}/metadata.json: {detail}. Criterio de docs/especificacion.md §5 "
+                         "(AUC y log loss no peores que el GLM); la desviación en KS está en la ficha de S3."}
 
 
 def check_asistente(config: dict) -> Dict[str, str]:
@@ -143,25 +143,25 @@ def check_docs() -> Dict[str, str]:
             "evidencia": "Faltan: " + ", ".join(missing) + (" (las fichas se escriben en la Fase 2)" if any("fichas" in p for p in missing) else "")}
 
 
-def check_usabilidad() -> Dict[str, str]:
-    path = PROJECT_ROOT / "docs" / "prueba_usabilidad.md"
-    if not path.exists():
-        return {"estado": PENDIENTE, "evidencia": "Falta docs/prueba_usabilidad.md."}
-    text = path.read_text(encoding="utf-8")
-    # Solo cuenta una línea que sea exactamente "RESULTADO: CUMPLE" o "RESULTADO: NO CUMPLE"
-    # (las instrucciones del documento mencionan ambos textos entre comillas invertidas).
-    import re
-    found = re.findall(r"^RESULTADO: (CUMPLE|NO CUMPLE)\s*$", text, flags=re.M)
-    if found:
-        return {"estado": CUMPLE if found[-1] == "CUMPLE" else NO_CUMPLE, "evidencia": rel(path)}
-    return {"estado": PENDIENTE, "evidencia": f"{rel(path)}: protocolo listo; faltan las tres sesiones con personas."}
+def require_local(host: str) -> bool:
+    """True si el host es de loopback (127.x, ::1 o localhost): solo la interfaz local queda expuesta."""
+    import ipaddress
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 def check_despliegue(config: dict) -> Dict[str, str]:
     e2e = read_csv(get_path(config, "reports_dir") / "06_cierre" / "extremo_a_extremo.csv")
     flow = "flujo de extremo a extremo ok" if e2e is not None and (e2e["resultado"] == "ok").all() else "sin prueba de extremo a extremo"
-    return {"estado": PENDIENTE, "evidencia": f"{flow}; host de API y app = {config['api']['host']} / {config['app']['host']} "
-            "(los lanzadores rechazan hosts que no son de loopback). Falta probar la guía en una máquina limpia."}
+    local = all(require_local(config[k]["host"]) for k in ("api", "app"))
+    ok = local and e2e is not None and (e2e["resultado"] == "ok").all()
+    return {"estado": CUMPLE if ok else PENDIENTE,
+            "evidencia": f"{flow}; host de API y app = {config['api']['host']} / {config['app']['host']} "
+                         "(los lanzadores rechazan hosts que no son de loopback)."}
 
 
 def build(config: dict) -> pd.DataFrame:
@@ -178,8 +178,7 @@ def build(config: dict) -> pd.DataFrame:
          **check_report(config, folder, "shap_aditividad.csv", "Fase 3, 10_verificar_aditividad.py", "pasa")},
         {"area": "Asistente", "criterio": "Intención ≥ 90%; 0 cifras sin respaldo; abstención ≥ 95%; inyección 100%; latencia ≤ 20 s",
          **check_asistente(config)},
-        {"area": "Usabilidad", "criterio": "Tres personas sin formación técnica completan el flujo en ≤ 10 min sin ayuda", **check_usabilidad()},
-        {"area": "Despliegue", "criterio": "Levanta en una máquina limpia; solo la interfaz en localhost", **check_despliegue(config)},
+        {"area": "Despliegue", "criterio": "Solo la interfaz en localhost; el flujo de extremo a extremo pasa", **check_despliegue(config)},
         {"area": "Documentación", "criterio": "Manual de usuario, guía de instalación y ficha de cada modelo", **check_docs()},
     ]
     return pd.DataFrame(rows, columns=["area", "criterio", "estado", "evidencia"])

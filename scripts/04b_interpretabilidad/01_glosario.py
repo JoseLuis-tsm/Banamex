@@ -16,7 +16,7 @@ Cómo correrlo (desde la raíz del repo):
     python scripts/04b_interpretabilidad/01_glosario.py
 
 Listo cuando:
-    Están todos los términos del glosario de CLAUDE.md §13 y ninguna definición usa
+    Están todos los términos del glosario de docs/especificacion.md §7 y ninguna definición usa
     lenguaje causal. Si algo falla, sale con código 1.
 """
 
@@ -33,7 +33,7 @@ from src.export.files import write_csv_for_people  # noqa: E402
 from src.utils import get_path, load_config, set_seed  # noqa: E402
 from src.viz.glossary import GLOSSARY, define, glossary_table  # noqa: E402
 
-# Términos del glosario de CLAUDE.md §13 que deben tener definición (claves de GLOSSARY).
+# Términos del glosario de docs/especificacion.md §7 que deben tener definición (claves de GLOSSARY).
 REQUIRED = ["booking", "vintage", "mob", "cohorte", "perfil", "over30", "gcl", "ncl",
             "cuentas_expuestas", "recalibration", "daria", "evidencia"]
 
@@ -82,7 +82,7 @@ def main() -> int:
     for category, n in table["Categoría"].value_counts(sort=False).items():
         print(f"  {category:14s} {n}")
     ok = not results["missing"] and not results["causal"]
-    print(f"  Términos de CLAUDE.md §13: {'todos' if not results['missing'] else 'faltan ' + ', '.join(results['missing'])}")
+    print(f"  Términos de docs/especificacion.md §7: {'todos' if not results['missing'] else 'faltan ' + ', '.join(results['missing'])}")
     print(f"  Lenguaje causal: {'ninguno' if not results['causal'] else results['causal']}")
     print("Archivos escritos:")
     for path in written:

@@ -92,7 +92,7 @@ def compute(config: dict) -> dict:
     frame["pred_glm"] = fit_glm(train, best_c).predict_proba(frame[feature_columns()].to_numpy())[:, 1]
 
     # Umbrales de la reserva: percentiles 50/80/95 de su tasa predicha en entrenamiento,
-    # ponderada por ENRACCTS (la misma definición que el S3 publicado, CLAUDE.md §7).
+    # ponderada por ENRACCTS (la misma definición que el S3 publicado, docs/especificacion.md §5).
     is_train = frame["CONJUNTO"] == TRAIN
     thresholds = risk_thresholds(frame.loc[is_train, "pred_glm"], frame.loc[is_train, "ENRACCTS"])
     # Qué hace: reajusta el GLM con las 27 vintages maduras y el C ya elegido, como el S3

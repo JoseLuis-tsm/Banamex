@@ -1,4 +1,4 @@
-"""Validación del contrato de datos con pandas puro (CLAUDE.md §5, "Reglas de validación").
+"""Validación del contrato de datos con pandas puro (docs/especificacion.md §3, "Reglas de validación").
 
 validate() recibe un DataFrame con nombres reales (el que devuelve load_raw o
 load_standard) y regresa un reporte con una fila por regla: si pasó, cuántas filas
@@ -213,7 +213,7 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
     results.append(_result(
         "estrategia_no_corresponde_a_vintage", BLOCKING, ~ok_strategy,
         "La estrategia no es la que corresponde a la vintage según el diccionario.",
-        "Revisa la vintage o la estrategia; ver tabla 'Estrategia según vintage' en CLAUDE.md §5.",
+        "Revisa la vintage o la estrategia; ver tabla 'Estrategia según vintage' en docs/especificacion.md §3.",
     ))
     mob = df["MOB"]
     max_possible = vintages.map(lambda v: cat.max_mob(v) if pd.notna(v) else np.nan)

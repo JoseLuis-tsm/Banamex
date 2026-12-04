@@ -10,7 +10,7 @@ Qué hace este módulo:
     - Buscar un perfil por nombre (sin distinguir mayúsculas ni acentos) o por id_perfil del lote en uso.
     - Armar un perfil nuevo (o uno «igual que A pero …») validado contra el catálogo.
     - Comparar varios perfiles: pide la evidencia C1 de cada uno y calcula aquí las diferencias, para
-      que el modelo de lenguaje no haga cuentas (CLAUDE.md §4.13).
+      que el modelo de lenguaje no haga cuentas (docs/especificacion.md §2.12).
 """
 
 import difflib

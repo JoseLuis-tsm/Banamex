@@ -20,7 +20,7 @@ from src.evidence.packaging import build_package, plural, table
 from src.utils import get_path
 
 ASPECTOS = ("modelos", "sistema")
-OBS_PRED_RANGE = (0.95, 1.05)  # rango aceptado de observado/estimado (CLAUDE.md §7)
+OBS_PRED_RANGE = (0.95, 1.05)  # rango aceptado de observado/estimado (docs/especificacion.md §5)
 
 
 def _r(x: Any, digits: int = 3) -> Any:

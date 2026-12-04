@@ -8,3 +8,5 @@ uvicorn
 httpx
 # Recursos de la máquina (CPU, RAM, disco y procesos) para la pestaña de desempeño
 psutil
+# Historial de conversaciones del asistente (src/history/store.py)
+sqlalchemy

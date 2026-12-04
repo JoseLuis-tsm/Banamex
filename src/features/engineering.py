@@ -1,4 +1,4 @@
-"""Variables de entrada de los modelos y partición temporal por vintage (CLAUDE.md §7).
+"""Variables de entrada de los modelos y partición temporal por vintage (docs/especificacion.md §5).
 
 Entran: STRATEGY, STRATEGY_SEGMENT, PRODUCT y CHANNEL en one-hot; AGE_TAG como ordinal
 (1 a 3); el score como posición relativa 0–1 dentro de su familia, más la familia; y el

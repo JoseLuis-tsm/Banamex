@@ -9,7 +9,7 @@ todas las cuentas abiertas quedan expuestas. Por eso las cuentas en Over30 se ex
 "de cada 1,000 cuentas expuestas", sin estimar cuántas quedarán expuestas.
 
 Los perfiles sin tasa (no evaluables en riesgo o fuera de dominio) se reportan aparte con
-su motivo; no se imputan (CLAUDE.md §4.13). Lo mismo los perfiles sin cuentas planeadas (son
+su motivo; no se imputan (docs/especificacion.md §2.12). Lo mismo los perfiles sin cuentas planeadas (son
 opcionales): no entran en las cifras y se dice cuántos son. Es un escenario, no una recomendación.
 """
 

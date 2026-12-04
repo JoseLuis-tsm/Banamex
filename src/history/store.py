@@ -3,7 +3,7 @@
 Qué guarda:
     Cada conversación y sus turnos: la pregunta, la respuesta completa del chat (con el formato de
     docs/contratos/chat.md, incluida su gráfica), el perfil en uso y el identificador del lote.
-    **Nunca las filas de un lote** (PLAN.md 4.6): solo su `lote_id`.
+    **Nunca las filas de un lote** (docs/revision_seguridad.md): solo su `lote_id`.
 
 Motor:
     SQLAlchemy con la dirección de la base en `historial.database_url` de configs/config.json o en la
@@ -35,6 +35,8 @@ class Base(DeclarativeBase):
 
 
 class Conversation(Base):
+    """Una conversación: título, fechas y sus mensajes en orden."""
+
     __tablename__ = "conversaciones"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -46,6 +48,8 @@ class Conversation(Base):
 
 
 class Message(Base):
+    """Un turno: la pregunta, la respuesta completa, el perfil en uso y el lote_id (nunca sus filas)."""
+
     __tablename__ = "mensajes"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -124,6 +128,7 @@ class HistoryStore:
         return cls(database_url(config))
 
     def create(self) -> Dict[str, Any]:
+        """Crea una conversación vacía y la devuelve resumida."""
         with self.session.begin() as s:
             c = Conversation(id=str(uuid.uuid4()))
             s.add(c)
@@ -185,6 +190,7 @@ class HistoryStore:
             c.actualizada = _now()
 
     def rename(self, conversation_id: str, title: str) -> bool:
+        """Cambia el título. False si la conversación no existe."""
         with self.session.begin() as s:
             c = s.get(Conversation, conversation_id)
             if c is None:
@@ -193,6 +199,7 @@ class HistoryStore:
             return True
 
     def delete(self, conversation_id: str) -> bool:
+        """Borra la conversación y sus mensajes. False si no existe."""
         with self.session.begin() as s:
             c = s.get(Conversation, conversation_id)
             if c is None:

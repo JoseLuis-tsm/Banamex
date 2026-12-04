@@ -6,7 +6,7 @@ Objetivo:
     el mismo signo; si no, "Sin diferencia concluyente". Los perfiles fuera del soporte común
     salen como "Sin evidencia" y DARIA 2.0 como "No evaluable en riesgo".
 
-    Criterio (CLAUDE.md §7): el signo coincide en al menos 70% de los perfiles con diferencia
+    Criterio (docs/especificacion.md §5): el signo coincide en al menos 70% de los perfiles con diferencia
     concluyente en el método 1. Se mide con el método 2 fuera de muestra (el que decide) y,
     solo como referencia, con el S3 publicado en muestra.
 

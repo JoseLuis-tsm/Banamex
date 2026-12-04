@@ -1,4 +1,4 @@
-"""S2: monto total esperado. Es un cálculo determinista, no un modelo (CLAUDE.md §6)."""
+"""S2: monto total esperado. Es un cálculo determinista, no un modelo (docs/especificacion.md §4)."""
 
 from typing import Union
 

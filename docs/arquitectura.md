@@ -138,6 +138,10 @@ sequenceDiagram
 
 ### Preguntar al asistente
 
+![Herramientas del asistente](diagramas/herramientas_agente.png)
+
+*Versión editable: [diagramas/herramientas_agente.svg](diagramas/herramientas_agente.svg).*
+
 El asistente es un agente de LangGraph (`src/assistant/agent.py`): en cada turno el modelo decide si contesta directo (un saludo, qué puede hacer) o si llama una o varias herramientas de evidencia, hasta `asistente.max_pasos` veces. Cada herramienta valida sus parámetros contra los catálogos y devuelve un paquete de evidencia.
 
 ```mermaid

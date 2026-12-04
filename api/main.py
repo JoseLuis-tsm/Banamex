@@ -444,7 +444,7 @@ def create_app(config: Optional[Dict[str, Any]] = None, predictor=None, llm=None
             result = fixed_flow()
         result.pop("_paquete", None)  # interno del agente: ni se responde ni se guarda
         if entrada.guardar:
-            # Historial: se guarda el turno completo y el lote_id, nunca las filas del lote (PLAN.md 4.6).
+            # Historial: se guarda el turno completo y el lote_id, nunca las filas del lote (docs/revision_seguridad.md).
             history.add_turn(conversation_id, entrada.pregunta, result, perfil=entrada.perfil, lote_id=entrada.lote_id)
             result["conversacion_id"] = conversation_id
         logger.info("chat estado=%s consulta=%s segundos=%.2f", result["estado"], result["consulta_id"],

@@ -4,7 +4,7 @@ pregunta -> clasificador (intent.py) -> parámetros validados -> get_evidence() 
 validación del paquete -> redactor (writer.py) -> barrera numérica (guard.py) ->
 respuesta con estado, función, parámetros y versiones.
 
-Decisiones sobre los puntos pendientes del contrato (§5), para acordar con Luis:
+Decisiones del contrato (docs/contratos/chat.md, §5):
     - Si Ollama no responde al redactar, se muestra la respuesta de plantilla con los datos
       verificados (estado "respondida", barrera.uso_plantilla = true, aprobada = false).
     - Si Ollama no responde al clasificar, se usa el clasificador por reglas.

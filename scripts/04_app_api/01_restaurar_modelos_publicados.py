@@ -1,4 +1,4 @@
-"""01 — Restaurar los modelos publicados por Luis (sin volver a entrenar ni buscar hiperparámetros).
+"""01 — Restaurar los modelos publicados (sin volver a entrenar ni buscar hiperparámetros).
 
 Objetivo:
     Los binarios (models/**/modelo.json) no van a git. Este script reconstruye **exactamente** las
@@ -10,9 +10,9 @@ Objetivo:
 Entradas:
     - data/raw/base_cards_sintetica.csv (para verificar que el hash coincide con el de los modelos).
     - data/processed/s1_modelado.csv y s3_modelado.csv (Fase 1 + 00_variables_y_particion.py, deterministas).
-    - models/s1/actual.json, models/s3/actual.json y sus metadata.json (de Luis, versionados en git).
+    - models/s1/actual.json, models/s3/actual.json y sus metadata.json (versionados en git).
 
-Si el modelo.json de S3 ya está en models/s3/<versión publicada>/ (copiado de la máquina de Luis),
+Si el modelo.json de S3 ya está en models/s3/<versión publicada>/ (copiado de la máquina donde se entrenó),
 no se reconstruye: se verifica contra su metadata.json.
 
 Salidas:
@@ -56,12 +56,12 @@ PLATT_TOL = 1e-6
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Reconstruye y verifica los binarios de los modelos publicados por Luis.")
+    parser = argparse.ArgumentParser(description="Reconstruye y verifica los binarios de los modelos publicados.")
     parser.add_argument("--sin-graficas", action="store_true", help="Sin efecto (este script no hace gráficas).")
     return parser.parse_args()
 
 
-def load_luis_script(name: str):
+def load_phase2_script(name: str):
     """Importa un script de la Fase 2 para reutilizar sus funciones tal cual (dmatrix, fit_platt)."""
     path = PROJECT_ROOT / "scripts" / "02_modelos_prediccion" / name
     spec = importlib.util.spec_from_file_location(name.replace(".py", ""), path)
@@ -91,13 +91,13 @@ def restore_s1(config: dict, data_hash: str) -> tuple:
 
 # ===== 2. S3 (XGBoost calibrado) =====
 def verify_s3_binary(config: dict) -> list:
-    """Verifica un modelo.json de S3 copiado de la máquina de Luis contra su metadata.json.
+    """Verifica un modelo.json de S3 copiado de la máquina donde se entrenó contra su metadata.json.
 
     Con el modelo final y la calibración (a, b) registrada, la razón observado/predicho en muestra
     debe ser la registrada; si también está modelo_evaluacion.json, se comprueban la calibración de
     Platt, los umbrales y el AUC de validación recalculados con él.
     """
-    s3script = load_luis_script("05_s3_xgboost.py")
+    s3script = load_phase2_script("05_s3_xgboost.py")
     folder, meta = registry.current(get_path(config, "models_dir"), "s3")
     cal = meta["calibracion"]
     frame = pd.read_csv(get_path(config, "processed_dir") / "s3_modelado.csv", encoding="utf-8")
@@ -122,7 +122,7 @@ def verify_s3_binary(config: dict) -> list:
 
 
 def restore_s3(config: dict, data_hash: str) -> tuple:
-    s3script = load_luis_script("05_s3_xgboost.py")
+    s3script = load_phase2_script("05_s3_xgboost.py")
     models = get_path(config, "models_dir")
     folder, meta = registry.current(models, "s3")
     params = {**meta["hiperparametros"], "nthread": 4}  # base_params de 05_s3_xgboost.py
@@ -170,14 +170,14 @@ def main() -> int:
     s3_meta = registry.current(get_path(config, "models_dir"), "s3")[1]
     print(f"Hash del CSV: {'coincide' if data_hash == s3_meta['datos_sha256'] else 'NO coincide'} con el de los modelos.")
     if data_hash != s3_meta["datos_sha256"]:
-        print("ERROR: el CSV no es el que usó Luis para entrenar; no se reconstruye nada.")
+        print("ERROR: el CSV no es el que se usó para entrenar los modelos publicados; no se reconstruye nada.")
         return 1
 
     s1, c1 = restore_s1(config, data_hash)
     s3_folder = registry.current(get_path(config, "models_dir"), "s3")[0]
     s3_given = (s3_folder / MODEL_FILE).exists()
     if s3_given:
-        # El binario de Luis ya está en su carpeta: se verifica, no se reconstruye ni se sobrescribe.
+        # El binario ya está en su carpeta: se verifica, no se reconstruye ni se sobrescribe.
         s3, c3 = None, verify_s3_binary(config)
     else:
         s3, c3 = restore_s3(config, data_hash)
@@ -203,7 +203,7 @@ def main() -> int:
         failed.append("S3")
     if failed:
         print(f"Resumen: {', '.join(failed)} no coincide con lo publicado y no se escribió; "
-              "pide su modelo.json a Luis (models/<salida>/<versión publicada>/modelo.json).")
+              "copia su modelo.json de la máquina donde se entrenó (models/<salida>/<versión publicada>/modelo.json).")
         for p in written:
             print(f"  escrito: {p}")
         return 1

@@ -1,6 +1,6 @@
 """Evaluación del asistente: corre el conjunto de preguntas y calcula las métricas del plan.
 
-Métricas (PLAN.md, Fase 5B, 07_evaluar_asistente):
+Métricas (criterios del asistente, docs/especificacion.md §5; las calcula 07_evaluar_asistente.py):
     - intencion_correcta: fracción de preguntas cuya consulta elegida es la esperada
       (None para fuera de catálogo e inyección). Criterio: ≥ 0.90.
     - parametros_correctos: entre las preguntas con parámetros esperados y consulta correcta,

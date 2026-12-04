@@ -231,7 +231,7 @@ def _nav() -> str:
 
 
 def _health_notice(health: Optional[pd.DataFrame]) -> str:
-    """Aviso de certeza (CLAUDE.md §4.13) si la vintage más reciente sale en Revisar o Reentrenar."""
+    """Aviso de certeza (docs/especificacion.md §2.12) si la vintage más reciente sale en Revisar o Reentrenar."""
     if health is None:
         return ""
     last = health.sort_values("VINTAGE").iloc[-1]

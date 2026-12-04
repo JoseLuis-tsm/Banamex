@@ -1,4 +1,4 @@
-"""Perfiles en español sobre el catálogo del contrato (src/data/catalog.py, de Luis).
+"""Perfiles en español sobre el catálogo del contrato (src/data/catalog.py).
 
 Qué contiene:
     Las claves del perfil que usan la API, la app y el agente (estrategia, segmento_estrategia,

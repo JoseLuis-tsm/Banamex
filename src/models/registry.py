@@ -1,4 +1,4 @@
-"""Registro de modelos: carpetas versionadas, metadata.json y actual.json (CLAUDE.md §7).
+"""Registro de modelos: carpetas versionadas, metadata.json y actual.json (docs/especificacion.md §5).
 
 Estructura: models/<salida>/<versión>/{modelo.*, metadata.json} y models/<salida>/actual.json.
 La versión es "<salida>-<hash>", con el hash de los datos, las variables y los
@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 
-# Orden de uso de las reservas, por tipo de modelo (decisión de Luis: el GLM es la de emergencia).
+# Orden de uso de las reservas, por tipo de modelo (el GLM es la de emergencia).
 RESERVE_USE_ORDER = ("xgboost", "scorecard", "glm")
 LIBRARIES = ["numpy", "pandas", "scikit-learn", "xgboost", "optuna", "shap", "plotly"]
 

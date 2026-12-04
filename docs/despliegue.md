@@ -1,6 +1,6 @@
 # Propuesta de despliegue: servidor interno del banco
 
-Cómo pasar la herramienta de una computadora a un **servidor dentro de la red del banco** que usen varias personas, sin que ningún dato salga del banco. Es una propuesta: describe qué hay que poner, qué hay que cambiar en el código antes de lanzarla y cómo operarla. La arquitectura actual está en [arquitectura.md](arquitectura.md). El [plan de escalabilidad](plan_escalabilidad.md) de Ernesto describe el camino con contenedores y varias copias; esta propuesta es la base sin Docker y mantiene el modelo de lenguaje dentro del banco.
+Cómo pasar la herramienta de una computadora a un **servidor dentro de la red del banco** que usen varias personas, sin que ningún dato salga del banco. Es una propuesta: describe qué hay que poner, qué hay que cambiar en el código antes de lanzarla y cómo operarla. La arquitectura actual está en [arquitectura.md](arquitectura.md). El [plan de escalabilidad](plan_escalabilidad.md) describe el camino con contenedores y varias copias; esta propuesta es la base sin Docker y mantiene el modelo de lenguaje dentro del banco.
 
 ---
 
@@ -8,12 +8,12 @@ Cómo pasar la herramienta de una computadora a un **servidor dentro de la red d
 
 | Requisito | De dónde viene |
 |---|---|
-| Ningún dato sale de la red del banco; sin servicios de terceros ni modelos en la nube | CLAUDE.md §4.3 y la propuesta técnica |
+| Ningún dato sale de la red del banco; sin servicios de terceros ni modelos en la nube | docs/especificacion.md §2.3 y la propuesta técnica |
 | El modelo de lenguaje corre en el servidor (Ollama con Llama 3.1 8B) | Propuesta técnica §6 |
-| Solo la interfaz queda expuesta; la API y Ollama no se alcanzan desde la red | Criterio de despliegue, PLAN.md §5 |
+| Solo la interfaz queda expuesta; la API y Ollama no se alcanzan desde la red | Criterio de despliegue (especificacion.md §5) |
 | Cada persona entra con su cuenta del banco y solo ve sus propios lotes | Nuevo: hoy la herramienta es de un solo usuario |
-| Los modelos se entrenan fuera de línea; el servidor solo infiere | CLAUDE.md §1 |
-| Se puede instalar sin Docker; Docker es opcional | CLAUDE.md §4.4 |
+| Los modelos se entrenan fuera de línea; el servidor solo infiere | docs/especificacion.md §1 |
+| Se puede instalar sin Docker; Docker es opcional | docs/especificacion.md §2.4 |
 | El rango de edad se revisa con la normativa antes de cualquier uso real | Propuesta técnica §7 y ficha de S3 |
 
 ---
@@ -71,7 +71,6 @@ Hoy la herramienta está hecha para una persona en su computadora. Para varios u
 | 6 | Recargar modelos sin reiniciar, o reiniciar en orden | La API carga los modelos al arrancar; activar una reserva hoy requiere reiniciarla. | `src/serving/engine.py` |
 | 7 | Mensajes de error de la API siempre en español | Algunos errores de validación de FastAPI llegan en inglés. | `api/main.py` |
 
-Los puntos 1, 2, 6 y 7 ya están en la lista de pendientes del cierre; los demás son nuevos para el despliegue.
 
 ---
 

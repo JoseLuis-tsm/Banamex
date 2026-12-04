@@ -8,7 +8,7 @@ from typing import Any, List
 
 from fastapi.testclient import TestClient
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -300,7 +300,7 @@ def test_buscar_perfil_tolera_el_prefijo_perfil_y_errores_de_dedo():
     assert profile_set.find("costco jovenes", perfiles)[0] == "Costco jóvenes"
     assert profile_set.find("Costco jovens", perfiles)[0] == "Costco jóvenes"  # un error de dedo, un candidato
     assert profile_set.find("D", perfiles) == (None, None)
-    paquete, errors = profile_set.compare(["C", "D"], perfiles, None, get_evidence)
+    _, errors = profile_set.compare(["C", "D"], perfiles, None, get_evidence)
     assert "Perfiles disponibles: «Perfil C», «Costco jóvenes»." in errors[0]
 
 

@@ -1,8 +1,8 @@
 # Contrato: paquete de evidencia
 
-> **Estado:** en uso por los dos frentes. Cada frente decide lo suyo: si un cambio altera lo que aquí se describe, actualiza este documento y avisa al otro (CLAUDE.md §2).
-> **Lado que produce:** frente del asistente (Ernesto): C1 a C6 en `src/evidence/`, sobre las salidas de las Fases 1 a 4C (Luis), C7 con el RAG (`src/rag/`) y C8 (agregada por Luis) sobre el desempeño de los modelos y los recursos de la herramienta.
-> **Lado que consume:** el asistente (Ernesto, `src/assistant/`).
+> **Estado:** en uso. Si un cambio en el código altera lo que aquí se describe, este documento se actualiza junto con él (las pruebas comparan sus ejemplos con `data/mock/`).
+> **Lado que produce:** `src/evidence/`: C1 a C6 sobre las salidas de las Fases 1 a 4C, C7 con el RAG (`src/rag/`) y C8 sobre el desempeño de los modelos y los recursos de la herramienta.
+> **Lado que consume:** el asistente (`src/assistant/`).
 > **Validador:** `src.evidence.validate_evidence(paquete)` devuelve la lista de errores (vacía si cumple).
 
 El agente **nunca calcula ni lee tablas crudas**: pide un paquete de evidencia con `get_evidence(consulta_id, **params)` y redacta solo sobre lo que trae.
@@ -61,7 +61,7 @@ Cada función devuelve un diccionario (JSON) con **exactamente** estos campos:
 | Campo | Tipo | Qué contiene |
 |---|---|---|
 | `consulta_id` | texto | `C1` a `C7`. |
-| `estado` | texto | `ok`; `no_evaluable` (por ejemplo, DARIA 2.0 en riesgo, un perfil fuera de dominio o datos raros: una combinación sin historia o el modelo publicado marcado para reentrenar en el monitoreo de la Fase 4C; con "Revisar" el estado sigue siendo `ok` y la respuesta lleva un aviso); o `sin_evidencia` (no hay datos suficientes). Con estado distinto de `ok`, el agente **se abstiene** y muestra el `motivo` (regla de certeza, CLAUDE.md §4.13). |
+| `estado` | texto | `ok`; `no_evaluable` (por ejemplo, DARIA 2.0 en riesgo, un perfil fuera de dominio o datos raros: una combinación sin historia o el modelo publicado marcado para reentrenar en el monitoreo de la Fase 4C; con "Revisar" el estado sigue siendo `ok` y la respuesta lleva un aviso); o `sin_evidencia` (no hay datos suficientes). Con estado distinto de `ok`, el agente **se abstiene** y muestra el `motivo` (regla de certeza, docs/especificacion.md §2.12). |
 | `funcion` | texto | `evidence.<nombre>`, la función del catálogo que generó el paquete. |
 | `parametros` | objeto | Los parámetros con los que se calculó el paquete. En modo simulado son los del ejemplo, no necesariamente los pedidos. |
 | `cifras` | objeto | **Todos los números** que el agente puede citar, con nombre (`tasa_s3`, `nivel_riesgo`, `confianza`, …). Valores: número, texto (por ejemplo `"Alto"`) o booleano. Vacío si el estado no es `ok`. |

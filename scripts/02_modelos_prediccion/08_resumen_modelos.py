@@ -39,7 +39,7 @@ from src.models.glm import RESERVE_ROLE  # noqa: E402
 from src.utils import PROJECT_ROOT, get_path, load_config, set_seed  # noqa: E402
 
 GLM_NAME = "GLM binomial"
-# Orden de uso de las reservas de S3 (decisión de Luis: el GLM es la de emergencia).
+# Orden de uso de las reservas de S3 (el GLM es la de emergencia).
 RESERVE_ORDER = ("XGBoost aditivo", "Scorecard", GLM_NAME)
 
 
@@ -264,7 +264,7 @@ def ficha_s3(meta: dict, published: bool, cmp: pd.DataFrame, reserves: List[dict
         "## Limitaciones\n\n"
         "- DARIA 1.6 solo aparece en validación y prueba: sus métricas miden extrapolación. DARIA 2.0 no es evaluable en riesgo (solo MOB 0 y 1).\n"
         "- La mejora sobre el GLM es pequeña; el poder discriminante (AUC) es moderado en todos los modelos de la base sintética.\n"
-        "- **Criterio de la propuesta:** pedía superar a la línea base en AUC, KS y Gini; el criterio aplicado es el de arriba (CLAUDE.md §7; desviación aceptada por Luis). " + proposal_note(cmp) + "\n"
+        "- **Criterio de la propuesta:** pedía superar a la línea base en AUC, KS y Gini; el criterio aplicado es el de arriba (docs/especificacion.md §5; desviación aceptada). " + proposal_note(cmp) + "\n"
         "- **Rango de edad:** es una variable demográfica y entra al modelo (ordinal, 1 a 3). Su desempeño por grupo está en la tabla de arriba. Antes de cualquier uso real hay que confirmar con la normativa aplicable que se puede usar.\n"
         "- **Pérdida bruta y neta (GCL, NCL):** la propuesta las deja para una segunda etapa. Esta versión no las predice.\n"
         "- Los umbrales de riesgo se calculan aquí para el criterio de publicación; la Fase 3 los usa en las reglas de consistencia.\n"

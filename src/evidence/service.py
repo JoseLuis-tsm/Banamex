@@ -148,7 +148,7 @@ def real_evidence(consulta_id: str, params: Dict[str, Any], config: Dict[str, An
         raise FileNotFoundError("Faltan artefactos de las Fases 1–3: " + "; ".join(missing))
     engine = get_engine(config)
     versiones = engine.versions()
-    # Regla de certeza (CLAUDE.md §4.13): si el monitoreo de la 4C marca el modelo de riesgo para
+    # Regla de certeza (docs/especificacion.md §2.12): si el monitoreo de la 4C marca el modelo de riesgo para
     # reentrenar, las consultas que dependen de S3 se abstienen con ese motivo.
     health = engine.model_health()
     if health["reentrenar"] and consulta_id in ("C1", "C2", "C4"):

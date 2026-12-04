@@ -1,13 +1,12 @@
 """Integración del modo real: src/serving/engine.py, la API con RealPredictor y la evidencia C1, C2 y C4.
 
 Los artefactos de las Fases 2 y 3 se construyen aquí, mínimos y en una carpeta temporal, con el mismo
-formato que escriben los scripts de Luis: modelos XGBoost diminutos entrenados sobre unas pocas
+formato que escriben los scripts de las Fases 1–3: modelos XGBoost diminutos entrenados sobre unas pocas
 cohortes escritas a mano (no son datos del proyecto), metadata.json con calibración, umbrales y
 vintages, s1/s3_modelado.csv, shap_s3.csv (src/explain/shap_values.to_table) y las tablas de S4.
 """
 
 import copy
-import json
 
 import numpy as np
 import pandas as pd
@@ -75,10 +74,9 @@ def real_config(tmp_path_factory):
     df = _cohorts()
     feats = build_features(df)
     vintages = sorted(df["VINTAGE"].unique().tolist())
-    line = df["CREDITLINESAMTS"] / df["ACCOUNTS"]
     rate = df["OVER30ACCTS"] / df["ENRACCTS"]
     s3 = _train(feats, rate, df["ENRACCTS"], "reg:logistic")
-    # S1 como lo publicó Luis: línea base simple (producto × score, con respaldo a producto y global).
+    # S1 como está publicado: línea base simple (producto × score, con respaldo a producto y global).
     from src.models.baselines import RatioBaseline
     from src.models.registry import write_json
     baseline = RatioBaseline([["PRODUCT", "SCORE_TAG"], ["PRODUCT"], []], "CREDITLINESAMTS", "ACCOUNTS").fit(df)
@@ -97,12 +95,12 @@ def real_config(tmp_path_factory):
         publish(models, name, version)
 
     base = df.assign(CONJUNTO="entrenamiento")
-    pd.concat([base, feats], axis=1).to_csv(processed / "s1_modelado.csv", index=False)
-    pd.concat([base, feats], axis=1).to_csv(processed / "s3_modelado.csv", index=False)
+    pd.concat([base, feats], axis=1).to_csv(processed / "s1_modelado.csv", index=False, encoding="utf-8")
+    pd.concat([base, feats], axis=1).to_csv(processed / "s3_modelado.csv", index=False, encoding="utf-8")
     grouped = shap_by_variable(s3, feats)
-    to_table(base[cat.COHORT_COLUMNS + ["CONJUNTO", "ENRACCTS"]], grouped).to_csv(processed / "shap_s3.csv", index=False)
-    global_importance(grouped, df["ENRACCTS"].to_numpy()).to_csv(reports / "shap_s3_importancia_global.csv", index=False)
-    pd.concat([df.assign(MOB=6)]).to_csv(processed / "base_estandar.csv", index=False)
+    to_table(base[cat.COHORT_COLUMNS + ["CONJUNTO", "ENRACCTS"]], grouped).to_csv(processed / "shap_s3.csv", index=False, encoding="utf-8")
+    global_importance(grouped, df["ENRACCTS"].to_numpy()).to_csv(reports / "shap_s3_importancia_global.csv", index=False, encoding="utf-8")
+    pd.concat([df.assign(MOB=6)]).to_csv(processed / "base_estandar.csv", index=False, encoding="utf-8")
 
     perfil = "Costco | Costco | 02| Young 25-30"
     pd.DataFrame([{"PERFIL": perfil, "cohortes_champ": 12, "cohortes_daria": 12, "tasa_champ": 0.061,
@@ -111,11 +109,11 @@ def real_config(tmp_path_factory):
                    "sugerencia": "r.Reca champ", "motivo": "intervalo excluye cero y los dos métodos coinciden en el signo"},
                   {"PERFIL": "Joy | TMK | 02| Young 25-30", "sugerencia": "Sin evidencia",
                    "motivo": "el perfil no tiene cuentas expuestas en las dos estrategias (fuera del soporte común)"}]
-                 ).to_csv(reports / "s4_sugerencia.csv", index=False)
+                 ).to_csv(reports / "s4_sugerencia.csv", index=False, encoding="utf-8")
     pd.DataFrame([{"PERFIL": perfil, "tasa_champ": 0.063, "tasa_daria": 0.076}]).to_csv(
-        reports / "s4_metodo2_prediccion.csv", index=False)
+        reports / "s4_metodo2_prediccion.csv", index=False, encoding="utf-8")
     pd.DataFrame([{"PERFIL": perfil, "cuentas_expuestas_champ": 2000, "cuentas_expuestas_daria": 1150}]).to_csv(
-        reports / "s4_perfiles.csv", index=False)
+        reports / "s4_perfiles.csv", index=False, encoding="utf-8")
     return config
 
 
@@ -251,10 +249,10 @@ def test_regla_de_certeza_por_monitoreo(real_config):
             {"VINTAGE": 202602, "estado": "Reentrenar o activar reserva", "motivo": "calibración fuera de rango"},
             {"VINTAGE": 202603, "estado": "Sin evidencia suficiente", "motivo": "pocas cuentas"}]
     # El monitoreo del modelo de evaluación (demostración) no activa la regla.
-    pd.DataFrame([{**r, "modelo_monitoreado": "s3-prueba (modelo de evaluación)"} for r in rows]).to_csv(path, index=False)
+    pd.DataFrame([{**r, "modelo_monitoreado": "s3-prueba (modelo de evaluación)"} for r in rows]).to_csv(path, index=False, encoding="utf-8")
     _ENGINES.clear()
     assert _get_evidence("C1", {"perfil": PERFIL}, real_config)["estado"] == "ok"
-    pd.DataFrame([{**r, "modelo_monitoreado": "s3-prueba (modelo publicado)"} for r in rows]).to_csv(path, index=False)
+    pd.DataFrame([{**r, "modelo_monitoreado": "s3-prueba (modelo publicado)"} for r in rows]).to_csv(path, index=False, encoding="utf-8")
     _ENGINES.clear()
     try:
         c1 = _get_evidence("C1", {"perfil": PERFIL}, real_config)

@@ -19,7 +19,7 @@ Rango habitual: el mismo O/E calculado para cada vintage madura contra las demá
 (dejando fuera a ella misma), percentiles 5 a 95. Lectura:
     O/E > p95 → "Por encima de lo habitual"; O/E < p5 → "Por debajo de lo habitual"; si no, "En línea".
 Sin datos suficientes, la lectura es "Sin evidencia suficiente" con su motivo; DARIA 2.0 es
-"No evaluable en riesgo" (CLAUDE.md §4.13). No afirma causas.
+"No evaluable en riesgo" (docs/especificacion.md §2.12). No afirma causas.
 """
 
 from typing import Dict, List, Optional, Tuple

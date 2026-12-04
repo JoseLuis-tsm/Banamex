@@ -1,7 +1,7 @@
 """02 — Validación del contrato de datos.
 
 Objetivo:
-    Aplicar las reglas bloqueantes y los avisos de CLAUDE.md §5 a la base estándar,
+    Aplicar las reglas bloqueantes y los avisos de docs/especificacion.md §3 a la base estándar,
     comprobar con evidencia qué columnas son acumuladas dentro de una cohorte y a qué
     población se refieren REVENUE y EXPENSES_TOTAL.
 
@@ -98,7 +98,7 @@ def compute(input_path: Path) -> dict:
         return {"n_rows": len(df), "report": report, "cumulative": None, "population": None}
     # Qué hace: cumulative_evidence() calcula Δ = x_MOB − x_(MOB−1) dentro de cada cohorte
     # para cada columna numérica. Por qué: una serie acumulada nunca baja al subir el MOB;
-    # así se decide con datos cuáles columnas lo son (CLAUDE.md §5).
+    # así se decide con datos cuáles columnas lo son (docs/especificacion.md §3).
     return {
         "n_rows": len(df),
         "report": report,

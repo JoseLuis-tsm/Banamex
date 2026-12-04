@@ -1,6 +1,6 @@
 """Lectura y escritura de CSV: el lote de resultados y las tablas pensadas para personas.
 
-Todo en UTF-8, como el resto del repo (CLAUDE.md §4): no hay excepciones de codificación.
+Todo en UTF-8, como el resto del repo (docs/especificacion.md §2): no hay excepciones de codificación.
 """
 
 from pathlib import Path

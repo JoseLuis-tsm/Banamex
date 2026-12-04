@@ -16,7 +16,7 @@ Por qué por plantilla:
 
 
 Ubicación: formatea la evidencia C1/C2 del contrato (frases y tabla de contribuciones con el formato de
-data/mock/). El cálculo SHAP y las frases por factor de la Fase 3 viven en src/explain/ (Luis).
+data/mock/). El cálculo SHAP y las frases por factor de la Fase 3 viven en src/explain/.
 """
 
 from typing import List, Sequence, Tuple
@@ -25,7 +25,7 @@ import pandas as pd
 
 from src.data import profiles
 
-# Nota fija que acompaña a toda vista con SHAP (PLAN.md, Fase 3, tarea 09).
+# Nota fija que acompaña a toda vista con SHAP.
 # Mismo texto que src/explain/shap_values.NOTE (Fase 3); tests/test_evidence_real.py comprueba que coinciden.
 # Se copia para no importar xgboost en modo simulado.
 NOTA_CAUSALIDAD = "Estas explicaciones describen cómo usa las variables el modelo; no establecen relaciones causales."

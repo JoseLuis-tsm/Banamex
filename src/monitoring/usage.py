@@ -6,7 +6,7 @@ Qué guarda (una fila por petición, en el CSV de paths.usage_log, fuera de git)
     proceso de la API al terminar.
 
 Qué NO guarda: el contenido de los lotes, los perfiles, las preguntas del chat ni ningún
-identificador (CLAUDE.md §4.3 y revisión de seguridad).
+identificador (docs/especificacion.md §2.3 y revisión de seguridad).
 
 Para que el archivo no crezca sin límite, al pasar de uso.max_mb se renombra a *_anterior.csv
 (se conserva solo uno anterior) y se empieza uno nuevo.

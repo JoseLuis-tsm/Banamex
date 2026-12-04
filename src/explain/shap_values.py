@@ -1,4 +1,4 @@
-"""Valores SHAP de S3 agrupados por variable original (CLAUDE.md §1, Fase 3C).
+"""Valores SHAP de S3 agrupados por variable original (docs/especificacion.md §1, Fase 3C).
 
 Cálculo: TreeSHAP exacto de XGBoost (Booster.predict(..., pred_contribs=True)). Es el mismo
 algoritmo que shap.TreeExplainer; se usa el nativo porque shap 0.49.1 no lee el formato de

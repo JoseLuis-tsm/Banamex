@@ -4,7 +4,7 @@ Qué contiene:
     - read_csv_bytes: lee los bytes de un archivo subido (tamaño, UTF-8, formato CSV).
     - validate_profiles: revisa un CSV de perfiles para predecir (claves en español del perfil).
     - validate_history: revisa un CSV histórico con el esquema del diccionario. **Delega las
-      reglas en src/data/validation.py** (contrato de datos de Luis, fuente única de las reglas)
+      reglas en src/data/validation.py** (contrato de datos, fuente única de las reglas)
       y solo traduce su reporte al formato de hallazgos de la API.
     - has_blocking y findings_to_frame: utilidades para decidir y mostrar el reporte.
 
@@ -45,8 +45,6 @@ BLOQUEANTE = "bloqueante"
 AVISO = "aviso"
 MAX_FILAS_POR_REGLA = 20
 MAX_MB_DEFAULT = 50
-TOL_ABS = 0.05
-TOL_REL = 1e-9
 # Fila del CSV de la primera fila de datos: la fila 1 es el encabezado.
 PRIMERA_FILA_DATOS = 2
 # Separador interno para comparar pares de valores como un solo texto (no aparece en los catálogos).
@@ -60,10 +58,10 @@ PROFILE_OPTIONAL: List[str] = ["id_perfil", "vintage", "cuentas_planeadas"]
 # Encabezados con nombre real del diccionario que se aceptan en el CSV de perfiles -> clave en español.
 PROFILE_REAL_TO_KEY: Dict[str, str] = {**{v: k for k, v in catalog.PERFIL_A_COLUMNA.items()}, "VINTAGE": "vintage"}
 
-# Histórico: columnas de dimensión (nombre real) y llave única de 8 columnas (CLAUDE.md §5).
+# Histórico: columnas de dimensión (nombre real) y llave única de 8 columnas (docs/especificacion.md §3).
 HISTORY_DIMENSIONS: List[str] = [catalog.PERFIL_A_COLUMNA[k] for k in catalog.PERFIL_CLAVES]
 HISTORY_KEY: List[str] = ["VINTAGE"] + HISTORY_DIMENSIONS + ["MOB"]
-# Columnas acumuladas que no deberían bajar al subir el MOB dentro de una cohorte (CLAUDE.md §5).
+# Columnas acumuladas que no deberían bajar al subir el MOB dentro de una cohorte (docs/especificacion.md §3).
 HISTORY_CUMULATIVE: List[str] = ["OVER30ACCTS", "REVENUE"]
 
 
@@ -115,11 +113,6 @@ def _show(value: object, limit: int = 60) -> str:
     """Valor de una celda entre comillas para mostrarlo en un mensaje, recortado si es muy largo."""
     text = str(value)
     return f"'{text[:limit]}…'" if len(text) > limit else f"'{text}'"
-
-
-def _fmt_number(value: float) -> str:
-    """Número legible: entero sin decimales o con hasta 2 decimales, con separador de miles."""
-    return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.2f}"
 
 
 def has_blocking(hallazgos: Sequence[Finding]) -> bool:
@@ -275,15 +268,6 @@ def _is_integer(num: np.ndarray) -> np.ndarray:
     """True donde el número es finito, entero y representable sin pérdida (|x| < 2^53)."""
     with np.errstate(invalid="ignore"):
         return np.isfinite(num) & (num == np.floor(num)) & (np.abs(num) < 2 ** 53)
-
-
-def _differs(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """True donde a y b difieren más que la tolerancia; False si alguno es NaN.
-
-    Fórmula: |a − b| > TOL_ABS + TOL_REL × max(|a|, |b|), con a = valor reportado y b = valor esperado.
-    """
-    with np.errstate(invalid="ignore"):
-        return np.abs(a - b) > TOL_ABS + TOL_REL * np.maximum(np.abs(a), np.abs(b))
 
 
 # ===== Reglas compartidas entre perfiles e histórico =====

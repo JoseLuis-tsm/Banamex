@@ -1,7 +1,7 @@
 """Inferencia real por perfil con los artefactos de las Fases 1–3 (la usan la API y la evidencia).
 
 Qué hace:
-    Une, sin recalcular nada que ya exista, las piezas de Luis:
+    Une, sin recalcular nada que ya exista, estas piezas:
     - S1 y S3 publicados (src/models/predict.py: load_s1, load_s3);
     - las reglas de consistencia (src/consistency/rules.py: dominio, confianza, niveles, S2);
     - SHAP de S3 por variable original y sus frases (src/explain/);
@@ -15,9 +15,9 @@ Insumos (todos los generan las Fases 1–3; si falta uno, FileNotFoundError con 
     data/processed/shap_s3.csv y reports/03_estrategia_y_explicabilidad/shap_s3_importancia_global.csv (C2),
     reports/03_estrategia_y_explicabilidad/s4_sugerencia.csv, s4_metodo2_prediccion.csv y s4_perfiles.csv (S4).
 
-Decisión pendiente de confirmar con Luis — perfiles sin vintage:
+Perfiles sin vintage:
     Los modelos usan el mes de booking (derivado de la vintage). La vintage es opcional en la
-    entrada de perfiles (PLAN.md 4.1); si no viene, se predice el perfil en los 12 meses y se
+    entrada de perfiles (plantilla de perfiles de la API); si no viene, se predice el perfil en los 12 meses y se
     promedia (línea, tasa y contribuciones SHAP, que son aditivas, así que el promedio sigue
     sumando al promedio de la salida). La frase lo indica.
 """
@@ -43,7 +43,7 @@ PRODUCED_BY = {
     "s4_perfiles.csv": "scripts/03_estrategia_y_explicabilidad/01_ventana_aleatoria.py (Fase 3)",
 }
 
-# Variable original de Luis (src/explain/shap_values.VARIABLES) -> clave del perfil o variable del contrato.
+# Variable original (src/explain/shap_values.VARIABLES) -> clave del perfil o variable del contrato.
 VARIABLE_TO_KEY = {
     "STRATEGY": "estrategia", "STRATEGY_SEGMENT": "segmento_estrategia", "PRODUCT": "producto",
     "CHANNEL": "canal", "AGE_TAG": "rango_edad", "SCORE_TAG": "rango_score",
@@ -265,7 +265,7 @@ class RealEngine:
     def model_health(self, recent: int = 3) -> Dict[str, Any]:
         """Estado del monitoreo de S3 (reports/04c_monitoreo_y_planeacion/salud_modelo.csv).
 
-        Regla de certeza (CLAUDE.md §4.13): si alguna de las `recent` vintages más recientes con
+        Regla de certeza (docs/especificacion.md §2.12): si alguna de las `recent` vintages más recientes con
         evidencia sale "Reentrenar o activar reserva", el modelo de riesgo queda marcado y el asistente
         se abstiene en las consultas que dependen de S3. Sin el archivo no se marca nada: no hay
         evidencia de que el modelo esté mal, y la app avisa que el monitoreo no está disponible.
@@ -329,10 +329,10 @@ def list_missing_inputs(config: Dict[str, Any]) -> List[str]:
     for name in ("s1", "s3"):
         found = current(models, name)
         if found is None or not (found[0] / "modelo.json").exists():
-            missing.append(f"models/{name}/<versión publicada>/modelo.json (Fase 2; el binario no va a git: cópialo de la máquina de Luis; no vuelvas a entrenar, porque saldría otra versión)")
+            missing.append(f"models/{name}/<versión publicada>/modelo.json (Fase 2; el binario no va a git: cópialo de la máquina donde se entrenó o corre la Fase 2 con tus datos)")
     for path in [processed / "s1_modelado.csv", processed / "s3_modelado.csv", processed / "shap_s3.csv",
                  reports / "shap_s3_importancia_global.csv", reports / "s4_sugerencia.csv",
                  reports / "s4_metodo2_prediccion.csv", reports / "s4_perfiles.csv"]:
         if not path.exists():
-            missing.append(f"{path.name}: {PRODUCED_BY[path.name]}; cópialo de Luis o, si ya tienes sus modelos, corre ese script")
+            missing.append(f"{path.name}: {PRODUCED_BY[path.name]}; cópialo de la máquina donde se generó o corre ese script")
     return missing

@@ -14,7 +14,7 @@ Grafo (build_graph):
     Memoria: un checkpointer de LangGraph (SQLite en data/historial/, uno por conversación:
     thread_id = conversacion_id). El historial que muestra la interfaz sigue en src/history/store.py.
 
-Lo que NO cambia frente al flujo fijo (CLAUDE.md §4.13):
+Lo que NO cambia frente al flujo fijo (docs/especificacion.md §2.12):
     - Las cifras solo salen de las herramientas: el modelo no calcula ni lee tablas crudas.
     - El filtro de inyección corre antes del grafo.
     - La barrera numérica revisa el texto final contra todo lo que devolvieron las herramientas en
@@ -41,7 +41,7 @@ from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import InjectedState, tools_condition
 from langgraph.types import Command
-from pydantic import BaseModel, Field, create_model
+from pydantic import Field, create_model
 
 from src.assistant import guard, model_tools, profile_set, templates
 from src.assistant.charts import chart_for, wants_chart
@@ -51,7 +51,7 @@ from src.evidence import CONSULTAS, get_evidence, validate_evidence
 
 logger = logging.getLogger(__name__)
 
-# Todo local (CLAUDE.md §4.3): sin trazas a LangSmith aunque alguien tenga la variable en su entorno.
+# Todo local (docs/especificacion.md §2.3): sin trazas a LangSmith aunque alguien tenga la variable en su entorno.
 os.environ["LANGSMITH_TRACING"] = os.environ["LANGCHAIN_TRACING_V2"] = "false"
 
 MAX_FILAS_TABLA = 15  # filas de cada tabla que ve el modelo (las cifras completas siguen en la barrera)
@@ -240,7 +240,7 @@ def _make_tool(name: str, description: str, schema: Dict[str, Any], evidence_fn:
         nombre = kwargs.pop("perfil", None)
         session_profile = perfiles.get(activo) if activo else None
         if nombre:
-            key, found = profile_set.find(nombre, perfiles, lote_id)
+            _, found = profile_set.find(nombre, perfiles, lote_id)
             if found is None:
                 record = {"herramienta": name, "consulta_id": HERRAMIENTAS[name][0], "parametros": {"perfil": nombre},
                           "paquete": None, "paquete_error": f"No hay un perfil llamado «{nombre}» en esta conversación. "
